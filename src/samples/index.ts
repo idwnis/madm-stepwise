@@ -85,6 +85,12 @@ const cityNames: Names & Record<Lang, { sub: [string[], string[]] }> = {
   en: { alternatives: ['City A', 'City B', 'City C', 'City D'], criteria: ['Distance to home town', 'Cost of living', 'Education', 'Climate', 'Quality of life'], sub: [['High school', 'University'], ['Urban transport', 'Recreation, sport and arts']] },
 };
 
+// ── Problem 26 (T p.82): buying a house, practice problem with given weights ─────────
+const houseNames: Names = {
+  fa: { alternatives: ['خانه‌ی A1', 'خانه‌ی A2', 'خانه‌ی A3'], criteria: ['قیمت (میلیون تومان)', 'مساحت (متر مربع)', 'کیفیت ساخت', 'مسافت تا محل کار (کیلومتر)', 'موقعیت'] },
+  en: { alternatives: ['House A1', 'House A2', 'House A3'], criteria: ['Price (million toman)', 'Area (m²)', 'Build quality', 'Distance to work (km)', 'Location'] },
+};
+
 export const SAMPLES: Sample[] = [
   {
     id: 'jobs', titleKey: 'sample.jobs', page: 6,
@@ -118,6 +124,13 @@ export const SAMPLES: Sample[] = [
           null,
           { names: [...cityNames[lang].sub[1]], weights: ex1_9.quality.weights.map(String), pairwise: [copy(ex1_9.transport.matrix), copy(ex1_9.facilities.matrix)] }],
       }),
+  },
+  {
+    id: 'house', titleKey: 'sample.house', page: 82,
+    problem: (lang) => build(houseNames, lang,
+      [{ kind: 'quantitative', direction: 'negative' }, { kind: 'quantitative', direction: 'positive' }, { kind: 'qualitative', direction: 'positive' }, { kind: 'quantitative', direction: 'negative' }, { kind: 'qualitative', direction: 'positive' }],
+      [[100, 90, 'VH', 25, 'H'], [120, 80, 'H', 30, 'VH'], [115, 100, 'M', 20, 'H']],
+      { methods: ['saw', 'topsis', 'electre'], weights: { kind: 'direct', direct: ['0.2', '0.2', '0.3', '0.1', '0.2'] } }),
   },
   cars('cars-compare', 'sample.carsCompare', 73, ['saw', 'topsis', 'electre']),
 ];

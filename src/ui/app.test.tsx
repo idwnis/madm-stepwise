@@ -75,4 +75,21 @@ describe('app', () => {
     expect(await check()).toEqual([]);
     void within;
   });
+
+  it('opens the glossary and the quiz, answers a question and returns to the editor', async () => {
+    const { container } = render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    expect(await screen.findByText(/فرایند تحلیل سلسله‌مراتبی/)).toBeTruthy();
+    expect(location.hash).toBe('#glossary');
+    const r1 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r1.violations.map((v) => v.id)).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'آزمون خودسنجی' })); });
+    const q1 = await screen.findByRole('region', { name: /چندمعیاره به دو دسته/ });
+    await act(async () => { fireEvent.click(within(q1).getByRole('button', { name: 'درست' })); });
+    expect(within(q1).getByText(/MADM برای انتخاب/)).toBeTruthy();
+    expect(screen.getByText(/۱ از ۲۵ پاسخ داده شده · ۱ درست/)).toBeTruthy();
+    const r2 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r2.violations.map((v) => v.id)).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به مسئله/ })); });
+  });
 });
