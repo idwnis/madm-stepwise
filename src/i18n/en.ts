@@ -498,6 +498,10 @@ export const en = {
   'direction.short.positive': 'benefit',
   'direction.short.negative': 'cost',
   'app.settings': 'Settings',
+  'app.theme': 'Theme',
+  'app.theme.light': 'Light',
+  'app.theme.dark': 'Dark',
+  'app.theme.system': 'Match system',
   'editor.issueCount': '{{count}} input problem(s) to fix',
 
   // ── solution (Phase 5) ─────────────────────────

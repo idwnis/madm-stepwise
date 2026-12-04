@@ -2,8 +2,14 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { EngineOptions } from '../engine/core/types';
 import { applyLanguage, dirOf, type Lang } from '../i18n';
 
+export type Theme = 'light' | 'dark' | 'system';
+
 export interface Settings {
   lang: Lang;
+  theme: Theme;
+  setTheme: (t: Theme) => void;
+  /** The theme actually shown, after resolving 'system'. */
+  dark: boolean;
   dir: 'rtl' | 'ltr';
   setLang: (l: Lang) => void;
   rounded: boolean;
@@ -27,10 +33,34 @@ const stored = <T,>(k: string, fallback: T): T => {
   }
 };
 
+const prefersDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => stored<Lang>('lang', 'fa'));
   const [rounded, setRounded] = useState(() => stored('rounded', true));
   const [decimals, setDecimals] = useState(() => stored('decimals', 3));
+  const [theme, setTheme] = useState<Theme>(() => stored<Theme>('theme', 'system'));
+  const [systemDark, setSystemDark] = useState(prefersDark);
+
+  useEffect(() => {
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    if (!mq) return;
+    const on = () => setSystemDark(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const dark = theme === 'dark' || (theme === 'system' && systemDark);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    localStorage.setItem('theme', JSON.stringify(theme));
+    // print on paper colours whatever the screen theme
+    const before = () => root.classList.remove('dark');
+    const after = () => root.classList.toggle('dark', dark);
+    addEventListener('beforeprint', before);
+    addEventListener('afterprint', after);
+    return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after); };
+  }, [dark, theme]);
 
   useEffect(() => { applyLanguage(lang); localStorage.setItem('lang', JSON.stringify(lang)); }, [lang]);
   useEffect(() => { localStorage.setItem('rounded', JSON.stringify(rounded)); }, [rounded]);
@@ -38,8 +68,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Settings>(() => {
     const opts: EngineOptions = rounded ? { rounding: { mode: 'rounded', decimals } } : { rounding: { mode: 'precise' }, displayDecimals: 4 };
-    return { lang, dir: dirOf(lang), setLang, rounded, setRounded, decimals, setDecimals, opts, shown: rounded ? decimals : 4 };
-  }, [lang, rounded, decimals]);
+    return { lang, theme, setTheme, dark, dir: dirOf(lang), setLang, rounded, setRounded, decimals, setDecimals, opts, shown: rounded ? decimals : 4 };
+  }, [lang, theme, dark, rounded, decimals]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

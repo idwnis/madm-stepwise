@@ -88,7 +88,7 @@ export function Report({ problem, run, names, onBack }: { problem: Problem; run:
         <Button size="sm" variant="secondary" className="ms-auto" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
       </div>
 
-      <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
+      <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-stone-200 bg-surface p-5 shadow-card sm:p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
         <header>
           <p className="text-sm text-stone-500">{t('report.kicker')} · {new Date().toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
           <h2 className="mt-1 text-2xl font-medium leading-tight text-stone-900 sm:text-3xl">

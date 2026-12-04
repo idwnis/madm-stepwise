@@ -2,3 +2,8 @@ node_modules
 dist
 coverage
 .DS_Store
+
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md

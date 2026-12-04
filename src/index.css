@@ -1,39 +1,152 @@
 @import "tailwindcss";
 
+/* dark mode follows a class on <html>, set by the theme setting (light / dark / system) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Palette: “Firouzeh & Lajevard”
+ *   firouzeh (turquoise)  – the accent: actions, the chosen alternative, focus
+ *   lajevard (lapis)      – the cool ink neutrals, and the night background in dark mode
+ *   zaferan  (saffron)    – a warm second accent, used sparingly for “the winner” marks
+ * The stone scale is remapped to these inks, so every existing `stone-*` class follows the theme.
+ */
 @theme {
   --font-sans: "Vazirmatn Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-latin: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-accent: oklch(0.52 0.11 195);
-  --color-accent-strong: oklch(0.45 0.1 195);
-  --color-accent-soft: oklch(0.95 0.03 195);
+
+  --color-canvas: oklch(0.976 0.005 240);
+  --color-surface: oklch(1 0 0);
+  --color-surface-raised: oklch(1 0 0);
+
+  --color-accent: oklch(0.545 0.105 196);
+  --color-accent-strong: oklch(0.47 0.095 198);
+  --color-accent-soft: oklch(0.955 0.028 192);
+  --color-on-accent: oklch(0.995 0.005 190);
+  --color-saffron: oklch(0.79 0.15 75);
+
+  --color-stone-50: oklch(0.982 0.004 245);
+  --color-stone-100: oklch(0.958 0.007 248);
+  --color-stone-200: oklch(0.918 0.011 250);
+  --color-stone-300: oklch(0.862 0.015 252);
+  --color-stone-400: oklch(0.71 0.02 255);
+  --color-stone-500: oklch(0.555 0.022 257);
+  --color-stone-600: oklch(0.46 0.024 259);
+  --color-stone-700: oklch(0.38 0.025 261);
+  --color-stone-800: oklch(0.29 0.024 263);
+  --color-stone-900: oklch(0.215 0.022 264);
+  --color-stone-950: oklch(0.16 0.02 265);
+
+  --shadow-card: 0 1px 2px oklch(0.3 0.03 255 / 0.05), 0 4px 16px -6px oklch(0.3 0.03 255 / 0.08);
+  --shadow-pop: 0 10px 30px -10px oklch(0.25 0.04 255 / 0.3);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --color-canvas: oklch(0.165 0.02 262);
+  --color-surface: oklch(0.205 0.022 262);
+  --color-surface-raised: oklch(0.235 0.024 262);
+
+  --color-accent: oklch(0.8 0.115 186);
+  --color-accent-strong: oklch(0.87 0.1 184);
+  --color-accent-soft: oklch(0.3 0.055 196);
+  --color-on-accent: oklch(0.2 0.035 220);
+  --color-saffron: oklch(0.83 0.14 78);
+
+  /* inverted inks: low numbers are the dark fills, high numbers the light text */
+  --color-stone-50: oklch(0.185 0.02 262);
+  --color-stone-100: oklch(0.245 0.022 262);
+  --color-stone-200: oklch(0.29 0.022 262);
+  --color-stone-300: oklch(0.365 0.022 261);
+  --color-stone-400: oklch(0.5 0.022 259);
+  --color-stone-500: oklch(0.65 0.02 257);
+  --color-stone-600: oklch(0.73 0.017 255);
+  --color-stone-700: oklch(0.81 0.013 254);
+  --color-stone-800: oklch(0.88 0.009 253);
+  --color-stone-900: oklch(0.945 0.005 252);
+  --color-stone-950: oklch(0.975 0.003 250);
+
+  /* status tints, re-stepped for a dark ground (washes stay dark, text gets light) */
+  --color-emerald-50: oklch(0.27 0.045 163);
+  --color-emerald-100: oklch(0.31 0.055 163);
+  --color-emerald-200: oklch(0.38 0.07 163);
+  --color-emerald-300: oklch(0.46 0.09 163);
+  --color-emerald-700: oklch(0.8 0.13 163);
+  --color-emerald-800: oklch(0.85 0.11 163);
+  --color-emerald-900: oklch(0.9 0.08 163);
+
+  --color-rose-50: oklch(0.27 0.05 16);
+  --color-rose-100: oklch(0.32 0.065 16);
+  --color-rose-200: oklch(0.39 0.08 16);
+  --color-rose-300: oklch(0.47 0.1 16);
+  --color-rose-400: oklch(0.6 0.15 16);
+  --color-rose-600: oklch(0.74 0.14 16);
+  --color-rose-700: oklch(0.79 0.12 16);
+  --color-rose-800: oklch(0.85 0.09 16);
+  --color-rose-900: oklch(0.9 0.06 16);
+
+  --color-amber-50: oklch(0.28 0.045 75);
+  --color-amber-100: oklch(0.32 0.055 75);
+  --color-amber-200: oklch(0.4 0.07 75);
+  --color-amber-400: oklch(0.7 0.13 75);
+  --color-amber-900: oklch(0.88 0.08 80);
+  --color-amber-950: oklch(0.92 0.06 82);
+
+  --color-sky-50: oklch(0.27 0.045 235);
+  --color-sky-200: oklch(0.39 0.07 235);
+  --color-sky-900: oklch(0.89 0.06 235);
+
+  --shadow-card: 0 1px 0 oklch(1 0 0 / 0.04) inset, 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -10px oklch(0 0 0 / 0.5);
+  --shadow-pop: 0 12px 32px -8px oklch(0 0 0 / 0.6);
 }
 
 html[lang="en"] body { font-family: var(--font-latin); }
-body { @apply bg-stone-50 text-stone-900 antialiased; }
+body {
+  @apply bg-canvas text-stone-900 antialiased;
+  /* a faint turquoise glow at the top of the page */
+  background-image: radial-gradient(60rem 22rem at 50% -8rem, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+::selection { background: color-mix(in oklab, var(--color-accent) 28%, transparent); }
 
 /* KaTeX: always left-to-right, slightly smaller than body text */
 .katex { font-size: 1.05em; }
 .formula-block { direction: ltr; unicode-bidi: isolate; overflow-x: auto; overflow-y: hidden; }
 
-.hl-chosen { background: oklch(0.93 0.07 150); font-weight: 600; }
+.hl-chosen { background: oklch(0.93 0.07 155); font-weight: 600; }
 .hl-ideal { background: oklch(0.93 0.05 235); }
 .hl-antiIdeal { background: oklch(0.93 0.05 20); }
-.hl-max { background: oklch(0.95 0.07 90); }
+.hl-max { background: oklch(0.95 0.07 85); }
 .hl-min { background: oklch(0.94 0.04 300); }
 .hl-tie { outline: 2px dashed oklch(0.7 0.12 60); outline-offset: -3px; }
-.hl-changed { background: oklch(0.95 0.04 195); }
-.hl-zero { color: oklch(0.6 0 0); }
+.hl-changed { background: var(--color-accent-soft); }
+.hl-zero { color: var(--color-stone-400); }
+.dark .hl-chosen { background: oklch(0.36 0.075 160); }
+.dark .hl-ideal { background: oklch(0.34 0.06 235); }
+.dark .hl-antiIdeal { background: oklch(0.34 0.07 20); }
+.dark .hl-max { background: oklch(0.36 0.07 80); }
+.dark .hl-min { background: oklch(0.34 0.06 300); }
+.dark .hl-tie { outline-color: oklch(0.75 0.13 65); }
 .formula-block .katex-display { margin: 0.35em 0; }
 .subs .katex-display { margin: 0.15em 0; text-align: left; }
 .subs .katex-display > .katex { text-align: left; }
 
+/* thin, theme-aware scrollbars for wide tables */
+* { scrollbar-width: thin; scrollbar-color: var(--color-stone-300) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+}
+
 @media print {
   @page { margin: 14mm; }
-  body { background: white; font-size: 11pt; }
+  html.dark { color-scheme: light; }
+  body { background: white; background-image: none; font-size: 11pt; }
   .step-card, figure, .formula-block { break-inside: avoid; }
   h3 { break-after: avoid; }
   .overflow-x-auto { overflow: visible !important; }
 }
 
 /* one icon stroke across the interface */
-svg.lucide { stroke-width: 1.5; }
+svg.lucide { stroke-width: 1.6; }

@@ -26,19 +26,19 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
   return (
     <figure className="my-3">
       <figcaption className="mb-1.5 text-sm font-medium text-stone-600">{rich(t(view.titleKey, displayParams(view.titleParams, names, t, lang, shown)))}</figcaption>
-      <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-stone-200/80 bg-surface">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="bg-stone-100/70">
+            <tr className="bg-stone-50">
               <th className="border-b border-stone-200 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
               {view.colLabels.map((c, j) => (
-                <th key={j} scope="col" className="border-b border-stone-200 px-3 py-2 text-center font-medium text-stone-700">{label(c)}</th>
+                <th key={j} scope="col" className="border-b border-stone-200 px-3 py-2.5 text-center text-xs font-semibold text-stone-600">{label(c)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {view.values.map((row, i) => (
-              <tr key={i} className="odd:bg-white even:bg-stone-50/60">
+              <tr key={i} className="odd:bg-surface even:bg-stone-50/60">
                 <th scope="row" className="whitespace-nowrap border-e border-stone-200 px-3 py-1.5 text-start font-medium text-stone-700">{label(view.rowLabels[i]!)}</th>
                 {row.map((v, j) => {
                   const hs = tags.get(`${i}:${j}`) ?? [];

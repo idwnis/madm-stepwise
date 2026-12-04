@@ -140,7 +140,7 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
           <tbody>
             {p.alternatives.map((a, i) => (
               <tr key={i}>
-                <th scope="row" className="sticky start-0 z-10 max-w-36 truncate border-b border-e border-stone-200 bg-white px-3 py-1.5 text-start font-medium text-stone-800">{a || '—'}</th>
+                <th scope="row" className="sticky start-0 z-10 max-w-36 truncate border-b border-e border-stone-200 bg-surface px-3 py-1.5 text-start font-medium text-stone-800">{a || '—'}</th>
                 {p.criteria.map((c, j) => {
                   const v = p.values[i]?.[j] ?? '';
                   const err = needed ? errAt.get(`${i}:${j}`) : undefined;
@@ -156,7 +156,7 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
                         </Select>
                       ) : (
                         <input value={v} data-r={i} data-c={j} inputMode="decimal" dir="ltr" autoComplete="off" aria-label={label} aria-invalid={!!err} title={err ? t(err) : undefined}
-                          className={cx('h-9 w-full min-w-20 rounded-md border border-transparent bg-stone-50 px-2 text-center tabular-nums text-stone-900 hover:border-stone-300 focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/25',
+                          className={cx('h-9 w-full min-w-20 rounded-md border border-transparent bg-stone-50 px-2 text-center tabular-nums text-stone-900 hover:border-stone-300 focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25',
                             'aria-[invalid=true]:border-rose-300 aria-[invalid=true]:bg-rose-50')}
                           onKeyDown={(e) => onKeyDown(e, i, j)} onPaste={(e) => onPaste(e, i, j)}
                           onChange={(e) => { const x = e.target.value; update((q) => setCell(q, i, j, x), `cell-${i}-${j}`); }} />

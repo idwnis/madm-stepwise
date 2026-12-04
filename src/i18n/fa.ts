@@ -499,6 +499,10 @@ export const fa = {
   'direction.short.positive': 'سود',
   'direction.short.negative': 'هزینه',
   'app.settings': 'تنظیمات',
+  'app.theme': 'پوسته',
+  'app.theme.light': 'روشن',
+  'app.theme.dark': 'تیره',
+  'app.theme.system': 'هماهنگ با سیستم',
   'editor.issueCount': '{{count}} مشکل در ورودی‌ها',
 
   // ── solution (Phase 5) ─────────────────────────

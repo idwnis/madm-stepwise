@@ -130,8 +130,8 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
                         <td className="py-1.5 pe-2 font-medium">{alt(i)}</td>
                         {row.map((x, r) => (
                           <td key={r} className="p-0.5 text-center">
-                            <span className={cx('block rounded-md px-1 py-1', x >= 0.5 ? 'text-white' : x > 0 ? 'text-stone-800' : 'text-stone-300')}
-                              style={x > 0 ? { backgroundColor: `color-mix(in oklab, var(--color-accent) ${Math.round(10 + x * 90)}%, white)` } : undefined}>
+                            <span className={cx('block rounded-md px-1 py-1', x >= 0.5 ? 'text-on-accent' : x > 0 ? 'text-stone-800' : 'text-stone-300')}
+                              style={x > 0 ? { backgroundColor: `color-mix(in oklab, var(--color-accent) ${Math.round(10 + x * 90)}%, var(--color-surface))` } : undefined}>
                               {x > 0 ? pct(x) : '–'}
                             </span>
                           </td>

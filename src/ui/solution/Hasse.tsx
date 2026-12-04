@@ -32,9 +32,9 @@ export function Hasse({ poset, names }: { poset: PosetValue; names: string[] }) 
           return (
             <g key={alt}>
               <rect x={p.x - w / 2} y={p.y - nodeH / 2} width={w} height={nodeH} rx={10}
-                fill={top1 ? 'var(--color-accent)' : 'white'} stroke={top1 ? 'var(--color-accent)' : 'var(--color-stone-300)'} strokeWidth={1.5} />
+                fill={top1 ? 'var(--color-accent)' : 'var(--color-surface)'} stroke={top1 ? 'var(--color-accent)' : 'var(--color-stone-300)'} strokeWidth={1.5} />
               <text x={p.x} y={p.y} dominantBaseline="central" textAnchor="middle" fontSize={14} fontWeight={600}
-                fill={top1 ? 'white' : 'var(--color-stone-800)'} style={{ fontFamily: 'inherit' }}>{name}</text>
+                fill={top1 ? 'var(--color-on-accent)' : 'var(--color-stone-800)'} style={{ fontFamily: 'inherit' }}>{name}</text>
             </g>
           );
         })}

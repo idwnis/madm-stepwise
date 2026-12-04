@@ -22,7 +22,7 @@ export function Advisor({ p, update }: { p: Problem; update: Update }) {
   const applied = p.weights.kind === advice.weights && p.methods.length === advice.methods.length && advice.methods.every((m) => p.methods.includes(m));
 
   return (
-    <details className="group rounded-2xl border border-stone-200 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]" open={p.methods.length === 0 || undefined}>
+    <details className="group rounded-2xl border border-stone-200 bg-surface shadow-card" open={p.methods.length === 0 || undefined}>
       <summary className="flex cursor-pointer list-none items-center gap-2 p-4 sm:px-5">
         <Compass size={18} className="text-stone-500" aria-hidden />
         <h2 className="text-base font-medium text-stone-900">{t('advisor.title')}</h2>
@@ -40,7 +40,7 @@ export function Advisor({ p, update }: { p: Problem; update: Update }) {
                   return (
                     <button key={o} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.key]: o }))}
                       className={cx('min-h-9 rounded-lg border px-3 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                        on ? 'border-accent bg-accent-soft font-medium text-accent-strong' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50')}>
+                        on ? 'border-accent bg-accent-soft font-medium text-accent-strong' : 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50')}>
                       {t(`advisor.q.${q.key}.${o}`)}
                     </button>
                   );

@@ -153,7 +153,7 @@ function RoundingChip() {
   const { t } = useTranslation();
   const { rounded, setRounded, decimals, lang } = useSettings();
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-700">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm text-stone-700">
       <span className="me-auto">{rounded ? t('solution.mode.rounded', { d: formatNumber(decimals, lang, 0) }) : t('solution.mode.precise')}</span>
       <Button size="sm" variant="secondary" onClick={() => setRounded(!rounded)}>
         {t('solution.mode.switch')}: {rounded ? t('app.rounding.precise') : t('app.rounding.rounded')}
@@ -214,7 +214,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
             <h2 className="mb-2 text-xs font-medium text-stone-500">{t('solution.contents')}</h2>
             {run.sections.map((sec, k) => (
               <button key={k} type="button" onClick={() => jump(k)}
-                className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-white hover:text-accent">
+                className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-surface hover:text-accent">
                 {t(sec.titleKey)}{sec.failed && <span className="ms-1 text-rose-600">•</span>}
               </button>
             ))}
@@ -238,7 +238,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
                 <span className="h-4 w-1 rounded-full bg-accent" />{t(sec.titleKey)}
                 {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
               </h3>
-              <details className="group rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+              <details className="group rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm">
                 <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800">
                   <Lightbulb size={16} className="text-accent" />{t('why.title')}
                   <span className="ms-auto text-xs text-stone-500 group-open:hidden">{t('step.expand')}</span>

@@ -59,7 +59,7 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
           <tbody>
             {labels.map((l, i) => (
               <tr key={i}>
-                <th scope="row" className="sticky start-0 z-10 max-w-36 truncate border-b border-e border-stone-200 bg-white px-3 py-1.5 text-start font-medium text-stone-800">{l}</th>
+                <th scope="row" className="sticky start-0 z-10 max-w-36 truncate border-b border-e border-stone-200 bg-surface px-3 py-1.5 text-start font-medium text-stone-800">{l}</th>
                 {labels.map((_, j) => {
                   const x = matrix[i]?.[j] ?? 1;
                   if (i === j) return <td key={j} className="border-b border-stone-100 bg-stone-50 px-2 text-center text-stone-400">{opt(1)}</td>;
@@ -68,7 +68,7 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
                     <td key={j} className={cx('border-b border-stone-100 p-1', fix && fix.i === i && fix.j === j && 'bg-amber-50')}>
                       <select value={String(nearest(x))} aria-label={`${l} / ${labels[j]}`}
                         onChange={(e) => onChange(setPairwise(matrix, i, j, Number(e.target.value)))}
-                        className={cx('h-9 w-full cursor-pointer rounded-md border bg-white', fix && fix.i === i && fix.j === j ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-300', 'px-1 text-center tabular-nums focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
+                        className={cx('h-9 w-full cursor-pointer rounded-md border bg-surface', fix && fix.i === i && fix.j === j ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-300', 'px-1 text-center tabular-nums focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
                           x > 1 && 'font-medium text-accent', x < 1 && 'text-stone-700')}>
                         {SAATY_VALUES.map((v) => <option key={v} value={String(v)}>{opt(v)}</option>)}
                       </select>

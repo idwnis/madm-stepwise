@@ -111,7 +111,7 @@ function QuestionCard({ q, lang, chosen, onChoose, onTerm }: { q: Question; lang
   const answered = chosen !== undefined;
   const ok = chosen === q.answer;
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]" aria-labelledby={`q-${q.id}`}>
+    <section className="rounded-2xl border border-stone-200 bg-surface p-4 shadow-card" aria-labelledby={`q-${q.id}`}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-stone-100 px-1.5 text-xs font-medium tabular-nums text-stone-600">{toLocaleDigits(String(q.id), lang)}</span>
         <h2 id={`q-${q.id}`} className="flex-1 text-[15px] font-medium leading-7 text-stone-900">{rich(lang === 'fa' ? q.fa : q.en)}</h2>
@@ -122,7 +122,7 @@ function QuestionCard({ q, lang, chosen, onChoose, onTerm }: { q: Question; lang
           return (
             <button key={k} type="button" disabled={answered} onClick={() => onChoose(k)} aria-pressed={chosen === k}
               className={cx('flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                !answered && 'border-stone-300 bg-white hover:border-accent hover:bg-accent-soft',
+                !answered && 'border-stone-300 bg-surface hover:border-accent hover:bg-accent-soft',
                 answered && isAnswer && 'border-emerald-300 bg-emerald-50 text-emerald-900',
                 answered && chosen === k && !isAnswer && 'border-rose-300 bg-rose-50 text-rose-900',
                 answered && chosen !== k && !isAnswer && 'border-stone-200 text-stone-400')}>
