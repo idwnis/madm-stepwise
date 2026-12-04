@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { SAATY_VALUES, saatyText } from '../../problem/model';
 import { setPairwise } from '../../problem/ops';
 import { ahpConsistency, ahpWeights } from '../../engine/weights/ahp';
+import { suggestRepair } from '../../engine/weights/repair';
 import { formatNumber, toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
-import { Badge, cx } from '../components/ui';
+import { Badge, Button, cx } from '../components/ui';
 
 const PRECISE = { rounding: { mode: 'precise' as const } };
 const nearest = (x: number) => SAATY_VALUES.reduce((b, v) => (Math.abs(Math.log(v / x)) < Math.abs(Math.log(b / x)) ? v : b), 1);
@@ -42,6 +43,7 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
   const { t } = useTranslation();
   const { lang } = useSettings();
   const c = useConsistency(matrix);
+  const fix = useMemo(() => (c?.acceptable === false ? suggestRepair(matrix) : null), [c, matrix]);
   const opt = (x: number) => toLocaleDigits(saatyText(x), lang);
   return (
     <div>
@@ -63,10 +65,10 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
                   if (i === j) return <td key={j} className="border-b border-stone-100 bg-stone-50 px-2 text-center text-stone-400">{opt(1)}</td>;
                   if (i > j) return <td key={j} className="border-b border-stone-100 px-2 text-center tabular-nums text-stone-500" dir="ltr">{opt(nearest(x))}</td>;
                   return (
-                    <td key={j} className="border-b border-stone-100 p-1">
+                    <td key={j} className={cx('border-b border-stone-100 p-1', fix && fix.i === i && fix.j === j && 'bg-amber-50')}>
                       <select value={String(nearest(x))} aria-label={`${l} / ${labels[j]}`}
                         onChange={(e) => onChange(setPairwise(matrix, i, j, Number(e.target.value)))}
-                        className={cx('h-9 w-full cursor-pointer rounded-md border border-stone-300 bg-white px-1 text-center tabular-nums focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
+                        className={cx('h-9 w-full cursor-pointer rounded-md border bg-white', fix && fix.i === i && fix.j === j ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-300', 'px-1 text-center tabular-nums focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
                           x > 1 && 'font-medium text-accent', x < 1 && 'text-stone-700')}>
                         {SAATY_VALUES.map((v) => <option key={v} value={String(v)}>{opt(v)}</option>)}
                       </select>
@@ -83,6 +85,17 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
         <ConsistencyBadge matrix={matrix} />
         <span>{t('editor.pairwise.help')}</span>
       </div>
+      {fix && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950 ring-1 ring-amber-200" role="note">
+          <p className="min-w-0 flex-1">
+            {t(fix.enough ? 'editor.repair.enough' : 'editor.repair.partial', {
+              a: labels[fix.i], b: labels[fix.j], from: opt(nearest(fix.from)), to: opt(fix.to),
+              ir: formatNumber(fix.IR, lang, 3), before: formatNumber(fix.before, lang, 3),
+            })}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => onChange(setPairwise(matrix, fix.i, fix.j, fix.to))}>{t('editor.repair.apply')}</Button>
+        </div>
+      )}
     </div>
   );
 }
