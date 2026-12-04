@@ -33,7 +33,7 @@ export function ScoreChart({ ranking, names, better, label }: { ranking: Ranking
                 <span className="absolute inset-y-0 w-px bg-stone-300" style={{ insetInlineStart: `${zero}%` }} />
                 <span className={cx('absolute inset-y-0',
                   x >= 0 ? 'rounded-e-[4px]' : 'rounded-s-[4px]',
-                  top ? 'bg-accent' : 'bg-stone-300 transition-colors group-hover:bg-stone-400')}
+                  top ? 'bg-primary' : 'bg-stone-300 transition-colors group-hover:bg-stone-400')}
                   style={{ insetInlineStart: `${start}%`, width: `${width}%` }} />
               </span>
               <span className={cx('min-w-12 text-end text-sm tabular-nums', top ? 'font-medium text-stone-900' : 'text-stone-600')}>{formatNumber(x, lang, shown)}</span>

@@ -69,7 +69,7 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
       {progress !== null && (
         <div className="mt-4" role="status" aria-live="polite">
           <p className="mb-1 text-xs text-stone-500">{t('robust.running', { p: pct(progress) })}</p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-stone-200"><div className="h-full bg-accent transition-[width]" style={{ width: `${progress * 100}%` }} /></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-stone-200"><div className="h-full bg-primary transition-[width]" style={{ width: `${progress * 100}%` }} /></div>
         </div>
       )}
 
@@ -93,7 +93,7 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
                       <li key={i} className="grid grid-cols-[minmax(3.5rem,30%)_1fr_3rem] items-center gap-2 text-sm">
                         <span className={cx('truncate', base.includes(i) ? 'font-medium text-stone-900' : 'text-stone-600')}>{alt(i)}</span>
                         <span className="h-2 rounded-full bg-stone-100">
-                          <span className={cx('block h-full rounded-full', base.includes(i) ? 'bg-accent' : 'bg-stone-300')} style={{ width: `${first * 100}%` }} />
+                          <span className={cx('block h-full rounded-full', base.includes(i) ? 'bg-primary' : 'bg-stone-300')} style={{ width: `${first * 100}%` }} />
                         </span>
                         <span className="text-end tabular-nums text-stone-700">{pct(first)}</span>
                       </li>
@@ -130,8 +130,8 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
                         <td className="py-1.5 pe-2 font-medium">{alt(i)}</td>
                         {row.map((x, r) => (
                           <td key={r} className="p-0.5 text-center">
-                            <span className={cx('block rounded-md px-1 py-1', x >= 0.5 ? 'text-on-accent' : x > 0 ? 'text-stone-800' : 'text-stone-300')}
-                              style={x > 0 ? { backgroundColor: `color-mix(in oklab, var(--color-accent) ${Math.round(10 + x * 90)}%, var(--color-surface))` } : undefined}>
+                            <span className={cx('block rounded-md px-1 py-1', x >= 0.5 ? 'text-primary-foreground' : x > 0 ? 'text-stone-800' : 'text-stone-300')}
+                              style={x > 0 ? { backgroundColor: `color-mix(in oklab, var(--color-primary) ${Math.round(10 + x * 90)}%, var(--color-surface))` } : undefined}>
                               {x > 0 ? pct(x) : '–'}
                             </span>
                           </td>

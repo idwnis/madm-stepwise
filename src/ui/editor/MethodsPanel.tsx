@@ -52,7 +52,7 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
       {(hasAhp || hasAnp) && (
         <Card title={t(hasAnp ? 'editor.ahpLocal.titleBoth' : 'editor.ahpLocal.title')}>
           {hasAhp && <label className="mb-4 flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-sm">
-            <input type="checkbox" checked={p.ahpRevised} onChange={(e) => { const v = e.target.checked; update((q) => ({ ...q, ahpRevised: v })); }} className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]" />
+            <input type="checkbox" checked={p.ahpRevised} onChange={(e) => { const v = e.target.checked; update((q) => ({ ...q, ahpRevised: v })); }} className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" />
             <span><span className="font-medium">{t('editor.ahpRevised')}</span><span className="mt-0.5 block text-xs leading-5 text-stone-600">{t('editor.ahpRevised.help')}</span></span>
           </label>}
           <p className="mb-3 text-sm text-stone-600">{t('editor.ahpLocal.help')}</p>

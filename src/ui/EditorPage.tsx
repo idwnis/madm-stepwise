@@ -15,6 +15,7 @@ import { issueTab, type TabId } from './solution/issueTab';
 
 const SolutionView = lazy(() => import('./solution/SolutionView').then((m) => ({ default: m.SolutionView })));
 import { Button, IconButton, Select, cx } from './components/ui';
+import { Separator } from '@/components/tailgrids/separator';
 
 const TABS: { id: TabId; icon: typeof Table2 }[] = [
   { id: 'data', icon: Table2 },
@@ -110,7 +111,7 @@ export function EditorPage() {
       <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200/80 bg-surface/80 p-2 shadow-card backdrop-blur">
         <div className="flex min-w-0 basis-full items-center gap-2 ps-1 sm:basis-0 sm:flex-1">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent" aria-hidden><BookOpen size={16} /></span>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary" aria-hidden><BookOpen size={16} /></span>
           <Select data-sample-picker value="" aria-label={t('editor.sample')} className="!h-9 w-full max-w-md border-transparent bg-stone-50 text-sm shadow-none" onChange={(e) => loadSample(e.target.value)}>
             <option value="" disabled>{t('editor.sample.placeholder')}</option>
             {SAMPLES.map((s) => <option key={s.id} value={s.id}>{t(s.titleKey)} — {t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}</option>)}
@@ -121,12 +122,12 @@ export function EditorPage() {
             <FilePlus2 size={16} /><span>{t('editor.new')}</span>
           </Button>
           <Button size="sm" variant="ghost" aria-label={t('share.save')} title={t('share.save')} onClick={saveFile} className="min-w-9"><Download size={16} /><span className="hidden lg:inline" aria-hidden>{t('share.save')}</span></Button>
-          <label className="inline-flex h-8 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-within:outline-2 focus-within:outline-accent" title={t('share.open')}>
+          <label className="inline-flex h-8 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-within:outline-2 focus-within:outline-primary" title={t('share.open')}>
             <FolderOpen size={16} aria-hidden /><span className="hidden lg:inline" aria-hidden>{t('share.open')}</span>
             <input type="file" accept="application/json,.json" className="sr-only" aria-label={t('share.open')} onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
           <Button size="sm" variant="ghost" aria-label={t('share.link')} title={t('share.link')} onClick={() => void copyLink()} className="min-w-9"><Link2 size={16} /><span className="hidden lg:inline" aria-hidden>{t('share.link')}</span></Button>
-          <span className="mx-1 h-5 w-px bg-stone-200" aria-hidden />
+          <Separator orientation="vertical" className="mx-1 h-5" />
           <IconButton label={t('editor.undo')} disabled={!canUndo} onClick={undo}><Undo2 size={18} className="rtl:-scale-x-100" /></IconButton>
           <IconButton label={t('editor.redo')} disabled={!canRedo} onClick={redo}><Redo2 size={18} className="rtl:-scale-x-100" /></IconButton>
         </div>
@@ -139,9 +140,9 @@ export function EditorPage() {
           <div className="flex items-center gap-1 rounded-2xl bg-stone-100 p-1 ring-1 ring-inset ring-stone-200/70">
           {TABS.map(({ id, icon: Icon }, k) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
-              className={cx('relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-accent',
+              className={cx('relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-primary',
                 tab === id ? 'bg-surface-raised text-stone-900 shadow-[0_1px_3px_oklch(0_0_0/0.12)]' : k < idx ? 'text-stone-700 hover:text-stone-900' : 'text-stone-500 hover:text-stone-900')}>
-              <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-accent text-on-accent' : k < idx ? 'bg-accent-soft text-accent' : 'bg-stone-200/70 text-stone-500')}>
+              <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : k < idx ? 'bg-primary-soft text-primary' : 'bg-stone-200/70 text-stone-500')}>
                 {tab === id ? <Icon size={14} aria-hidden /> : toLocaleDigits(String(k + 1), lang)}
               </span>
               {t(`editor.tab.${id}`)}
@@ -193,8 +194,8 @@ export function EditorPage() {
         <div className="grid grid-cols-4">
           {TABS.map(({ id, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
-              className={cx('relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', tab === id ? 'text-accent' : 'text-stone-500')}>
-              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-all duration-200', tab === id && 'bg-accent-soft')}><Icon size={20} aria-hidden /></span>
+              className={cx('relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', tab === id ? 'text-primary' : 'text-stone-500')}>
+              <span className={cx('grid h-7 w-14 place-items-center rounded-full transition-all duration-200', tab === id && 'bg-primary-soft')}><Icon size={20} aria-hidden /></span>
               {t(`editor.tab.${id}`)}
               {issuesPerTab[id] > 0 && <span className="absolute top-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] text-white ltr:ms-7 rtl:me-7">{toLocaleDigits(String(issuesPerTab[id]), lang)}</span>}
             </button>
@@ -219,7 +220,7 @@ function Intro({ onSample }: { onSample: () => void }) {
   const hide = () => { setHidden(true); try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode */ } };
   return (
     <section aria-labelledby="intro-title" className="relative mb-4 overflow-hidden rounded-3xl border border-stone-200/80 bg-surface p-5 shadow-card sm:p-7 print:hidden">
-      <div aria-hidden className="pointer-events-none absolute -top-24 end-[-6rem] h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -top-24 end-[-6rem] h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="intro-title" className="text-lg font-bold tracking-tight text-stone-900 sm:text-xl">{t('intro.title')}</h2>
@@ -230,7 +231,7 @@ function Intro({ onSample }: { onSample: () => void }) {
       <ol className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {TABS.map(({ id }, k) => (
           <li key={id} className="flex items-start gap-2 rounded-2xl border border-stone-200/70 bg-stone-50 p-2.5 sm:gap-3 sm:p-3.5">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-semibold tabular-nums text-accent">{toLocaleDigits(String(k + 1), lang)}</span>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary-soft text-xs font-semibold tabular-nums text-primary">{toLocaleDigits(String(k + 1), lang)}</span>
             <span className="min-w-0 text-sm leading-6"><span className="font-medium text-stone-900">{t(`editor.tab.${id}`)}</span><span className="hidden text-stone-600 sm:block">{t(`intro.step.${id}`)}</span></span>
           </li>
         ))}

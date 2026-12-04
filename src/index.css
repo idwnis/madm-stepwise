@@ -18,11 +18,41 @@
   --color-surface: oklch(1 0 0);
   --color-surface-raised: oklch(1 0 0);
 
-  --color-accent: oklch(0.545 0.105 196);
-  --color-accent-strong: oklch(0.47 0.095 198);
-  --color-accent-soft: oklch(0.955 0.028 192);
-  --color-on-accent: oklch(0.995 0.005 190);
+  --color-primary: oklch(0.545 0.105 196);
+  --color-primary-strong: oklch(0.47 0.095 198);
+  --color-primary-soft: oklch(0.955 0.028 192);
+  --color-primary-foreground: oklch(0.995 0.005 190);
   --color-saffron: oklch(0.79 0.15 75);
+
+  /*
+   * Tailgrids tokens (src/components/tailgrids), mapped onto this palette. They point at the inks above,
+   * so they follow dark mode without a second set. Note: in Tailgrids `accent` is the subtle hover wash,
+   * and `primary` is the brand colour.
+   */
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-stone-600);
+  --color-title: var(--color-stone-900);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-stone-700);
+  --color-popover: var(--color-stone-900);
+  --color-popover-foreground: var(--color-stone-50);
+  --color-secondary: var(--color-stone-100);
+  --color-secondary-foreground: var(--color-stone-800);
+  --color-muted: var(--color-stone-100);
+  --color-muted-foreground: var(--color-stone-500);
+  --color-accent: var(--color-stone-100);
+  --color-accent-foreground: var(--color-stone-900);
+  --color-border: var(--color-stone-200);
+  --color-input: var(--color-stone-300);
+  --color-ring: var(--color-primary);
+  --color-destructive: oklch(0.58 0.19 22);
+  --color-destructive-foreground: oklch(0.99 0 0);
+  --color-success: oklch(0.58 0.12 162);
+  --color-success-foreground: oklch(0.99 0 0);
+  --color-warning: oklch(0.66 0.15 62);
+  --color-warning-foreground: oklch(0.99 0 0);
+  --color-info: oklch(0.58 0.12 240);
+  --color-info-foreground: oklch(0.99 0 0);
 
   --color-stone-50: oklch(0.982 0.004 245);
   --color-stone-100: oklch(0.958 0.007 248);
@@ -47,11 +77,20 @@ html.dark {
   --color-surface: oklch(0.205 0.022 262);
   --color-surface-raised: oklch(0.235 0.024 262);
 
-  --color-accent: oklch(0.8 0.115 186);
-  --color-accent-strong: oklch(0.87 0.1 184);
-  --color-accent-soft: oklch(0.3 0.055 196);
-  --color-on-accent: oklch(0.2 0.035 220);
+  --color-primary: oklch(0.8 0.115 186);
+  --color-primary-strong: oklch(0.87 0.1 184);
+  --color-primary-soft: oklch(0.3 0.055 196);
+  --color-primary-foreground: oklch(0.2 0.035 220);
   --color-saffron: oklch(0.83 0.14 78);
+
+  --color-destructive: oklch(0.7 0.17 22);
+  --color-destructive-foreground: oklch(0.2 0.04 22);
+  --color-success: oklch(0.76 0.13 162);
+  --color-success-foreground: oklch(0.2 0.04 162);
+  --color-warning: oklch(0.8 0.14 72);
+  --color-warning-foreground: oklch(0.22 0.04 72);
+  --color-info: oklch(0.76 0.11 240);
+  --color-info-foreground: oklch(0.2 0.04 240);
 
   /* inverted inks: low numbers are the dark fills, high numbers the light text */
   --color-stone-50: oklch(0.185 0.02 262);
@@ -104,11 +143,11 @@ html[lang="en"] body { font-family: var(--font-latin); }
 body {
   @apply bg-canvas text-stone-900 antialiased;
   /* a faint turquoise glow at the top of the page */
-  background-image: radial-gradient(60rem 22rem at 50% -8rem, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 70%);
+  background-image: radial-gradient(60rem 22rem at 50% -8rem, color-mix(in oklab, var(--color-primary) 9%, transparent), transparent 70%);
   background-repeat: no-repeat;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
-::selection { background: color-mix(in oklab, var(--color-accent) 28%, transparent); }
+::selection { background: color-mix(in oklab, var(--color-primary) 28%, transparent); }
 
 /* KaTeX: always left-to-right, slightly smaller than body text */
 .katex { font-size: 1.05em; }
@@ -120,7 +159,7 @@ body {
 .hl-max { background: oklch(0.95 0.07 85); }
 .hl-min { background: oklch(0.94 0.04 300); }
 .hl-tie { outline: 2px dashed oklch(0.7 0.12 60); outline-offset: -3px; }
-.hl-changed { background: var(--color-accent-soft); }
+.hl-changed { background: var(--color-primary-soft); }
 .hl-zero { color: var(--color-stone-400); }
 .dark .hl-chosen { background: oklch(0.36 0.075 160); }
 .dark .hl-ideal { background: oklch(0.34 0.06 235); }

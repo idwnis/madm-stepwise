@@ -39,8 +39,8 @@ export function Advisor({ p, update }: { p: Problem; update: Update }) {
                   const on = answers[q.key] === o;
                   return (
                     <button key={o} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.key]: o }))}
-                      className={cx('min-h-9 rounded-lg border px-3 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                        on ? 'border-accent bg-accent-soft font-medium text-accent-strong' : 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50')}>
+                      className={cx('min-h-9 rounded-lg border px-3 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                        on ? 'border-primary bg-primary-soft font-medium text-primary-strong' : 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50')}>
                       {t(`advisor.q.${q.key}.${o}`)}
                     </button>
                   );

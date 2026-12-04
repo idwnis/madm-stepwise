@@ -53,7 +53,7 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
             <tr>
               <th className="sticky start-0 z-10 border-b border-stone-200 bg-stone-100 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
               {labels.map((l, j) => <th key={j} scope="col" className="min-w-20 border-b border-stone-200 bg-stone-100 px-2 py-2 text-center font-medium text-stone-800">{l}</th>)}
-              <th scope="col" className="border-b border-s border-stone-200 bg-accent-soft px-3 py-2 text-center font-medium text-accent">{t('editor.pairwise.weights')}</th>
+              <th scope="col" className="border-b border-s border-stone-200 bg-primary-soft px-3 py-2 text-center font-medium text-primary">{t('editor.pairwise.weights')}</th>
             </tr>
           </thead>
           <tbody>
@@ -68,14 +68,14 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
                     <td key={j} className={cx('border-b border-stone-100 p-1', fix && fix.i === i && fix.j === j && 'bg-amber-50')}>
                       <select value={String(nearest(x))} aria-label={`${l} / ${labels[j]}`}
                         onChange={(e) => onChange(setPairwise(matrix, i, j, Number(e.target.value)))}
-                        className={cx('h-9 w-full cursor-pointer rounded-md border bg-surface', fix && fix.i === i && fix.j === j ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-300', 'px-1 text-center tabular-nums focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
-                          x > 1 && 'font-medium text-accent', x < 1 && 'text-stone-700')}>
+                        className={cx('h-9 w-full cursor-pointer rounded-md border bg-surface', fix && fix.i === i && fix.j === j ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-300', 'px-1 text-center tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25',
+                          x > 1 && 'font-medium text-primary', x < 1 && 'text-stone-700')}>
                         {SAATY_VALUES.map((v) => <option key={v} value={String(v)}>{opt(v)}</option>)}
                       </select>
                     </td>
                   );
                 })}
-                <td className="border-b border-s border-stone-200 bg-accent-soft/50 px-3 text-center font-medium tabular-nums text-stone-900">{c ? formatNumber(c.w[i]!, lang, 3) : '—'}</td>
+                <td className="border-b border-s border-stone-200 bg-primary-soft/50 px-3 text-center font-medium tabular-nums text-stone-900">{c ? formatNumber(c.w[i]!, lang, 3) : '—'}</td>
               </tr>
             ))}
           </tbody>

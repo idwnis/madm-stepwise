@@ -17,7 +17,7 @@ function Section({ no, title, children }: { no: number; title: string; children:
   return (
     <section className="break-inside-avoid border-t border-stone-200 pt-5">
       <h3 className="mb-3 flex items-baseline gap-3 text-base font-medium text-stone-900">
-        <span className="min-w-5 text-sm tabular-nums text-accent-strong">{formatNumber(no, lang, 0)}</span>{title}
+        <span className="min-w-5 text-sm tabular-nums text-primary-strong">{formatNumber(no, lang, 0)}</span>{title}
       </h3>
       <div className="ps-8">{children}</div>
     </section>
@@ -161,7 +161,7 @@ export function Report({ problem, run, names, onBack }: { problem: Problem; run:
                 <tbody>
                   {(mean ? mean.ranking.order : results[0]!.ranking.order).map((i) => (
                     <tr key={i}>
-                      <th className={`${td} text-start font-medium ${verdict.includes(i) ? 'text-accent-strong' : ''}`}>{alt(i)}</th>
+                      <th className={`${td} text-start font-medium ${verdict.includes(i) ? 'text-primary-strong' : ''}`}>{alt(i)}</th>
                       {results.map((r) => (
                         <td key={r.method} className={`${td} text-center`}>
                           {formatNumber(r.ranking.ranks[i]!, lang, 0)}

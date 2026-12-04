@@ -1,28 +1,66 @@
-import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes, InputHTMLAttributes } from 'react';
+/**
+ * The app's shared controls, built on Tailgrids components (src/components/tailgrids).
+ * They keep the small API the screens already use (onClick, disabled, title, tone…) and translate it
+ * to the Tailgrids / React Aria props underneath, so every screen picks up the Tailgrids look at once.
+ */
+import type { AriaAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import { Button as TgButton } from '@/components/tailgrids/button';
+import { Badge as TgBadge } from '@/components/tailgrids/badge';
+import { Card as TgCard, CardContent, CardHeader, CardTitle } from '@/components/tailgrids/card';
+import { Input as TgInput, inputVariants } from '@/components/tailgrids/input';
+import { NativeSelect } from '@/components/tailgrids/native-select';
+import { Tooltip, TooltipTrigger } from '@/components/tailgrids/tooltip';
+import { cn } from '@/utils/cn';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' };
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type BtnProps = {
+  variant?: Variant;
+  size?: 'sm' | 'md';
+  onClick?: () => void;
+  disabled?: boolean;
+  /** Shown as a Tailgrids tooltip (React Aria buttons do not render a native title). */
+  title?: string;
+  className?: string;
+  children?: ReactNode;
+  id?: string;
+} & Pick<AriaAttributes, 'aria-label' | 'aria-expanded' | 'aria-controls' | 'aria-pressed'> & { 'aria-current'?: 'page' | 'step' | 'true' | boolean };
 
-export function Button({ variant = 'secondary', size = 'md', className, ...p }: BtnProps) {
+const VARIANT: Record<Variant, { variant: 'default' | 'ghost' | 'destructive'; appearance: 'default' | 'outline'; extra?: string }> = {
+  primary: { variant: 'default', appearance: 'default', extra: 'shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_6px_16px_-8px_var(--color-primary)] hover:bg-primary-strong' },
+  secondary: { variant: 'default', appearance: 'outline', extra: 'shadow-xs' },
+  ghost: { variant: 'ghost', appearance: 'default', extra: 'text-stone-700 hover:text-stone-900' },
+  danger: { variant: 'ghost', appearance: 'default', extra: 'text-destructive hover:bg-destructive/10 hover:text-destructive' },
+};
+
+export function Button({ variant = 'secondary', size = 'md', onClick, disabled, title, className, children, ...aria }: BtnProps) {
+  const v = VARIANT[variant];
+  const button = (
+    <TgButton {...aria} variant={v.variant} appearance={v.appearance} size="sm" isDisabled={disabled}
+      onPress={onClick ? () => onClick() : undefined}
+      className={cn(
+        'rounded-xl py-0 font-medium data-[pressed]:scale-[0.98] [&_svg:not([class*=size-])]:size-4',
+        size === 'sm' ? 'h-8 px-2.5 has-[>svg:first-child]:ps-2 has-[>svg:last-child]:pe-2' : 'h-10 px-4',
+        v.extra, className,
+      )}>
+      {children}
+    </TgButton>
+  );
+  if (!title) return button;
   return (
-    <button type="button" {...p} className={cx(
-      'inline-flex select-none items-center justify-center gap-1.5 rounded-xl font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40',
-      size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-10 px-4 text-sm',
-      variant === 'primary' && 'bg-accent text-on-accent shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_1px_2px_oklch(0_0_0/0.12),0_6px_16px_-6px_var(--color-accent)] hover:bg-accent-strong',
-      variant === 'secondary' && 'border border-stone-200 bg-surface text-stone-800 shadow-[0_1px_2px_oklch(0_0_0/0.05)] hover:border-stone-300 hover:bg-stone-50',
-      variant === 'ghost' && 'text-stone-700 hover:bg-stone-100 hover:text-stone-900',
-      variant === 'danger' && 'text-rose-700 hover:bg-rose-50',
-      className,
-    )} />
+    <TooltipTrigger delay={400}>
+      {button}
+      <Tooltip>{title}</Tooltip>
+    </TooltipTrigger>
   );
 }
 
 /** Square icon button; `label` is required for screen readers and shown as a tooltip. */
-export function IconButton({ label, children, className, variant = 'ghost', ...p }: Omit<BtnProps, 'children'> & { label: string; children: ReactNode }) {
+export function IconButton({ label, children, className, variant = 'ghost', ...p }: Omit<BtnProps, 'children' | 'title' | 'aria-label'> & { label: string; children: ReactNode }) {
   return (
-    <Button {...p} variant={variant} aria-label={label} title={label} className={cx('!h-9 !w-9 !px-0 shrink-0', className)}>
+    <Button {...p} variant={variant} aria-label={label} title={label} className={cn('h-9 w-9 shrink-0 px-0 has-[>svg:first-child]:ps-0 has-[>svg:last-child]:pe-0', className)}>
       {children}
     </Button>
   );
@@ -30,34 +68,50 @@ export function IconButton({ label, children, className, variant = 'ghost', ...p
 
 export function Card({ title, action, children, className, id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={cx('rounded-2xl border border-stone-200/80 bg-surface p-4 shadow-card sm:p-6', className)}>
+    <TgCard id={id} className={cn('gap-4 border-stone-200/80 shadow-card md:min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]', !title && !action && 'pt-(--card-spacing)', className)}>
       {(title || action) && (
-        <div className="mb-4 flex items-center gap-2">
-          {title && <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-stone-900 before:h-4 before:w-1 before:rounded-full before:bg-accent">{title}</h2>}
+        <CardHeader className="flex items-center gap-2">
+          {title && (
+            <CardTitle className="text-[15px] leading-6 md:text-[15px]">
+              <h2 className="flex items-center gap-2 font-semibold tracking-tight text-title before:h-4 before:w-1 before:rounded-full before:bg-primary">{title}</h2>
+            </CardTitle>
+          )}
           {action && <div className="ms-auto flex items-center gap-1">{action}</div>}
-        </div>
+        </CardHeader>
       )}
-      {children}
-    </section>
+      <CardContent className="pb-(--card-spacing) text-stone-900">{children}</CardContent>
+    </TgCard>
   );
 }
 
-export const inputClass = 'h-10 w-full min-w-0 rounded-xl border border-stone-200 bg-surface px-3 text-[15px] text-stone-900 shadow-[inset_0_1px_2px_oklch(0_0_0/0.04)] transition-colors placeholder:text-stone-400 hover:border-stone-300 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15 aria-[invalid=true]:border-rose-400 aria-[invalid=true]:bg-rose-50/60';
+/** Tailgrids input styling, sized for the dense tables and forms of this app. */
+export const inputClass = cn(inputVariants(), 'h-10 rounded-xl px-3 py-0 text-[15px] hover:border-stone-400 aria-[invalid=true]:bg-destructive/5');
 
 export function TextInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx(inputClass, className)} />;
+  return <TgInput {...p} className={cn(inputClass, className)} />;
 }
 
+// layout classes go on the wrapper (which also places the chevron), everything else on the <select>
+const LAYOUT = /^(!?w-|!?max-w-|!?min-w-|flex-|basis-|grow|shrink|(sm|md|lg|xl):hidden|hidden|print:)/;
+
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...p} className={cx(inputClass, 'cursor-pointer pe-8', className)}>{children}</select>;
+  const parts = (className ?? '').split(/\s+/).filter(Boolean);
+  const wrapper = parts.filter((c) => LAYOUT.test(c)).map((c) => c.replace(/^!/, ''));
+  const own = parts.filter((c) => !LAYOUT.test(c));
+  return (
+    <NativeSelect {...p} size="sm" wrapperClassName={cn(wrapper.length ? 'w-auto' : 'w-full', wrapper)}
+      className={cn('h-10 cursor-pointer rounded-xl py-0 text-[15px] hover:border-stone-400', own)}>
+      {children}
+    </NativeSelect>
+  );
 }
 
 export function Field({ label, children, hint, className }: { label: ReactNode; children: ReactNode; hint?: ReactNode; className?: string }) {
   return (
-    <label className={cx('flex min-w-0 flex-col gap-1', className)}>
-      <span className="text-xs font-medium text-stone-600">{label}</span>
+    <label className={cx('flex min-w-0 flex-col gap-1.5', className)}>
+      <span className="text-xs font-medium text-title/80">{label}</span>
       {children}
-      {hint && <span className="text-xs text-stone-500">{hint}</span>}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }
@@ -66,12 +120,12 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
   value: T; options: { value: T; text: ReactNode; title?: string }[]; onChange: (v: T) => void; label: string; size?: 'sm' | 'md'; className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx('inline-flex rounded-xl bg-stone-100 p-1 ring-1 ring-inset ring-stone-200/70', className)}>
+    <div role="radiogroup" aria-label={label} className={cx('inline-flex rounded-xl bg-muted p-1 ring-1 ring-inset ring-border/70', className)}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
-          className={cx('flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-accent',
+          className={cx('flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium outline-none transition-all duration-150 focus-visible:ring-4 focus-visible:ring-ring/20',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
-            value === o.value ? 'bg-surface-raised text-stone-900 shadow-[0_1px_3px_oklch(0_0_0/0.12)]' : 'text-stone-500 hover:text-stone-900')}>
+            value === o.value ? 'bg-surface-raised text-title shadow-sm' : 'text-muted-foreground hover:text-title')}>
           {o.text}
         </button>
       ))}
@@ -79,16 +133,10 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
   );
 }
 
-export function Badge({ tone = 'neutral', children, className }: { tone?: 'neutral' | 'good' | 'bad' | 'accent' | 'warn'; children: ReactNode; className?: string }) {
-  return (
-    <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-      tone === 'neutral' && 'bg-stone-100 text-stone-700',
-      tone === 'good' && 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200',
-      tone === 'bad' && 'bg-rose-50 text-rose-800 ring-1 ring-rose-200',
-      tone === 'warn' && 'bg-amber-50 text-amber-900 ring-1 ring-amber-200',
-      tone === 'accent' && 'bg-accent-soft text-accent',
-      className)}>{children}</span>
-  );
+const TONE = { neutral: 'secondary', good: 'success', bad: 'destructive', warn: 'warning', accent: 'default' } as const;
+
+export function Badge({ tone = 'neutral', children, className }: { tone?: keyof typeof TONE; children: ReactNode; className?: string }) {
+  return <TgBadge variant={TONE[tone]} size="sm" className={cn('gap-1', className)}>{children}</TgBadge>;
 }
 
 /** Selectable card used for radio / checkbox choices with a description. */
@@ -97,10 +145,10 @@ export function ChoiceCard({ checked, onChange, title, description, type = 'radi
 }) {
   return (
     <label className={cx('flex cursor-pointer gap-3 rounded-xl border p-3.5 transition-all duration-150',
-      checked ? 'border-accent bg-accent-soft/60 ring-1 ring-accent' : 'border-stone-200 bg-surface hover:border-stone-300 hover:shadow-card')}>
-      <input type={type} name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]" />
+      checked ? 'border-primary bg-primary-soft/60 ring-1 ring-primary' : 'border-border bg-card hover:border-stone-300 hover:shadow-card')}>
+      <input type={type} name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-stone-900">{title}</span>
+        <span className="block text-sm font-medium text-title">{title}</span>
         {description && <span className={cx('mt-0.5 text-xs leading-5 text-stone-600', checked ? 'block' : 'hidden sm:block')}>{description}</span>}
       </span>
     </label>

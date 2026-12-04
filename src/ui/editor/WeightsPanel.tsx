@@ -32,7 +32,7 @@ function GroupAgreement({ p, onPick }: { p: Problem; onPick: (k: number) => void
       <ul className="space-y-1.5">
         {a.distance.map((d, k) => (
           <li key={k}>
-            <button type="button" onClick={() => onPick(k)} className="grid w-full grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-0.5 rounded-md px-1 py-0.5 text-start text-xs hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-accent sm:grid-cols-[8rem_1fr_11rem]">
+            <button type="button" onClick={() => onPick(k)} className="grid w-full grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-0.5 rounded-md px-1 py-0.5 text-start text-xs hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[8rem_1fr_11rem]">
               <span className="truncate font-medium text-stone-800">{t('editor.group.dm', { no: toLocaleDigits(String(k + 1), lang) })}</span>
               <span className="h-2 rounded-full bg-stone-200">
                 <span className={cx('block h-full rounded-full', d === far && far > 0.05 ? 'bg-amber-500' : 'bg-stone-400')} style={{ width: `${Math.min(1, d) * 100}%` }} />
@@ -122,7 +122,7 @@ function GroupPairwise({ p, update }: { p: Problem; update: Update }) {
           <div role="tablist" className="flex flex-wrap gap-1">
             {Array.from({ length: K }, (_, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === k} onClick={() => setActive(i)}
-                className={`h-8 rounded-lg px-3 text-sm font-medium ${i === k ? 'bg-surface text-accent shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-surface/70'}`}>
+                className={`h-8 rounded-lg px-3 text-sm font-medium ${i === k ? 'bg-surface text-primary shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-surface/70'}`}>
                 {t('editor.group.dm', { no: no(i) })}
               </button>
             ))}
@@ -175,7 +175,7 @@ export function WeightsPanel({ p, update }: { p: Problem; update: Update }) {
         {W.kind === 'entropy' && (
           <div className="space-y-3">
             <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={W.useLambda} onChange={(e) => setW({ useLambda: e.target.checked })} className="h-4 w-4 accent-[var(--color-accent)]" />
+              <input type="checkbox" checked={W.useLambda} onChange={(e) => setW({ useLambda: e.target.checked })} className="h-4 w-4 accent-[var(--color-primary)]" />
               {t('editor.lambda.use')}
             </label>
             {W.useLambda && <VectorInputs p={p} field="lambda" update={update} />}

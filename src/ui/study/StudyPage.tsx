@@ -59,14 +59,14 @@ function TermRow({ term, lang }: { term: Term; lang: Lang }) {
   const { t } = useTranslation();
   const [main, other] = lang === 'fa' ? [term.fa, term.en] : [term.en, term.fa];
   return (
-    <div id={`term-${term.id}`} className="scroll-mt-24 py-3 target:bg-accent-soft">
+    <div id={`term-${term.id}`} className="scroll-mt-24 py-3 target:bg-primary-soft">
       <dt className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-medium text-stone-900">{main}</span>
         <span className="text-sm text-stone-500" dir={lang === 'fa' ? 'ltr' : 'rtl'} lang={lang === 'fa' ? 'en' : 'fa'}>{other}</span>
         {!term.book && <span className="text-xs text-stone-400">{t('study.added')}</span>}
       </dt>
       <dd className="mt-1 text-sm leading-6 text-stone-700">{rich(lang === 'fa' ? term.defFa : term.defEn)}</dd>
-      {term.tab && <dd className="mt-1"><a href={`#${term.tab}`} className="text-xs font-medium text-accent-strong underline-offset-2 hover:underline">{t('study.openTab', { tab: t(`editor.tab.${term.tab}`) })}</a></dd>}
+      {term.tab && <dd className="mt-1"><a href={`#${term.tab}`} className="text-xs font-medium text-primary-strong underline-offset-2 hover:underline">{t('study.openTab', { tab: t(`editor.tab.${term.tab}`) })}</a></dd>}
     </div>
   );
 }
@@ -90,7 +90,7 @@ function Quiz({ onTerm }: { onTerm: (id: string) => void }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{t('study.progress', { done: n(done), total: n(QUIZ.length), right: n(right) })}</p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-200" aria-hidden>
-              <div className="h-full bg-accent" style={{ width: `${(done / QUIZ.length) * 100}%` }} />
+              <div className="h-full bg-primary" style={{ width: `${(done / QUIZ.length) * 100}%` }} />
             </div>
           </div>
           <Button size="sm" variant="ghost" disabled={done === 0} onClick={() => setAnswers({})}><RotateCcw size={16} />{t('study.reset')}</Button>
@@ -121,8 +121,8 @@ function QuestionCard({ q, lang, chosen, onChoose, onTerm }: { q: Question; lang
           const isAnswer = k === q.answer;
           return (
             <button key={k} type="button" disabled={answered} onClick={() => onChoose(k)} aria-pressed={chosen === k}
-              className={cx('flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                !answered && 'border-stone-300 bg-surface hover:border-accent hover:bg-accent-soft',
+              className={cx('flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                !answered && 'border-stone-300 bg-surface hover:border-primary hover:bg-primary-soft',
                 answered && isAnswer && 'border-emerald-300 bg-emerald-50 text-emerald-900',
                 answered && chosen === k && !isAnswer && 'border-rose-300 bg-rose-50 text-rose-900',
                 answered && chosen !== k && !isAnswer && 'border-stone-200 text-stone-400')}>
@@ -138,7 +138,7 @@ function QuestionCard({ q, lang, chosen, onChoose, onTerm }: { q: Question; lang
         <div className="mt-3 rounded-xl bg-stone-50 p-3 text-sm leading-6" aria-live="polite">
           <Badge tone={ok ? 'good' : 'bad'}>{ok ? t('study.correct') : t('study.wrong')}</Badge>
           <p className="mt-1.5 text-stone-700">{rich(lang === 'fa' ? q.whyFa : q.whyEn)}</p>
-          {q.term && <button type="button" onClick={() => onTerm(q.term!)} className="mt-1 text-xs font-medium text-accent-strong underline-offset-2 hover:underline">{t('study.readTerm')}</button>}
+          {q.term && <button type="button" onClick={() => onTerm(q.term!)} className="mt-1 text-xs font-medium text-primary-strong underline-offset-2 hover:underline">{t('study.readTerm')}</button>}
         </div>
       )}
     </section>

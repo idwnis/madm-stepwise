@@ -21,7 +21,7 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
   return (
     <section className={depth === 0 ? 'step-card rounded-2xl border border-stone-200/80 bg-surface p-4 shadow-card sm:p-6 print:shadow-none' : 'border-s-2 border-stone-200 ps-4'}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-baseline gap-3 text-start">
-        <span className={depth === 0 ? 'grid h-7 min-w-7 shrink-0 place-items-center self-center rounded-lg bg-accent-soft px-1.5 text-xs font-semibold tabular-nums text-accent' : 'min-w-8 shrink-0 text-xs tabular-nums text-stone-500'}>{toLocaleDigits(number, lang)}</span>
+        <span className={depth === 0 ? 'grid h-7 min-w-7 shrink-0 place-items-center self-center rounded-lg bg-primary-soft px-1.5 text-xs font-semibold tabular-nums text-primary' : 'min-w-8 shrink-0 text-xs tabular-nums text-stone-500'}>{toLocaleDigits(number, lang)}</span>
         <h3 className={depth === 0 ? 'text-base font-medium text-stone-900' : 'text-sm font-medium text-stone-800'}>{rich(t(step.titleKey, params))}</h3>
         <span className="ms-auto shrink-0 text-xs text-stone-500 print:hidden">{open ? t('step.collapse') : t('step.expand')}</span>
       </button>
@@ -44,7 +44,7 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
                 {subs.map((s, i) => <div key={i} className={!allSubs && i >= PREVIEW_SUBS ? 'hidden print:block' : undefined}><Formula latex={s.latex} block /></div>)}
               </div>
               {subs.length > PREVIEW_SUBS && (
-                <button type="button" onClick={() => setAllSubs(!allSubs)} className="mt-1 text-sm font-medium text-accent hover:underline print:hidden">
+                <button type="button" onClick={() => setAllSubs(!allSubs)} className="mt-1 text-sm font-medium text-primary hover:underline print:hidden">
                   {allSubs ? t('step.showFewer') : t('step.showAll', { count: toLocaleDigits(String(subs.length), lang) as unknown as number })}
                 </button>
               )}

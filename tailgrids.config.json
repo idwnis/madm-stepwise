@@ -1,0 +1,6 @@
+{
+  "alias": "@",
+  "framework": "Vite",
+  "mainCssFile": "src/index.css",
+  "registryVersion": "3.1"
+}

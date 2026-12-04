@@ -4,11 +4,12 @@ import { GraduationCap, Monitor, Moon, Settings2, Sun, X } from 'lucide-react';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings, type Theme } from '../settings';
 import { Button, IconButton, Segmented, cx } from './ui';
+import { Separator } from '@/components/tailgrids/separator';
 
 /** The brand mark: three bars of a decision, the chosen one capped in saffron. */
 function Logo() {
   return (
-    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-gradient-to-b from-accent to-accent-strong text-on-accent shadow-[inset_0_1px_0_oklch(1_0_0/0.25),0_6px_18px_-6px_var(--color-accent)]" aria-hidden>
+    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-gradient-to-b from-primary to-primary-strong text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.25),0_6px_18px_-6px_var(--color-primary)]" aria-hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" strokeLinecap="round">
         <path d="M6 19v-6M12 19V7M18 19v-9" stroke="currentColor" strokeWidth="2.6" />
         <circle cx="12" cy="3.6" r="1.7" fill="var(--color-saffron)" />
@@ -52,12 +53,12 @@ function Controls({ className }: { className?: string }) {
           options={[{ value: 'p', text: t('app.rounding.precise') }, { value: 'r', text: t('app.rounding.rounded') }]} />
         {rounded && (
           <select value={decimals} onChange={(e) => setDecimals(Number(e.target.value))} aria-label={t('app.rounding.decimals')} title={t('app.rounding.decimals')}
-            className="h-8 cursor-pointer rounded-lg border border-stone-200 bg-surface px-2 text-sm text-stone-800 hover:border-stone-300 focus:outline-none focus:ring-4 focus:ring-accent/15">
+            className="h-8 cursor-pointer rounded-lg border border-stone-200 bg-surface px-2 text-sm text-stone-800 hover:border-stone-300 focus:outline-none focus:ring-4 focus:ring-primary/15">
             {[2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{toLocaleDigits(String(d), lang)} {t('app.rounding.decimals')}</option>)}
           </select>
         )}
       </div>
-      <span className="hidden h-5 w-px bg-stone-200 lg:block" aria-hidden />
+      <Separator orientation="vertical" className="hidden h-5 lg:block" />
       <Segmented size="sm" label={t('app.language')} value={lang} onChange={setLang}
         options={[{ value: 'fa', text: 'فارسی' }, { value: 'en', text: 'English' }]} />
     </div>

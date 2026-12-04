@@ -47,6 +47,17 @@ describe('app', () => {
     expect(again.getAttribute('aria-invalid')).toBe('false');
   });
 
+  it('shows the solution when the input is fixed while the solution tab is open', async () => {
+    render(<App />);
+    const cell = document.querySelector<HTMLInputElement>('[data-r="0"][data-c="1"]')!;
+    await act(async () => { fireEvent.change(cell, { target: { value: '' } }); });
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    expect(await screen.findByText(/برای دیدن راه‌حل/)).toBeTruthy();
+    // loading a sample from the toolbar fixes the input without leaving the tab
+    await act(async () => { fireEvent.change(sampleSelect(), { target: { value: 'machine' } }); });
+    expect(await screen.findByText(/آلمان \(G\) انتخاب می‌شود/)).toBeTruthy();
+  });
+
   it('loads the AHP example and shows the textbook winner with steps', async () => {
     render(<App />);
     await act(async () => { fireEvent.change(sampleSelect(), { target: { value: 'machine' } }); });

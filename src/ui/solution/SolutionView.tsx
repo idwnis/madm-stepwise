@@ -170,6 +170,17 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
   const names: Names = { alternatives: problem.alternatives, criteria: problem.criteria.map((c) => c.name), sub: problem.criteria.map((_, j) => problem.altSub[j]?.names ?? []) };
   let stepNo = 0;
 
+  // every hook runs before the early returns below, so the hook order never changes between renders
+  // Printing (button or Cmd/Ctrl+P): open every step and every "idea" panel first.
+  useEffect(() => {
+    const open = () => {
+      flushSync(() => setMode((m) => ({ open: true, v: m.v + 1 })));
+      document.querySelectorAll('details').forEach((d) => { d.open = true; });
+    };
+    addEventListener('beforeprint', open);
+    return () => removeEventListener('beforeprint', open);
+  }, []);
+
   if (run.inputIssues.length) {
     return (
       <Card className="border-rose-200" title={<span className="inline-flex items-center gap-2 text-rose-800"><AlertCircle size={18} />{t('solution.blocked')}</span>}>
@@ -184,16 +195,6 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
       </Card>
     );
   }
-
-  // Printing (button or Cmd/Ctrl+P): open every step and every "idea" panel first.
-  useEffect(() => {
-    const open = () => {
-      flushSync(() => setMode((m) => ({ open: true, v: m.v + 1 })));
-      document.querySelectorAll('details').forEach((d) => { d.open = true; });
-    };
-    addEventListener('beforeprint', open);
-    return () => removeEventListener('beforeprint', open);
-  }, []);
 
   const jump = (k: number) => document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -214,7 +215,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
             <h2 className="mb-2 text-xs font-medium text-stone-500">{t('solution.contents')}</h2>
             {run.sections.map((sec, k) => (
               <button key={k} type="button" onClick={() => jump(k)}
-                className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-surface hover:text-accent">
+                className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-surface hover:text-primary">
                 {t(sec.titleKey)}{sec.failed && <span className="ms-1 text-rose-600">•</span>}
               </button>
             ))}
@@ -234,13 +235,13 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
           </div>
           {run.sections.map((sec, k) => (
             <section key={`${k}-${mode.v}`} id={`sec-${k}`} className="scroll-mt-16 space-y-3">
-              <h3 className="flex items-center gap-2 text-base font-medium text-accent">
-                <span className="h-4 w-1 rounded-full bg-accent" />{t(sec.titleKey)}
+              <h3 className="flex items-center gap-2 text-base font-medium text-primary">
+                <span className="h-4 w-1 rounded-full bg-primary" />{t(sec.titleKey)}
                 {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
               </h3>
               <details className="group rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm">
                 <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800">
-                  <Lightbulb size={16} className="text-accent" />{t('why.title')}
+                  <Lightbulb size={16} className="text-primary" />{t('why.title')}
                   <span className="ms-auto text-xs text-stone-500 group-open:hidden">{t('step.expand')}</span>
                 </summary>
                 <p className="mt-2 leading-7 text-stone-800">{rich(t(`why.${sec.titleKey}`))}</p>

@@ -45,7 +45,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
               <span className="font-medium tabular-nums">{pct(value)}</span>
             </div>
             <input type="range" min={0} max={1} step={0.01} value={value} aria-label={t('sens.weightOf', { name: crit[jj] })}
-              onChange={(e) => setX(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" dir="ltr" />
+              onChange={(e) => setX(Number(e.target.value))} className="w-full accent-[var(--color-primary)]" dir="ltr" />
             <div className="flex justify-between text-xs text-stone-500" dir="ltr"><span>{pct(0)}</span><span>{pct(1)}</span></div>
             {x !== null && <Button size="sm" variant="ghost" className="mt-1" onClick={() => setX(null)}>{t('sens.reset')}</Button>}
           </div>
@@ -54,7 +54,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
               <li key={k} className="grid grid-cols-[minmax(4rem,35%)_1fr_3rem] items-center gap-2 text-xs">
                 <span className={cx('truncate', k === jj ? 'font-medium text-stone-900' : 'text-stone-600')}>{c}</span>
                 <span className="relative h-2 rounded-full bg-stone-100">
-                  <span className={cx('absolute inset-y-0 start-0 rounded-full', k === jj ? 'bg-accent' : 'bg-stone-400')} style={{ width: `${w[k]! * 100}%` }} />
+                  <span className={cx('absolute inset-y-0 start-0 rounded-full', k === jj ? 'bg-primary' : 'bg-stone-400')} style={{ width: `${w[k]! * 100}%` }} />
                 </span>
                 <span className="text-end tabular-nums text-stone-600">{pct(w[k]!)}</span>
               </li>
@@ -93,7 +93,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
                   <li key={s.criterion} className="grid grid-cols-[minmax(4rem,25%)_1fr] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(5rem,22%)_1fr_auto]">
                     <span className="truncate font-medium">{crit[s.criterion]}</span>
                     <span className="relative h-3 rounded-full bg-stone-100" aria-hidden>
-                      <span className={cx('absolute inset-y-0 rounded-full', robust ? 'bg-emerald-100' : 'bg-accent-soft ring-1 ring-inset ring-accent/30')} style={{ insetInlineStart: `${s.lo * 100}%`, width: `${(s.hi - s.lo) * 100}%` }} />
+                      <span className={cx('absolute inset-y-0 rounded-full', robust ? 'bg-emerald-100' : 'bg-primary-soft ring-1 ring-inset ring-primary/30')} style={{ insetInlineStart: `${s.lo * 100}%`, width: `${(s.hi - s.lo) * 100}%` }} />
                       <span className="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-stone-900 rtl:translate-x-1/2" style={{ insetInlineStart: `${s.weight * 100}%` }} />
                     </span>
                     <span className="col-start-2 whitespace-nowrap text-xs tabular-nums text-stone-600 sm:col-start-auto sm:text-end">
