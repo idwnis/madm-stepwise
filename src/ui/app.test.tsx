@@ -14,21 +14,46 @@ beforeEach(() => {
   vi.stubGlobal('confirm', () => true);
 });
 
-const sampleSelect = () => screen.getAllByRole('combobox').find((el) => el.querySelector('option[value="machine"]'))!;
+/** Opens the textbook-examples menu and picks the item whose name matches. */
+const loadSample = async (name: RegExp) => {
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های کتاب/ })); });
+  const item = await screen.findByRole('menuitem', { name });
+  await act(async () => { fireEvent.click(item); });
+};
+const CARS = /خرید خودرو با سه روش/;
+const MACHINE = /خرید ماشین‌آلات/;
 const tab = (name: RegExp) => screen.getAllByRole('button', { name }).find((b) => b.closest('nav'))!;
 
 describe('app', () => {
-  it('starts in Persian, right-to-left, with the textbook car example and its result', async () => {
+  it('starts in Persian, right-to-left, on a blank problem with the first-visit guide', async () => {
     render(<App />);
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('fa');
+    expect(screen.getByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeTruthy();
+    expect(screen.getAllByRole('textbox', { name: /گزینه ۱/ }).length).toBeGreaterThan(0);
+    // an untouched matrix is not flagged as an error
+    expect(document.querySelectorAll('[aria-invalid="true"]').length).toBe(0);
+  });
+
+  it('shows the first-visit guide only once', async () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeTruthy();
+    cleanup();
+    render(<App />);
+    expect(screen.queryByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeNull();
+  });
+
+  it('loads a textbook example from the menu and shows its result', async () => {
+    render(<App />);
+    await loadSample(CARS);
     expect(screen.getAllByText(/بهترین گزینه/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('textbox', { name: /پراید/ }).length).toBeGreaterThan(0);
   });
 
   it('switches to English and left-to-right', async () => {
     render(<App />);
-    const en = screen.getAllByRole('radio', { name: 'English' })[0]!;
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'تنظیمات' })); });
+    const en = (await screen.findAllByRole('radio', { name: 'English' }))[0]!;
     await act(async () => { fireEvent.click(en); });
     expect(document.documentElement.dir).toBe('ltr');
     expect(screen.getAllByText('Decision matrix').length).toBeGreaterThan(0);
@@ -36,6 +61,7 @@ describe('app', () => {
 
   it('flags an invalid cell and blocks the solution until it is fixed', async () => {
     render(<App />);
+    await loadSample(CARS);
     const cell = document.querySelector<HTMLInputElement>('[data-r="0"][data-c="1"]')!;
     await act(async () => { fireEvent.change(cell, { target: { value: 'x' } }); });
     expect(cell.getAttribute('aria-invalid')).toBe('true');
@@ -49,18 +75,19 @@ describe('app', () => {
 
   it('shows the solution when the input is fixed while the solution tab is open', async () => {
     render(<App />);
+    await loadSample(CARS);
     const cell = document.querySelector<HTMLInputElement>('[data-r="0"][data-c="1"]')!;
     await act(async () => { fireEvent.change(cell, { target: { value: '' } }); });
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
     expect(await screen.findByText(/برای دیدن راه‌حل/)).toBeTruthy();
     // loading a sample from the toolbar fixes the input without leaving the tab
-    await act(async () => { fireEvent.change(sampleSelect(), { target: { value: 'machine' } }); });
+    await loadSample(MACHINE);
     expect(await screen.findByText(/آلمان \(G\) انتخاب می‌شود/)).toBeTruthy();
   });
 
   it('loads the AHP example and shows the textbook winner with steps', async () => {
     render(<App />);
-    await act(async () => { fireEvent.change(sampleSelect(), { target: { value: 'machine' } }); });
+    await loadSample(MACHINE);
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
     expect(await screen.findByText(/آلمان \(G\) انتخاب می‌شود/)).toBeTruthy();
     expect(screen.getAllByText(/نرخ ناسازگاری|IR/).length).toBeGreaterThan(0);
@@ -68,7 +95,8 @@ describe('app', () => {
 
   it('undo restores the previous problem', async () => {
     render(<App />);
-    await act(async () => { fireEvent.change(sampleSelect(), { target: { value: 'machine' } }); });
+    await loadSample(CARS);
+    await loadSample(MACHINE);
     expect(screen.queryAllByRole('textbox', { name: /پراید/ }).length).toBe(0);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'بازگشت' })); });
     expect(screen.getAllByRole('textbox', { name: /پراید/ }).length).toBeGreaterThan(0);
@@ -76,6 +104,7 @@ describe('app', () => {
 
   it('has no accessibility violations (axe) on the data and solution tabs', async () => {
     const { container } = render(<App />);
+    await loadSample(CARS);
     const check = async () => {
       const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
       return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
@@ -106,6 +135,7 @@ describe('app', () => {
 
   it('opens the decision report, with robustness and no accessibility violations, and goes back', async () => {
     const { container } = render(<App />);
+    await loadSample(CARS);
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /گزارش تصمیم/ })); });
     expect(await screen.findByRole('heading', { name: /صورت مسئله/ })).toBeTruthy();

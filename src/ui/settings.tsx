@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { I18nProvider } from 'react-aria-components';
 import type { EngineOptions } from '../engine/core/types';
 import { applyLanguage, dirOf, type Lang } from '../i18n';
 
@@ -71,7 +72,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return { lang, theme, setTheme, dark, dir: dirOf(lang), setLang, rounded, setRounded, decimals, setDecimals, opts, shown: rounded ? decimals : 4 };
   }, [lang, theme, dark, rounded, decimals]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  // React Aria reads direction and number formats from its locale, not from <html dir>: keep it in step
+  return <I18nProvider locale={lang === 'fa' ? 'fa-IR' : 'en-US'}><Ctx.Provider value={value}>{children}</Ctx.Provider></I18nProvider>;
 }
 
 export function useSettings(): Settings {

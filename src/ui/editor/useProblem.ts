@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { problemSchema, type Problem } from '../../problem/model';
-import { SAMPLES } from '../../samples';
-import type { Lang } from '../../i18n';
+import { blankProblem, problemSchema, type Problem } from '../../problem/model';
 
 const KEY = 'madm.problem.v1';
 const LIMIT = 100;
 
-function load(lang: Lang): Problem {
+type DefaultNames = Parameters<typeof blankProblem>[0];
+
+/** The saved problem, or an empty one: a first visit starts blank (the intro points to the textbook examples). */
+function load(names: DefaultNames): Problem {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -14,15 +15,15 @@ function load(lang: Lang): Problem {
       if (p.success) return p.data;
     }
   } catch { /* fall through */ }
-  return SAMPLES.find((s) => s.id === 'cars-compare')!.problem(lang);
+  return blankProblem(names);
 }
 
 /**
  * Editor state with undo / redo and automatic saving to localStorage.
  * Typing in one field merges into a single undo entry (`coalesce` key) so undo is not one keystroke at a time.
  */
-export function useProblem(lang: Lang) {
-  const [state, setState] = useState(() => ({ past: [] as Problem[], present: load(lang), future: [] as Problem[] }));
+export function useProblem(names: DefaultNames) {
+  const [state, setState] = useState(() => ({ past: [] as Problem[], present: load(names), future: [] as Problem[] }));
   const lastKey = useRef<string | null>(null);
 
   useEffect(() => {
