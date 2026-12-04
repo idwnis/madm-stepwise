@@ -21,26 +21,37 @@ const loadSample = async (name: RegExp) => {
   await act(async () => { fireEvent.click(item); });
 };
 const CARS = /خرید خودرو با سه روش/;
+const GUIDE = 'چهار گام تا بهترین گزینه';
 const MACHINE = /خرید ماشین‌آلات/;
 const tab = (name: RegExp) => screen.getAllByRole('button', { name }).find((b) => b.closest('nav'))!;
 
 describe('app', () => {
-  it('starts in Persian, right-to-left, on a blank problem with the first-visit guide', async () => {
+  it('starts in Persian, right-to-left, on a blank problem with the guide', async () => {
     render(<App />);
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('fa');
-    expect(screen.getByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
     expect(screen.getAllByRole('textbox', { name: /گزینه ۱/ }).length).toBeGreaterThan(0);
     // an untouched matrix is not flagged as an error
     expect(document.querySelectorAll('[aria-invalid="true"]').length).toBe(0);
   });
 
-  it('shows the first-visit guide only once', async () => {
+  it('shows the guide on every load and again with every new problem', async () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'متوجه شدم' })); });
+    expect(screen.queryByRole('heading', { name: GUIDE })).toBeNull();
+    // a reload brings it back
     cleanup();
     render(<App />);
-    expect(screen.queryByRole('heading', { name: 'از یک مسئله‌ی خالی شروع کنید' })).toBeNull();
+    expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'بستن راهنما' })); });
+    expect(screen.queryByRole('heading', { name: GUIDE })).toBeNull();
+    // and so does a new problem, from any tab
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'مسئله‌ی جدید' })); });
+    expect(location.hash).toBe('#data');
+    expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
   });
 
   it('loads a textbook example from the menu and shows its result', async () => {

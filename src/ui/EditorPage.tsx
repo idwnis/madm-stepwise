@@ -37,6 +37,8 @@ export function EditorPage() {
   const [tab, setTabState] = useState<TabId>(tabFromHash);
   const [toast, setToast] = useState<string | null>(null);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  // the guide opens on every load and with every new problem; closing it hides it until then
+  const [guide, setGuide] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
   const run = useMemo(() => runProblem(problem, opts), [problem, opts]);
   const needed = needsMatrix(problem);
@@ -113,11 +115,13 @@ export function EditorPage() {
   const newProblem = () => {
     if (!confirm(t('editor.confirmNew'))) return;
     update(() => blankProblem(names));
+    setGuide(true);
+    if (tab !== 'data') setTab('data');
     setToast(t('editor.created'));
   };
 
   return (
-    <div className="pb-24 md:pb-10">
+    <div className="pb-8">
       {/* problem toolbar: start (new, examples) · file actions · history */}
       <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-surface/80 p-1.5 shadow-card backdrop-blur">
@@ -174,7 +178,7 @@ export function EditorPage() {
           </button>
         )}
 
-        {tab === 'data' && <Intro onSamples={() => setSamplesOpen(true)} />}
+        {tab === 'data' && guide && <Intro onSamples={() => setSamplesOpen(true)} onClose={() => setGuide(false)} />}
         {tab === 'data' && <DataPanel p={problem} update={update} errors={cellErrors} needed={needed} />}
         {tab === 'weights' && <WeightsPanel p={problem} update={update} />}
         {tab === 'methods' && <MethodsPanel p={problem} update={update} />}
@@ -213,20 +217,10 @@ export function EditorPage() {
   );
 }
 
-const INTRO_KEY = 'madm.intro.seen';
-const seen = () => { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch { return true; } };
-
-/**
- * Shown on the very first visit only: it explains the four steps and points to the textbook examples.
- * It is marked as seen as soon as it appears, so it stays for this visit and never comes back.
- */
-function Intro({ onSamples }: { onSamples: () => void }) {
+/** The quick guide above the data tab: the four steps, and a way into the textbook examples. */
+function Intro({ onSamples, onClose: hide }: { onSamples: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const { lang } = useSettings();
-  const [visible, setVisible] = useState(() => !seen());
-  useEffect(() => { if (visible) try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode */ } }, [visible]);
-  if (!visible) return null;
-  const hide = () => setVisible(false);
   return (
     <section aria-labelledby="intro-title" className="relative mb-4 overflow-clip rounded-3xl border border-stone-200/80 bg-surface p-5 shadow-card sm:p-7 print:hidden">
       <div aria-hidden className="pointer-events-none absolute -top-24 end-[-6rem] h-64 w-64 rounded-full bg-primary/10 blur-3xl" />

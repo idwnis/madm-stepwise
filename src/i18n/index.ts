@@ -22,6 +22,7 @@ export function applyLanguage(lang: Lang) {
   void i18n.changeLanguage(lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = dirOf(lang);
+  document.title = i18n.t('app.docTitle', { lng: lang });
 }
 
 export default i18n;

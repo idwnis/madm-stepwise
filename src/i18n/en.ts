@@ -13,7 +13,7 @@ export const en = {
   'app.rounding.rounded': "As in the book",
   'app.rounding.decimals': "Decimals",
   'app.rounding.help': "As in the book rounds every intermediate result, so the numbers match the textbook. Full precision never rounds.",
-  'app.footer': 'Source: Momeni, “New Topics in Operations Research”, Ch. 1 (MADM), and the course roadmap.',
+  'app.footer': "Source: Momeni, “New Topics in Operations Research”, Chapter 1: Multi-attribute decision making (MADM)",
   'preview.example': 'Textbook example',
   'preview.method': 'Method',
   'preview.data': 'Problem data',
@@ -770,14 +770,14 @@ export const en = {
   'solution.verdict.one': "Result of {{method}}. Every step is shown below.",
   'solution.verdict.all': "All {{count}} methods agree. Every step is shown below.",
   'solution.verdict.split': "The methods disagree; this is the winner by mean rank, first in {{count}} of {{total}} methods. See the combined ranking below.",
-  'intro.title': "Start with a blank problem",
+  'intro.title': "Four steps to the best alternative",
   'intro.body': "Define your alternatives and criteria, then fill in the matrix below. Every formula, substitution and table is shown, like a fully worked solution.",
   'intro.step.data': "Alternatives, criteria and the decision matrix",
   'intro.step.weights': "How much each criterion matters: entropy, AHP or direct",
   'intro.step.methods': "Rank with SAW, TOPSIS, ELECTRE, AHP or ANP",
   'intro.step.solution': "The best alternative, with every step of the calculation",
   'intro.sample': "Browse examples",
-  'intro.start': "Start blank",
+  'intro.start': "Got it",
   'intro.hide': "Close guide",
   // ── toolbar, samples menu and first-visit guide ──
   'app.rounding.decimalsN': "{{n}} decimals",
@@ -804,8 +804,13 @@ export const en = {
   'sample.carsCompare.topic': "SAW · TOPSIS · ELECTRE",
   'sample.house.ref': "Problem 26, exercise",
   'sample.house.topic': "SAW · TOPSIS · ELECTRE",
-  'intro.eyebrow': "Getting started",
-  'intro.samplesHint': "New here? Open a worked example from the textbook and follow its steps.",
+  'intro.eyebrow': "Quick guide",
+  'intro.samplesHint': "For a quick tour, open a worked example from the textbook and follow its steps.",
+  // ── footer credits and page title ──
+  'app.credit.madeBy': "Made by",
+  'app.credit.author': "Denis Emadi",
+  'app.credit.thanks': "With sincere thanks to Dr. Mousa Rahimi",
+  'app.docTitle': "MADM Stepwise | Step-by-step TOPSIS, AHP, SAW and ELECTRE solver",
 } as const;
 
 export type MessageKey = keyof typeof en;

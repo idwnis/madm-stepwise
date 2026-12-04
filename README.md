@@ -1,43 +1,169 @@
-# MADM Stepwise
+<div align="center">
 
-**Live app: https://idwnis.github.io/madm-stepwise/**
+<img src="docs/logo.svg" width="88" height="88" alt="MADM Stepwise logo" />
 
-A bilingual (Persian / English) web app for the Decision Theory course that solves
-multi-attribute decision making (MADM) problems and shows **every calculation step**:
-the formula, the formula with your numbers, the intermediate tables, the decision rule
-and a plain-language explanation. All of it is generated from the actual computation,
-so the text and the numbers can never disagree.
+# تصمیم‌گیری چندشاخصه، گام‌به‌گام
+### MADM Stepwise — a step-by-step multi-attribute decision making solver
 
-Main source: Momeni, *مباحث نوین تحقیق در عملیات*, Chapter 1 (MADM), plus the course roadmap.
+حل تشریحی TOPSIS، AHP، SAW، ELECTRE و روش‌های دیگر، با فرمول، جدول و توضیح هر مرحله
+<br />
+Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and explanation
 
-## What it does
+<br />
 
-- **Problem editor**: alternatives and criteria (quantitative / qualitative, positive / negative, unit),
-  a matrix grid with keyboard entry and paste from Excel, the textbook's 11-point bipolar scale
-  for qualitative cells, undo / redo, automatic saving in the browser.
-- **Weights**: direct input, entropy (with optional subjective λ), AHP (approximate or exact
-  eigenvector, consistency check), group AHP (several decision-makers, weighted geometric mean),
-  weighted least squares and LINMAP (both named in the textbook; procedures from Hwang & Yoon, 1981).
-- **Ranking**: SAW, TOPSIS, ELECTRE, AHP (with sub-criteria, and the revised AHP that avoids rank
-  reversal) and ANP (supermatrix, limit of odd powers), with any normalization (vector, linear,
-  min–max, none); the textbook pairing is the default.
-- **When methods disagree**: mean rank, Borda, Copeland and the partial order (Hasse diagram).
-- **Weight sensitivity**: move one weight and watch the winners; stable range of every weight,
-  drawn as bands with the most sensitive weight first.
-- **Robustness**: Monte Carlo on all weights at once (±10/25/50%, 1,000 runs) with rank
-  acceptability, and a rank reversal test that removes or copies each alternative (Example 1-11).
-- **Method advisor**: four questions suggest ranking and weighting methods, with the reason for each.
-- **AHP help**: for an inconsistent matrix (IR > 0.1), the single judgment change that fixes it,
-  applied with one click; for group AHP, each decision maker's distance from the group.
-- **Decision report**: one printable page with the recommendation, data, weights, rankings,
-  robustness and caveats.
-- **Solution**: numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method,
-  a conclusion and score chart per method, print / PDF view.
-- **Save and share**: save / open problem files, or copy a link that opens the same problem.
-- **Study**: bilingual glossary of the chapter's key terms and a 25-question self-check quiz.
-- **Rounding**: precise, or rounded at every step to 2–6 decimals (3 reproduces the textbook).
-- Textbook examples 1-1 to 1-13 and practice problem 26 load with one click. Textbook misprints
-  found while checking them are listed in `PLAN.md` (errata E1–E20).
+[![Live app](https://img.shields.io/badge/%D9%86%D8%B3%D8%AE%D9%87%E2%80%8C%DB%8C_%D8%A2%D9%86%D9%84%D8%A7%DB%8C%D9%86-Live_app-008284?style=for-the-badge)](https://idwnis.github.io/madm-stepwise/)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/idwnis/madm-stepwise/deploy.yml?branch=main&style=for-the-badge&label=deploy)](https://github.com/idwnis/madm-stepwise/actions/workflows/deploy.yml)
+
+![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0b1120?logo=tailwindcss&logoColor=38bdf8)
+![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-f2ab35)
+
+**[فارسی](#فارسی)** · **[English](#english)**
+
+<br />
+
+<img src="docs/solution.png" alt="The solution tab: the best alternative and the result of three methods" width="900" />
+
+</div>
+
+---
+
+<div dir="rtl" align="right">
+
+<a id="فارسی"></a>
+
+## 🙏 سپاس‌گزاری
+
+این پروژه را با سپاس و احترام فراوان به **استاد محترم، جناب آقای دکتر موسی رحیمی** تقدیم می‌کنم؛ به پاس آموزش ارزشمند درس تئوری تصمیم‌گیری، راهنمایی‌های دلسوزانه و انگیزه‌ای که برای ساخت این ابزار به من دادند. هر آنچه در این برنامه درست و دقیق است، وام‌دار آموزش ایشان است.
+
+## درباره‌ی پروژه
+
+**تصمیم‌گیری چندشاخصه، گام‌به‌گام** یک برنامه‌ی تحت وب و دوزبانه (فارسی و انگلیسی) است که مسائل تصمیم‌گیری چندشاخصه (MADM) را حل می‌کند و **همه‌ی مراحل محاسبه** را نشان می‌دهد: فرمول، فرمول با اعداد مسئله‌ی شما، جدول‌های میانی، قاعده‌ی تصمیم و یک توضیح ساده. همه‌ی این متن‌ها از خودِ محاسبه ساخته می‌شوند؛ بنابراین توضیح و عدد هیچ‌وقت با هم ناسازگار نیستند.
+
+منبع اصلی: منصور مومنی، **«مباحث نوین تحقیق در عملیات»**، فصل اول: تصمیم‌گیری چندشاخصه.
+
+🔗 **نسخه‌ی آنلاین:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — بدون نصب، رایگان، روی رایانه و موبایل.
+
+## امکانات
+
+| بخش | توضیح |
+|---|---|
+| **ویرایشگر مسئله** | گزینه‌ها و شاخص‌ها (کمّی یا کیفی، مثبت یا منفی، با واحد)، ماتریس با ورود از صفحه‌کلید و چسباندن از اکسل، مقیاس دوقطبی ۱۱ نقطه‌ای کتاب برای خانه‌های کیفی، بازگشت و ازنو، ذخیره‌ی خودکار در مرورگر |
+| **وزن‌دهی** | ورود مستقیم، آنتروپی شانون (با λ ذهنی اختیاری)، AHP (تقریبی یا بردار ویژه‌ی دقیق، با بررسی سازگاری)، AHP گروهی (میانگین هندسی وزنی)، کمترین مجذورات وزنی و LINMAP |
+| **رتبه‌بندی** | SAW، TOPSIS، ELECTRE، AHP (با زیرشاخص و AHP اصلاح‌شده برای جلوگیری از برگشت رتبه) و ANP (ابرماتریس)، با هر روش بی‌مقیاس‌سازی |
+| **وقتی روش‌ها هم‌نظر نیستند** | میانگین رتبه، بُردا، کُپلند و ترتیب جزئی (نمودار هاسه) |
+| **حساسیت به اوزان** | تغییر یک وزن و دیدن اثر آن بر بهترین گزینه؛ بازه‌ی پایدار هر وزن |
+| **استواری نتیجه** | شبیه‌سازی مونت‌کارلو روی همه‌ی وزن‌ها (±۱۰، ۲۵ یا ۵۰ درصد) و آزمون برگشت رتبه |
+| **مشاور روش** | با چهار پرسش، روش وزن‌دهی و رتبه‌بندی مناسب را همراه با دلیل پیشنهاد می‌دهد |
+| **کمک AHP** | برای ماتریس ناسازگار (IR > 0.1)، کوچک‌ترین تغییر قضاوتی که آن را سازگار می‌کند، با یک کلیک |
+| **راه‌حل تشریحی** | کارت‌های شماره‌دار با فرمول‌های KaTeX، جدول‌های برجسته، «ایده‌ی روش» و نمودار امتیاز |
+| **گزارش تصمیم** | یک صفحه‌ی قابل چاپ با پیشنهاد نهایی، داده‌ها، وزن‌ها، رتبه‌ها و استواری |
+| **ذخیره و اشتراک** | ذخیره و بازکردن فایل مسئله، یا کپی پیوندی که همان مسئله را باز می‌کند |
+| **مطالعه** | واژه‌نامه‌ی دوزبانه‌ی مفاهیم فصل و آزمون خودسنجی ۲۵ پرسشی |
+| **دقت محاسبه** | دقت کامل، یا گرد کردن در هر مرحله به ۲ تا ۶ رقم اعشار (۳ رقم، دقیقاً اعداد کتاب را می‌سازد) |
+| **ظاهر** | حالت روشن و تاریک، راست‌به‌چپ کامل، سازگار با موبایل و صفحه‌خوان |
+
+## مثال‌های کتاب
+
+همه‌ی مثال‌ها با یک کلیک از منوی **«مثال‌های کتاب»** باز می‌شوند و نتیجه‌شان با کتاب تطبیق داده شده است.
+
+| مثال | موضوع | روش | صفحه |
+|---|---|---|---|
+| ۱-۱ تا ۱-۴ | انتخاب شغل | آنتروپی | ۶ |
+| ۱-۵ | خرید رایانه | SAW | ۲۱ |
+| ۱-۶ | خرید خودرو | TOPSIS | ۲۶ |
+| ۱-۷ | خرید خودرو | ELECTRE | ۳۴ |
+| ۱-۸ | خرید ماشین‌آلات | AHP | ۴۵ |
+| ۱-۹ | انتخاب شهر | AHP با زیرشاخص | ۵۲ |
+| ۱-۱۲ و ۱-۱۳ | مقایسه‌ی دو کالا | AHP و ANP | ۶۵ |
+| مقایسه‌ی روش‌ها | خرید خودرو با سه روش | SAW · TOPSIS · ELECTRE | ۷۳ |
+| مسئله‌ی ۲۶ (تمرین) | خرید خانه | SAW · TOPSIS · ELECTRE | ۸۲ |
+
+## راهنمای سریع
+
+۱. **داده‌ها:** گزینه‌ها، شاخص‌ها و ماتریس تصمیم را وارد کنید (یا یک مثال کتاب را باز کنید).
+<br />
+۲. **اوزان:** اهمیت شاخص‌ها را با آنتروپی، AHP یا ورود مستقیم تعیین کنید.
+<br />
+۳. **روش‌ها:** روش‌های رتبه‌بندی را انتخاب کنید؛ SAW، TOPSIS، ELECTRE، AHP یا ANP.
+<br />
+۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز گزارش تصمیم را چاپ کنید.
+
+<p align="center"><img src="docs/editor.png" alt="ویرایشگر مسئله و راهنمای چهارگامی" width="820" /></p>
+
+</div>
+
+---
+
+<a id="english"></a>
+
+## 🙏 Acknowledgements
+
+This project is dedicated, with deep gratitude and respect, to **Dr. Mousa Rahimi**, for his outstanding teaching of the Decision Theory course, his generous guidance, and the encouragement that made this tool possible. Whatever is accurate and careful in this app owes a great deal to his teaching.
+
+## About
+
+**MADM Stepwise** is a free, bilingual (Persian / English) web app that solves multi-attribute decision making problems and shows **every calculation step**: the formula, the formula with your numbers, the intermediate tables, the decision rule and a plain-language explanation. All of it is generated from the actual computation, so the text and the numbers can never disagree.
+
+Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث نوین تحقیق در عملیات), Chapter 1: Multi-attribute decision making.
+
+🔗 **Live app:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — nothing to install, free, works on desktop and mobile.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Problem editor** | Alternatives and criteria (quantitative / qualitative, benefit / cost, units), a matrix grid with keyboard entry and paste from Excel, the textbook's 11-point bipolar scale for qualitative cells, undo / redo, autosave in the browser |
+| **Weights** | Direct input, Shannon entropy (with optional subjective λ), AHP (approximate or exact eigenvector, consistency check), group AHP (weighted geometric mean), weighted least squares and LINMAP |
+| **Ranking** | SAW, TOPSIS, ELECTRE, AHP (with sub-criteria, plus revised AHP that avoids rank reversal) and ANP (supermatrix), with any normalization (vector, linear, min–max, none) |
+| **When methods disagree** | Mean rank, Borda, Copeland and the partial order (Hasse diagram) |
+| **Weight sensitivity** | Move one weight and watch the winners; the stable range of every weight |
+| **Robustness** | Monte Carlo on all weights at once (±10 / 25 / 50 %, 1,000 runs) with rank acceptability, and a rank reversal test |
+| **Method advisor** | Four questions suggest weighting and ranking methods, with the reason for each |
+| **AHP help** | For an inconsistent matrix (IR > 0.1), the single judgment change that fixes it, applied with one click |
+| **Worked solution** | Numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method and a score chart |
+| **Decision report** | One printable page with the recommendation, data, weights, rankings, robustness and caveats |
+| **Save and share** | Save / open problem files, or copy a link that opens the same problem |
+| **Study** | A bilingual glossary of the chapter's key terms and a 25-question self-check quiz |
+| **Precision** | Full precision, or rounding at every step to 2–6 decimals (3 reproduces the textbook) |
+| **Look and feel** | Light and dark themes, full right-to-left support, mobile-friendly, screen-reader tested (axe) |
+
+## Textbook examples
+
+Every example opens with one click from the **Textbook examples** menu and is checked against the book.
+
+| Example | Topic | Method | Page |
+|---|---|---|---|
+| 1-1 to 1-4 | Choosing a job | Entropy | 6 |
+| 1-5 | Buying a computer | SAW | 21 |
+| 1-6 | Buying a car | TOPSIS | 26 |
+| 1-7 | Buying a car | ELECTRE | 34 |
+| 1-8 | Buying machinery | AHP | 45 |
+| 1-9 | Choosing a city | AHP with sub-criteria | 52 |
+| 1-12 and 1-13 | Two goods | AHP and ANP | 65 |
+| Comparing methods | Buying a car, three methods | SAW · TOPSIS · ELECTRE | 73 |
+| Problem 26 (exercise) | Buying a house | SAW · TOPSIS · ELECTRE | 82 |
+
+Textbook misprints found while checking the examples are listed in `PLAN.md` (errata E1–E20).
+
+## Quick guide
+
+1. **Data:** enter the alternatives, the criteria and the decision matrix, or open a textbook example.
+2. **Weights:** set how much each criterion matters, with entropy, AHP or direct input.
+3. **Methods:** pick the ranking methods: SAW, TOPSIS, ELECTRE, AHP or ANP.
+4. **Solution:** see the best alternative with every step of the calculation, and print the decision report if you need it.
+
+<p align="center"><img src="docs/solution-dark.png" alt="The AHP solution in dark mode, with weight sensitivity and robustness" width="820" /></p>
+
+## Tech stack
+
+- **React 19** + **TypeScript**, built with **Vite**
+- **Tailwind CSS 4** with a custom "Firouzeh & Lajevard" (turquoise and lapis) palette, light and dark
+- **TailGrids** components on **React Aria** for accessible menus, popovers and controls
+- **KaTeX** for formulas, **i18next** for Persian and English, **Vazirmatn** and **Inter** fonts
+- **Vitest** + **Testing Library** + **axe-core** for engine, editor, app and accessibility tests
 
 ## Development
 
@@ -45,11 +171,32 @@ Main source: Momeni, *مباحث نوین تحقیق در عملیات*, Chapter
 npm install
 npm run dev        # http://localhost:5173
 npm test           # engine golden tests, editor tests, app tests (jsdom + axe)
+npm run typecheck
 npm run build
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.
 
-Code layout: `src/engine` (pure TypeScript math, returns step traces), `src/problem`
-(editable problem model and pipeline runner), `src/i18n` (all wording, fa/en),
-`src/ui` (React components), `src/samples` (textbook examples).
+### Project structure
+
+```
+src/
+├── engine/      pure TypeScript math; every method returns a step trace
+├── problem/     the editable problem model, sharing and the pipeline runner
+├── samples/     the textbook examples
+├── i18n/        all wording, Persian and English
+├── study/       glossary and quiz
+├── components/  TailGrids UI components
+└── ui/          React screens: editor, solution, report, study
+```
+
+## Author
+
+Made by **Denis Emadi** (دنیس عمادی), with sincere thanks to **Dr. Mousa Rahimi**.
+
+<div align="center">
+<br />
+<sub>ساخته‌شده توسط <b>دنیس عمادی</b> · با سپاس از استاد محترم، جناب آقای <b>دکتر موسی رحیمی</b></sub>
+<br />
+<sub>Made by <b>Denis Emadi</b> · With sincere thanks to <b>Dr. Mousa Rahimi</b></sub>
+</div>

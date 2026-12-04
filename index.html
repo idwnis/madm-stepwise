@@ -4,9 +4,64 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121722" media="(prefers-color-scheme: dark)" />
-    <title>MADM Stepwise</title>
+    <meta name="theme-color" content="#f4f8fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0e17" media="(prefers-color-scheme: dark)" />
+
+    <title>تصمیم‌گیری چندشاخصه، گام‌به‌گام | حل تشریحی TOPSIS، AHP، SAW و ELECTRE</title>
+    <meta name="description" content="حل تشریحی و گام‌به‌گام مسائل تصمیم‌گیری چندشاخصه (MADM) با TOPSIS، AHP، SAW، ELECTRE، آنتروپی شانون، LINMAP و روش‌های دیگر؛ با فرمول، جدول و توضیح هر مرحله، مثال‌های حل‌شده‌ی کتاب، تحلیل حساسیت و گزارش تصمیم. Free step-by-step MADM solver in Persian and English." />
+    <meta name="keywords" content="تصمیم‌گیری چندشاخصه, MADM, TOPSIS, تاپسیس, AHP, تحلیل سلسله‌مراتبی, SAW, ELECTRE, الکتره, آنتروپی شانون, LINMAP, تحقیق در عملیات, مومنی, مباحث نوین تحقیق در عملیات, multi-attribute decision making, MCDM, decision matrix, step-by-step solver" />
+    <meta name="author" content="Denis Emadi (دنیس عمادی)" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="application-name" content="MADM Stepwise" />
+    <meta name="apple-mobile-web-app-title" content="MADM Stepwise" />
+    <link rel="canonical" href="https://idwnis.github.io/madm-stepwise/" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <!-- Open Graph / social cards -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MADM Stepwise" />
+    <meta property="og:url" content="https://idwnis.github.io/madm-stepwise/" />
+    <meta property="og:title" content="تصمیم‌گیری چندشاخصه، گام‌به‌گام | MADM Stepwise" />
+    <meta property="og:description" content="مسئله را وارد کنید و راه‌حل تشریحی TOPSIS، AHP، SAW و ELECTRE را گام‌به‌گام ببینید؛ با فرمول، جدول و مثال‌های حل‌شده‌ی کتاب. Step-by-step MADM solver." />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:image" content="https://idwnis.github.io/madm-stepwise/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MADM Stepwise — step-by-step TOPSIS, AHP, SAW and ELECTRE" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MADM Stepwise | تصمیم‌گیری چندشاخصه، گام‌به‌گام" />
+    <meta name="twitter:description" content="Step-by-step TOPSIS, AHP, SAW and ELECTRE solver with formulas, tables and textbook examples — in Persian and English." />
+    <meta name="twitter:image" content="https://idwnis.github.io/madm-stepwise/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "MADM Stepwise",
+        "alternateName": "تصمیم‌گیری چندشاخصه، گام‌به‌گام",
+        "url": "https://idwnis.github.io/madm-stepwise/",
+        "description": "A free, bilingual (Persian/English) step-by-step solver for multi-attribute decision making: TOPSIS, AHP, SAW, ELECTRE, Shannon entropy, LINMAP and more, with formulas, tables, textbook examples, sensitivity analysis and a printable decision report.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any (web browser)",
+        "inLanguage": ["fa", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "image": "https://idwnis.github.io/madm-stepwise/og-image.png",
+        "author": { "@type": "Person", "name": "Denis Emadi", "alternateName": "دنیس عمادی" },
+        "keywords": "MADM, MCDM, TOPSIS, AHP, SAW, ELECTRE, Shannon entropy, LINMAP, operations research, تصمیم‌گیری چندشاخصه",
+        "educationalUse": "Self-study, coursework",
+        "learningResourceType": "Interactive solver",
+        "about": { "@type": "Thing", "name": "Multi-attribute decision making" },
+        "isBasedOn": { "@type": "Book", "name": "مباحث نوین تحقیق در عملیات (New Topics in Operations Research)", "author": { "@type": "Person", "name": "منصور مومنی (Mansour Momeni)" } }
+      }
+    </script>
+
     <script>
       // apply the saved theme before the first paint, so dark mode never flashes white
       try {
@@ -16,7 +71,15 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- what crawlers and no-JS readers see; React replaces it on load -->
+    <div id="root"><main style="max-width:44rem;margin:3rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.8">
+      <h1>تصمیم‌گیری چندشاخصه، گام‌به‌گام</h1>
+      <p>حل تشریحی مسائل تصمیم‌گیری چندشاخصه (MADM) با روش‌های TOPSIS، AHP، SAW، ELECTRE، آنتروپی شانون، LINMAP و روش‌های دیگر؛ هر مرحله با فرمول، جدول و توضیح، همراه با مثال‌های حل‌شده‌ی کتاب «مباحث نوین تحقیق در عملیات»، تحلیل حساسیت و گزارش تصمیم.</p>
+      <h2 lang="en" dir="ltr">MADM Stepwise</h2>
+      <p lang="en" dir="ltr">A free step-by-step solver for multi-attribute decision making — TOPSIS, AHP, SAW, ELECTRE and more — with every formula and table explained, in Persian and English.</p>
+      <p>ساخته‌شده توسط دنیس عمادی · با سپاس از استاد محترم، جناب آقای دکتر موسی رحیمی</p>
+      <noscript><p>برای استفاده از این ابزار، جاوااسکریپت را فعال کنید. / Please enable JavaScript to use this app.</p></noscript>
+    </main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
