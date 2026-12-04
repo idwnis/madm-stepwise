@@ -1,6 +1,6 @@
 # Decision Theory Web App — Analysis & Development Plan
 
-Status: **approved 2026-12-04. Phase 0–1 done (engine core, preprocessing, weights; 33 tests passing). Next: Phase 2 (SAW, TOPSIS, ELECTRE, AHP ranking, LINMAP).**
+Status: **approved 2026-12-04. Phases 0–2 done: engine core, preprocessing, weights (entropy, AHP, least squares, LINMAP), ranking (SAW, TOPSIS, ELECTRE, AHP) and method comparison; 47 tests passing. Next: Phase 3 (app shell & i18n).**
 
 ## Decisions (approved by the user, 2026-12-04)
 | Q | Decision |
@@ -26,6 +26,15 @@ Sources analysed:
 Legend used throughout: **[V]** verified in the sources · **[R]** my recommendation · **[A]** assumption that needs your confirmation · **[?]** open question.
 
 ---
+
+## Implementation notes: behaviour not fixed by the book (Phase 2)
+These are labelled in the step-by-step output so students can tell them apart from textbook rules.
+- **Mixing normalizations (Q9):** linear and min–max make every criterion "larger is better". After vector normalization (or none), each ranking method handles negative criteria itself: TOPSIS and ELECTRE do this as the book describes. SAW subtracts the terms of negative criteria (`S = Σ_{J+} w n − Σ_{J−} w n`), which is a non-textbook extension.
+- **Supplied weights** that sum to 1 within ±0.005 (e.g. the book's rounded weights summing to 1.001) are used as given; otherwise they are rescaled to Σ = 1 with a warning.
+- **ELECTRE ranking:** the book stops at the matrix F. The app also derives a complete ranking from net dominance (wins − losses in F) and reports the kernel (alternatives not outranked by any other).
+- **AHP quantitative criteria:** values are normalized to sum 1, using 1/x for a negative criterion (T p.52–53, p.66).
+- **LINMAP:** solved with a built-in two-phase simplex. If the decision maker's preferences push the ideal point to infinity (w_j = 0, v_j ≠ 0), the criterion is reported with x*ⱼ = ±∞ and acts linearly. A pure preference cycle makes the problem infeasible and is reported as such.
+- **Ties** get competition ranking (1, 2, 2, 4) and are highlighted.
 
 ## A. Source material analysis
 
@@ -87,6 +96,7 @@ I recomputed Examples 1-2 to 1-8 and 1-11 independently. **All of them reproduce
 | E11 | Example 1-4, step 1: p₄₁ = 30/77 = 0.3896 is printed as 0.389 (should be 0.390). The later E, d and w values are unaffected. | Misprint |
 | E12 | Example 1-8: w₄ = mean(.083, .087, .032, .067) = 0.06725 → 0.067, but the book prints 0.068 and uses it in the consistency check (Σw = 1.002). | The engine gives 0.067; the test continues from the book's weights |
 | E13 | Example 1-8: WSV₃ is printed 0.836; the book's own CV₃ = 4.172 = 0.826/0.198, so it is a typo for 0.826. The exact value 0.8265 is a rounding tie: half-up gives 0.827 and λmax/II/IR 4.155/0.052/0.058 instead of 4.153/0.051/0.057. The verdict (consistent) is the same. | Standard half-up rounding kept |
+| E14 | Example 1-6 (TOPSIS): the book prints d₃⁻ = 0.055 and CL₃ = 0.225. From its own V, d₃⁻ = √(0.021² + 0.050²) = 0.054, so CL₃ = 0.222. The ranking is unchanged. | Misprint |
 | E9 | T never addresses entropy with a value of 0 (`ln 0`) or negative values, a zero column in vector normalization, `max = min` in min–max, or ties in rankings. | Validation rules are in B.3 [R] |
 
 ---
