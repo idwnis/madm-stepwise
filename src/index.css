@@ -34,3 +34,6 @@ body { @apply bg-stone-50 text-stone-900 antialiased; }
   h3 { break-after: avoid; }
   .overflow-x-auto { overflow: visible !important; }
 }
+
+/* one icon stroke across the interface */
+svg.lucide { stroke-width: 1.5; }

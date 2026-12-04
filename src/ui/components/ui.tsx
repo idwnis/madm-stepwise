@@ -33,7 +33,7 @@ export function Card({ title, action, children, className, id }: { title?: React
     <section id={id} className={cx('rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-5', className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center gap-2">
-          {title && <h2 className="text-base font-semibold text-stone-900">{title}</h2>}
+          {title && <h2 className="text-base font-medium text-stone-900">{title}</h2>}
           {action && <div className="ms-auto flex items-center gap-1">{action}</div>}
         </div>
       )}
@@ -100,7 +100,7 @@ export function ChoiceCard({ checked, onChange, title, description, type = 'radi
       checked ? 'border-accent bg-accent-soft/60 ring-1 ring-accent' : 'border-stone-200 bg-white hover:border-stone-300')}>
       <input type={type} name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]" />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-stone-900">{title}</span>
+        <span className="block text-sm font-medium text-stone-900">{title}</span>
         {description && <span className={cx('mt-0.5 text-xs leading-5 text-stone-600', checked ? 'block' : 'hidden sm:block')}>{description}</span>}
       </span>
     </label>

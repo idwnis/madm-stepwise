@@ -40,7 +40,7 @@ function Preferences({ p, update }: { p: Problem; update: Update }) {
   const opts = p.alternatives.map((a, i) => <option key={i} value={i}>{a}</option>);
   return (
     <div>
-      <h3 className="text-sm font-semibold">{t('editor.prefs.title')}</h3>
+      <h3 className="text-sm font-medium">{t('editor.prefs.title')}</h3>
       <p className="mb-3 mt-0.5 text-sm text-stone-600">{t('editor.prefs.help')}</p>
       {prefs.length === 0 && <p className="mb-2 text-sm text-stone-500">{t('editor.prefs.empty')}</p>}
       <ul className="space-y-2">
@@ -76,7 +76,7 @@ function GroupPairwise({ p, update }: { p: Problem; update: Update }) {
     <div className="space-y-3">
       <div className="rounded-xl bg-stone-50 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="me-1 text-sm font-semibold">{t('editor.group.title')}</span>
+          <span className="me-1 text-sm font-medium">{t('editor.group.title')}</span>
           <div role="tablist" className="flex flex-wrap gap-1">
             {Array.from({ length: K }, (_, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === k} onClick={() => setActive(i)}

@@ -43,7 +43,7 @@ export function Header({ onStudy, studyOpen }: { onStudy: () => void; studyOpen:
           <p className="hidden truncate text-xs text-stone-500 sm:block">{t('app.subtitle')}</p>
         </div>
         <Button size="sm" variant="ghost" className="print:hidden" aria-current={studyOpen ? 'page' : undefined} onClick={onStudy} title={t('study.title')}>
-          <GraduationCap size={17} /><span className="hidden sm:inline">{t('study.title')}</span><span className="sr-only sm:hidden">{t('study.title')}</span>
+          <GraduationCap size={18} /><span className="hidden sm:inline">{t('study.title')}</span><span className="sr-only sm:hidden">{t('study.title')}</span>
         </Button>
         <Controls className="hidden lg:flex print:!hidden" />
         <IconButton label={t('app.settings')} className="lg:hidden print:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>

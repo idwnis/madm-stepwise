@@ -28,21 +28,34 @@ function Conclusion({ r, names }: { r: MethodResult; names: Names }) {
 
 function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
   const { t } = useTranslation();
+  const { lang } = useSettings();
   if (run.results.length === 0) return null;
   const sets = run.results.map((r) => winnersOf(r).join(','));
   const agree = sets.every((s) => s === sets[0]);
+  const many = run.results.length > 1;
+  // the verdict: the common winner, or the mean-rank winner when the methods disagree
+  const mean = run.aggregate?.meanRank.ranking;
+  const verdict = agree ? winnersOf(run.results[0]!) : mean ? mean.order.filter((i) => mean.ranks[i] === 1) : [];
+  const share = (i: number) => run.results.filter((r) => winnersOf(r).includes(i)).length;
+  const n = (x: number) => formatNumber(x, lang, 0);
   return (
-    <Card
-      title={<span className="inline-flex items-center gap-2"><Trophy size={18} className="text-emerald-700" />{t('solution.summary')}</span>}>
-      {run.results.length > 1 && (
-        <p className={cx('mb-4 rounded-lg px-3 py-2 text-sm font-medium', agree ? 'bg-emerald-100/70 text-emerald-900' : 'bg-amber-50 text-amber-900')}>
-          {agree ? t('solution.agree.all', { name: winnersOf(run.results[0]!).map((i) => names.alternatives[i]).join('، ') }) : t('solution.agree.not')}
-        </p>
-      )}
-      <div className={cx('grid gap-5', run.results.length > 1 && 'md:grid-cols-2')}>
+    <Card>
+      <div className="flex items-start gap-3">
+        <Trophy size={20} className="mt-1 shrink-0 text-stone-400" aria-hidden />
+        <div className="min-w-0">
+          <h2 className="text-sm text-stone-500">{t(verdict.length > 1 ? 'solution.verdict.tie' : 'solution.best')}</h2>
+          <p className="mt-1 text-2xl font-medium leading-tight text-stone-900 sm:text-3xl">{verdict.map((i) => names.alternatives[i]).join('، ') || '—'}</p>
+          <p className="mt-2 text-sm leading-6 text-stone-600">
+            {!many ? t('solution.verdict.one', { method: t(`method.${run.results[0]!.method}`) })
+              : agree ? t('solution.verdict.all', { count: n(run.results.length) })
+              : t('solution.verdict.split', { count: n(share(verdict[0] ?? -1)), total: n(run.results.length) })}
+          </p>
+        </div>
+      </div>
+      <div className={cx('mt-5 grid gap-x-8 gap-y-6 border-t border-stone-100 pt-5', many && 'md:grid-cols-2', run.results.length >= 3 && 'xl:grid-cols-3')}>
         {run.results.map((r) => (
           <div key={r.method} className="min-w-0 space-y-2">
-            {run.results.length > 1 && <h3 className="text-sm font-semibold text-stone-900">{t(`method.${r.method}`)}</h3>}
+            {many && <h3 className="text-sm font-medium text-stone-900">{t(`method.${r.method}`)}</h3>}
             <Conclusion r={r} names={names} />
             <ScoreChart ranking={r.ranking} names={names.alternatives} better={r.method === 'linmap' ? 'lower' : 'higher'} label={`${t(`method.${r.method}`)} · ${t(r.scoreKey)}`} />
           </div>
@@ -59,7 +72,7 @@ function PrintHeader({ problem }: { problem: Problem }) {
   const W = problem.weights;
   return (
     <div className="hidden space-y-3 print:block">
-      <h2 className="text-lg font-semibold">{t('print.data')}</h2>
+      <h2 className="text-lg font-medium">{t('print.data')}</h2>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
@@ -191,7 +204,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
         <nav aria-label={t('solution.contents')} className="hidden lg:block print:!hidden">
           <div className="sticky top-16 space-y-1">
-            <h2 className="mb-2 text-xs font-semibold text-stone-500">{t('solution.contents')}</h2>
+            <h2 className="mb-2 text-xs font-medium text-stone-500">{t('solution.contents')}</h2>
             {run.sections.map((sec, k) => (
               <button key={k} type="button" onClick={() => jump(k)}
                 className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-white hover:text-accent">
@@ -203,7 +216,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
 
         <div className="min-w-0 space-y-6">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="me-auto text-lg font-semibold">{t('solution.steps')}</h2>
+            <h2 className="me-auto text-lg font-medium">{t('solution.steps')}</h2>
             <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
             <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto text-sm lg:hidden" onChange={(e) => jump(Number(e.target.value))}>
               <option value="" disabled>{t('solution.jump')}</option>
@@ -214,7 +227,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
           </div>
           {run.sections.map((sec, k) => (
             <section key={`${k}-${mode.v}`} id={`sec-${k}`} className="scroll-mt-16 space-y-3">
-              <h3 className="flex items-center gap-2 text-base font-semibold text-accent">
+              <h3 className="flex items-center gap-2 text-base font-medium text-accent">
                 <span className="h-4 w-1 rounded-full bg-accent" />{t(sec.titleKey)}
                 {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
               </h3>

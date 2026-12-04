@@ -61,7 +61,7 @@ function TermRow({ term, lang }: { term: Term; lang: Lang }) {
   return (
     <div id={`term-${term.id}`} className="scroll-mt-24 py-3 target:bg-accent-soft">
       <dt className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-semibold text-stone-900">{main}</span>
+        <span className="font-medium text-stone-900">{main}</span>
         <span className="text-sm text-stone-500" dir={lang === 'fa' ? 'ltr' : 'rtl'} lang={lang === 'fa' ? 'en' : 'fa'}>{other}</span>
         {!term.book && <span className="text-xs text-stone-400">{t('study.added')}</span>}
       </dt>
@@ -93,7 +93,7 @@ function Quiz({ onTerm }: { onTerm: (id: string) => void }) {
               <div className="h-full bg-accent" style={{ width: `${(done / QUIZ.length) * 100}%` }} />
             </div>
           </div>
-          <Button size="sm" variant="ghost" disabled={done === 0} onClick={() => setAnswers({})}><RotateCcw size={15} />{t('study.reset')}</Button>
+          <Button size="sm" variant="ghost" disabled={done === 0} onClick={() => setAnswers({})}><RotateCcw size={16} />{t('study.reset')}</Button>
         </div>
       </div>
       <p className="text-sm leading-6 text-stone-600">{t('study.quiz.help')}</p>

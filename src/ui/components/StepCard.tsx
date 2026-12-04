@@ -19,10 +19,10 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
   const subs = step.substitutions ?? [];
   
   return (
-    <section className={depth === 0 ? 'step-card rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5 print:shadow-none' : 'border-s-2 border-stone-200 ps-4'}>
+    <section className={depth === 0 ? 'step-card rounded-xl border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-5 print:shadow-none' : 'border-s-2 border-stone-200 ps-4'}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-baseline gap-3 text-start">
-        <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{toLocaleDigits(number, lang)}</span>
-        <h3 className={depth === 0 ? 'text-base font-semibold' : 'text-sm font-semibold'}>{rich(t(step.titleKey, params))}</h3>
+        <span className={depth === 0 ? 'min-w-8 shrink-0 text-sm font-medium tabular-nums text-accent-strong' : 'min-w-8 shrink-0 text-xs tabular-nums text-stone-500'}>{toLocaleDigits(number, lang)}</span>
+        <h3 className={depth === 0 ? 'text-base font-medium text-stone-900' : 'text-sm font-medium text-stone-800'}>{rich(t(step.titleKey, params))}</h3>
         <span className="ms-auto shrink-0 text-xs text-stone-500 print:hidden">{open ? t('step.collapse') : t('step.expand')}</span>
       </button>
 

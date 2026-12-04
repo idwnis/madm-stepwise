@@ -41,7 +41,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
           <div>
             <div className="mb-1 flex items-center justify-between text-sm">
               <span className="text-stone-600">{t('sens.weightOf', { name: crit[jj] })}</span>
-              <span className="font-semibold tabular-nums">{pct(value)}</span>
+              <span className="font-medium tabular-nums">{pct(value)}</span>
             </div>
             <input type="range" min={0} max={1} step={0.01} value={value} aria-label={t('sens.weightOf', { name: crit[jj] })}
               onChange={(e) => setX(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" dir="ltr" />
@@ -51,7 +51,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
           <ul className="space-y-1">
             {crit.map((c, k) => (
               <li key={k} className="grid grid-cols-[minmax(4rem,35%)_1fr_3rem] items-center gap-2 text-xs">
-                <span className={cx('truncate', k === jj ? 'font-semibold text-stone-900' : 'text-stone-600')}>{c}</span>
+                <span className={cx('truncate', k === jj ? 'font-medium text-stone-900' : 'text-stone-600')}>{c}</span>
                 <span className="relative h-2 rounded-full bg-stone-100">
                   <span className={cx('absolute inset-y-0 start-0 rounded-full', k === jj ? 'bg-accent' : 'bg-stone-400')} style={{ width: `${w[k]! * 100}%` }} />
                 </span>
@@ -61,7 +61,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
           </ul>
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-semibold">{t('sens.winners')}</h3>
+          <h3 className="mb-2 text-sm font-medium">{t('sens.winners')}</h3>
           <ul className="space-y-1.5">
             {methods.map((r) => {
               const now = winners[r.method] ?? [];
@@ -69,7 +69,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
               return (
                 <li key={r.method} className={cx('flex items-center justify-between rounded-lg px-3 py-2 text-sm', diff ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-stone-50')}>
                   <span className="font-medium">{t(`method.${r.method}`)}</span>
-                  <span className={cx('font-semibold', diff ? 'text-amber-900' : 'text-stone-800')}>{now.map((i) => problem.alternatives[i]).join('، ')}</span>
+                  <span className={cx('font-medium', diff ? 'text-amber-900' : 'text-stone-800')}>{now.map((i) => problem.alternatives[i]).join('، ')}</span>
                 </li>
               );
             })}
@@ -83,7 +83,7 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
           <Button size="sm" onClick={() => setShowTable(true)}>{t('sens.compute')}</Button>
         ) : (
           <div className="overflow-x-auto">
-            <h3 className="mb-1 text-sm font-semibold">{t('sens.table')}</h3>
+            <h3 className="mb-1 text-sm font-medium">{t('sens.table')}</h3>
             <p className="mb-2 text-xs text-stone-500">{t('sens.tableHelp')}</p>
             <table className="w-full text-sm tabular-nums">
               <thead>

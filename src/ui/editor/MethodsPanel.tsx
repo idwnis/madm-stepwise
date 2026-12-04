@@ -62,7 +62,7 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
               return (
                 <div key={j} className="rounded-xl border border-stone-200 p-3">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h3 className="me-auto text-sm font-semibold">{c.name}</h3>
+                    <h3 className="me-auto text-sm font-medium">{c.name}</h3>
                     {pw && <ConsistencyBadge matrix={pw} />}
                     <Segmented size="sm" label={c.name} value={mode} onChange={(v) => setMode(j, v)}
                       options={[{ value: 'values', text: t('editor.ahpLocal.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }, { value: 'sub', text: t('editor.ahpLocal.sub') }]} />
@@ -85,7 +85,7 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
               return (
                 <div key={i} className="rounded-xl border border-stone-200 p-3">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <h3 className="me-auto text-sm font-semibold">{a}</h3>
+                    <h3 className="me-auto text-sm font-medium">{a}</h3>
                     {pw && <ConsistencyBadge matrix={pw} />}
                     <Segmented size="sm" label={a} value={pw ? 'pairwise' : 'values'} onChange={(v) => update((q) => setAnpPairwise(q, i, v === 'pairwise'))}
                       options={[{ value: 'values', text: t('editor.anp.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }]} />

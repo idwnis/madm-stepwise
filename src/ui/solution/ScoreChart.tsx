@@ -28,15 +28,15 @@ export function ScoreChart({ ranking, names, better, label }: { ranking: Ranking
           const text = `${names[i]}: ${formatNumber(x, lang, shown)} · ${t('chart.rank', { rank: toLocaleDigits(String(ranking.ranks[i]), lang) })}`;
           return (
             <li key={i} title={text} className="group grid grid-cols-[minmax(4.5rem,30%)_1fr_auto] items-center gap-2 rounded-md px-1 py-0.5 hover:bg-stone-50">
-              <span className={cx('truncate text-sm', top ? 'font-semibold text-stone-900' : 'text-stone-700')}>{names[i]}</span>
+              <span className={cx('truncate text-sm', top ? 'font-medium text-stone-900' : 'text-stone-700')}>{names[i]}</span>
               <span className="relative h-3.5">
                 <span className="absolute inset-y-0 w-px bg-stone-300" style={{ insetInlineStart: `${zero}%` }} />
                 <span className={cx('absolute inset-y-0',
                   x >= 0 ? 'rounded-e-[4px]' : 'rounded-s-[4px]',
-                  top ? 'bg-accent' : 'bg-accent/35 transition-colors group-hover:bg-accent/55')}
+                  top ? 'bg-accent' : 'bg-stone-300 transition-colors group-hover:bg-stone-400')}
                   style={{ insetInlineStart: `${start}%`, width: `${width}%` }} />
               </span>
-              <span className={cx('min-w-12 text-end text-sm tabular-nums', top ? 'font-semibold text-stone-900' : 'text-stone-600')}>{formatNumber(x, lang, shown)}</span>
+              <span className={cx('min-w-12 text-end text-sm tabular-nums', top ? 'font-medium text-stone-900' : 'text-stone-600')}>{formatNumber(x, lang, shown)}</span>
             </li>
           );
         })}

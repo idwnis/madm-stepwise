@@ -32,7 +32,7 @@ function Alternatives({ p, update }: { p: Problem; update: Update }) {
       <ol className="space-y-2">
         {p.alternatives.map((a, i) => (
           <li key={i} className="flex items-center gap-1.5">
-            <span className="w-7 shrink-0 text-center text-xs font-semibold text-stone-500">{toLocaleDigits(String(i + 1), lang)}</span>
+            <span className="w-7 shrink-0 text-center text-xs font-medium text-stone-500">{toLocaleDigits(String(i + 1), lang)}</span>
             <TextInput value={a} aria-label={`${t('editor.name')} ${i + 1}`} aria-invalid={!a.trim()}
               onChange={(e) => { const v = e.target.value; update((q) => ({ ...q, alternatives: q.alternatives.map((x, k) => (k === i ? v : x)) }), `alt-${i}`); }} />
             <IconButton label={t('editor.moveEarlier')} disabled={i === 0} onClick={() => update((q) => moveAlternative(q, i, -1))}><ArrowUp size={16} /></IconButton>
@@ -59,7 +59,7 @@ function Criteria({ p, update }: { p: Problem; update: Update }) {
         {p.criteria.map((c, j) => (
           <li key={j} className="rounded-xl border border-stone-200 bg-stone-50/60 p-3">
             <div className="flex items-center gap-1.5">
-              <span className="w-6 shrink-0 text-center text-xs font-semibold text-stone-500">{toLocaleDigits(`C${j + 1}`, lang)}</span>
+              <span className="w-6 shrink-0 text-center text-xs font-medium text-stone-500">{toLocaleDigits(`C${j + 1}`, lang)}</span>
               <TextInput value={c.name} aria-label={`${t('editor.name')} C${j + 1}`} aria-invalid={!c.name.trim()}
                 onChange={(e) => { const v = e.target.value; update((q) => updateCriterion(q, j, { name: v }), `crit-${j}`); }} />
               <IconButton label={t('editor.moveEarlier')} disabled={j === 0} onClick={() => update((q) => moveCriterion(q, j, -1))}><Earlier size={16} /></IconButton>

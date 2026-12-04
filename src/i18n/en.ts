@@ -658,6 +658,19 @@ export const en = {
   'editor.anp.help': "For each alternative, how much does each criterion matter? “Shares of the values” divides each value in the alternative’s row by the row sum, as the textbook does with costs; this only makes sense when the criteria have the same unit. Otherwise compare the criteria pairwise. The alternatives under each criterion come from the card above.",
   'editor.anp.values': "Shares of the values",
   'editor.ahpLocal.titleBoth': "AHP / ANP: alternatives under each criterion",
+  'solution.verdict.tie': "Best alternatives (tied)",
+  'solution.verdict.one': "Result of {{method}}. Every step is shown below.",
+  'solution.verdict.all': "All {{count}} methods agree. Every step is shown below.",
+  'solution.verdict.split': "The methods disagree; this is the winner by mean rank, first in {{count}} of {{total}} methods. See the combined ranking below.",
+  'intro.title': "Solve a decision problem step by step",
+  'intro.body': "Enter the alternatives and criteria, or load an example from the textbook. The app shows every formula, every substitution and every table, exactly as in a worked solution.",
+  'intro.step.data': "The decision matrix: alternatives, criteria and their values",
+  'intro.step.weights': "How important each criterion is: entropy, AHP, direct and more",
+  'intro.step.methods': "SAW, TOPSIS, ELECTRE, AHP or ANP, alone or side by side",
+  'intro.step.solution': "The best alternative and every calculation step",
+  'intro.sample': "Choose a textbook example",
+  'intro.start': "Use the current example",
+  'intro.hide': "Hide this guide",
 } as const;
 
 export type MessageKey = keyof typeof en;

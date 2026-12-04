@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
+import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2, X } from 'lucide-react';
 import { decodeProblem, encodeProblem, fromJSON, toJSON } from '../problem/share';
 import { SAMPLES } from '../samples';
 import { blankProblem } from '../problem/model';
@@ -110,7 +110,7 @@ export function EditorPage() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-4 print:hidden">
         <div className="flex min-w-0 basis-full items-center gap-2 sm:basis-0 sm:flex-1">
           <BookOpen size={18} className="shrink-0 text-stone-500" aria-hidden />
-          <Select value="" aria-label={t('editor.sample')} className="!h-9 w-full max-w-md text-sm" onChange={(e) => loadSample(e.target.value)}>
+          <Select data-sample-picker value="" aria-label={t('editor.sample')} className="!h-9 w-full max-w-md text-sm" onChange={(e) => loadSample(e.target.value)}>
             <option value="" disabled>{t('editor.sample.placeholder')}</option>
             {SAMPLES.map((s) => <option key={s.id} value={s.id}>{t(s.titleKey)} — {t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}</option>)}
           </Select>
@@ -119,35 +119,35 @@ export function EditorPage() {
           <Button size="sm" variant="ghost" onClick={() => { if (confirm(t('editor.confirmNew'))) update(() => blankProblem(names)); }}>
             <FilePlus2 size={16} /><span>{t('editor.new')}</span>
           </Button>
-          <IconButton label={t('share.save')} onClick={saveFile}><Download size={17} /></IconButton>
-          <label className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-stone-700 hover:bg-stone-100 focus-within:outline-2 focus-within:outline-accent" title={t('share.open')}>
-            <FolderOpen size={17} aria-hidden />
+          <Button size="sm" variant="ghost" aria-label={t('share.save')} title={t('share.save')} onClick={saveFile} className="min-w-9"><Download size={16} /><span className="hidden lg:inline" aria-hidden>{t('share.save')}</span></Button>
+          <label className="inline-flex h-8 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-within:outline-2 focus-within:outline-accent" title={t('share.open')}>
+            <FolderOpen size={16} aria-hidden /><span className="hidden lg:inline" aria-hidden>{t('share.open')}</span>
             <input type="file" accept="application/json,.json" className="sr-only" aria-label={t('share.open')} onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
-          <IconButton label={t('share.link')} onClick={() => void copyLink()}><Link2 size={17} /></IconButton>
+          <Button size="sm" variant="ghost" aria-label={t('share.link')} title={t('share.link')} onClick={() => void copyLink()} className="min-w-9"><Link2 size={16} /><span className="hidden lg:inline" aria-hidden>{t('share.link')}</span></Button>
           <span className="mx-1 h-5 w-px bg-stone-200" aria-hidden />
-          <IconButton label={t('editor.undo')} disabled={!canUndo} onClick={undo}><Undo2 size={17} className="rtl:-scale-x-100" /></IconButton>
-          <IconButton label={t('editor.redo')} disabled={!canRedo} onClick={redo}><Redo2 size={17} className="rtl:-scale-x-100" /></IconButton>
+          <IconButton label={t('editor.undo')} disabled={!canUndo} onClick={undo}><Undo2 size={18} className="rtl:-scale-x-100" /></IconButton>
+          <IconButton label={t('editor.redo')} disabled={!canRedo} onClick={redo}><Redo2 size={18} className="rtl:-scale-x-100" /></IconButton>
         </div>
       </div>
 
       {/* desktop tabs */}
       <nav aria-label={t('nav.tabs')} className="sticky top-0 z-30 mt-3 hidden print:!hidden border-b border-stone-200 bg-stone-50/90 backdrop-blur md:block">
         <div className="mx-auto flex max-w-6xl items-center gap-1 px-4">
-          {TABS.map(({ id, icon: Icon }, k) => (
+          {TABS.map(({ id }, k) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={cx('relative flex items-center gap-2 px-3 py-3 text-sm font-medium transition-colors',
                 tab === id ? 'text-accent after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent' : 'text-stone-600 hover:text-stone-900')}>
-              <span className={cx('grid h-5 w-5 place-items-center rounded-full text-[11px]', tab === id ? 'bg-accent text-white' : 'bg-stone-200 text-stone-700')}>{toLocaleDigits(String(k + 1), lang)}</span>
-              <Icon size={16} aria-hidden />{t(`editor.tab.${id}`)}
+              <span className={cx('grid h-5 w-5 place-items-center rounded-full text-xs tabular-nums', tab === id ? 'bg-accent text-white' : 'border border-stone-300 text-stone-600')}>{toLocaleDigits(String(k + 1), lang)}</span>
+              {t(`editor.tab.${id}`)}
               {issuesPerTab[id] > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[11px] text-white">{toLocaleDigits(String(issuesPerTab[id]), lang)}</span>}
             </button>
           ))}
           {tab !== 'solution' && (
             <button type="button" onClick={() => setTab('solution')}
-              className={cx('ms-auto flex max-w-xs items-center gap-2 truncate rounded-full px-3 py-1 text-sm', totalIssues ? 'bg-rose-50 text-rose-800' : winners ? 'bg-emerald-50 text-emerald-800' : 'text-stone-500')}>
-              {totalIssues ? <AlertCircle size={15} /> : <Trophy size={15} />}
-              <span className="truncate">{totalIssues ? t('editor.issueCount', { count: toLocaleDigits(String(totalIssues), lang) }) : winners ?? t('solution.noResult')}</span>
+              className={cx('ms-auto flex max-w-xs items-center gap-2 truncate rounded-lg px-3 py-1.5 text-sm transition-colors', totalIssues ? 'bg-rose-50 text-rose-800 hover:bg-rose-100' : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100')}>
+              {totalIssues ? <AlertCircle size={16} /> : <Trophy size={16} className="text-stone-500" />}
+              <span className="truncate">{totalIssues ? t('editor.issueCount', { count: toLocaleDigits(String(totalIssues), lang) }) : winners ? <><span className="text-stone-500">{t('solution.best')}: </span><span className="font-medium text-stone-900">{winners}</span></> : t('solution.noResult')}</span>
             </button>
           )}
         </div>
@@ -157,13 +157,14 @@ export function EditorPage() {
         {/* mobile live status */}
         {tab !== 'solution' && (winners || totalIssues > 0) && (
           <button type="button" onClick={() => setTab('solution')}
-            className={cx('mb-4 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm md:hidden print:hidden', totalIssues ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-900')}>
-            {totalIssues ? <AlertCircle size={16} className="shrink-0" /> : <Trophy size={16} className="shrink-0" />}
-            <span className="min-w-0 flex-1 truncate">{totalIssues ? t('editor.issueCount', { count: toLocaleDigits(String(totalIssues), lang) }) : `${t('solution.best')}: ${winners}`}</span>
+            className={cx('mb-4 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm md:hidden print:hidden', totalIssues ? 'bg-rose-50 text-rose-800' : 'border border-stone-200 bg-white text-stone-700')}>
+            {totalIssues ? <AlertCircle size={16} className="shrink-0" /> : <Trophy size={16} className="shrink-0 text-stone-500" />}
+            <span className="min-w-0 flex-1 truncate">{totalIssues ? t('editor.issueCount', { count: toLocaleDigits(String(totalIssues), lang) }) : <><span className="text-stone-500">{t('solution.best')}: </span><span className="font-medium text-stone-900">{winners}</span></>}</span>
             <Next size={16} className="shrink-0" />
           </button>
         )}
 
+        {tab === 'data' && <Intro onSample={() => document.querySelector<HTMLSelectElement>('[data-sample-picker]')?.focus()} />}
         {tab === 'data' && <DataPanel p={problem} update={update} errors={run.cellErrors} needed={needed} />}
         {tab === 'weights' && <WeightsPanel p={problem} update={update} />}
         {tab === 'methods' && <MethodsPanel p={problem} update={update} />}
@@ -187,7 +188,7 @@ export function EditorPage() {
           {TABS.map(({ id, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={cx('relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', tab === id ? 'text-accent' : 'text-stone-500')}>
-              <span className={cx('grid h-7 w-12 place-items-center rounded-full transition-colors', tab === id && 'bg-accent-soft')}><Icon size={19} aria-hidden /></span>
+              <span className={cx('grid h-7 w-12 place-items-center rounded-full transition-colors', tab === id && 'bg-accent-soft')}><Icon size={20} aria-hidden /></span>
               {t(`editor.tab.${id}`)}
               {issuesPerTab[id] > 0 && <span className="absolute top-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] text-white ltr:ms-7 rtl:me-7">{toLocaleDigits(String(issuesPerTab[id]), lang)}</span>}
             </button>
@@ -199,5 +200,38 @@ export function EditorPage() {
         <div role="status" className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-stone-900 px-4 py-2 text-sm text-white shadow-lg md:bottom-6">{toast}</div>
       )}
     </div>
+  );
+}
+
+const INTRO_KEY = 'madm.intro.hidden';
+/** First-visit guide to the four steps; hidden for good once dismissed. */
+function Intro({ onSample }: { onSample: () => void }) {
+  const { t } = useTranslation();
+  const { lang } = useSettings();
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch { return false; } });
+  if (hidden) return null;
+  const hide = () => { setHidden(true); try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private mode */ } };
+  return (
+    <section aria-labelledby="intro-title" className="mb-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 print:hidden">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 id="intro-title" className="text-base font-medium text-stone-900">{t('intro.title')}</h2>
+          <p className="mt-1 text-sm leading-6 text-stone-600">{t('intro.body')}</p>
+        </div>
+        <IconButton label={t('intro.hide')} onClick={hide} className="-me-2 -mt-1"><X size={16} /></IconButton>
+      </div>
+      <ol className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {TABS.map(({ id }, k) => (
+          <li key={id} className="flex items-start gap-2 rounded-xl bg-stone-50 p-2 sm:gap-3 sm:p-3">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-stone-300 text-xs tabular-nums text-stone-600">{toLocaleDigits(String(k + 1), lang)}</span>
+            <span className="min-w-0 text-sm leading-6"><span className="font-medium text-stone-900">{t(`editor.tab.${id}`)}</span><span className="hidden text-stone-600 sm:block">{t(`intro.step.${id}`)}</span></span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" onClick={onSample}><BookOpen size={16} />{t('intro.sample')}</Button>
+        <Button size="sm" variant="ghost" onClick={hide}>{t('intro.start')}</Button>
+      </div>
+    </section>
   );
 }
