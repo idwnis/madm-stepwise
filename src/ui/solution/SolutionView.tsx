@@ -150,7 +150,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
   const { t } = useTranslation();
   const { lang, shown } = useSettings();
   const [mode, setMode] = useState<{ open?: boolean; v: number }>({ v: 0 });
-  const names: Names = { alternatives: problem.alternatives, criteria: problem.criteria.map((c) => c.name) };
+  const names: Names = { alternatives: problem.alternatives, criteria: problem.criteria.map((c) => c.name), sub: problem.criteria.map((_, j) => problem.altSub[j]?.names ?? []) };
   let stepNo = 0;
 
   if (run.inputIssues.length) {

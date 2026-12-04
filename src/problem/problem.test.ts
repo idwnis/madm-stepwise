@@ -212,3 +212,45 @@ describe('save and share', () => {
     expect(await decodeProblem('z.@@@')).toBeNull();
   });
 });
+
+describe('hierarchical AHP (Example 1-9) through the editor', () => {
+  const city = () => SAMPLES.find((s) => s.id === 'city')!.problem('en');
+  const opts = { rounding: { mode: 'precise' as const } };
+
+  it('solves the city sample: A > B > C > D, only distance and cost read from the matrix', () => {
+    const r = runProblem(city(), opts);
+    expect(r.inputIssues).toEqual([]);
+    expect(r.cellErrors).toEqual([]);
+    expect(r.results[0]!.ranking.order).toEqual([0, 1, 2, 3]);
+    expect(r.results[0]!.ranking.scores[0]).toBeCloseTo(0.338, 2);
+  });
+
+  it('a bad sub-criterion importance blocks with an issue on the methods tab', () => {
+    const p = city();
+    p.altSub[2]!.weights[0] = 'x';
+    const r = runProblem(p, opts);
+    expect(r.inputIssues.map((i) => i.code)).toEqual(['editor.subWeight']);
+  });
+
+  it('structural edits keep the sub-criteria matrices in step', async () => {
+    const { addAlternative: add, removeAlternative: rm, moveCriterion: mv, removeCriterion: rmc, addSubCriterion, removeSubCriterion, setAltSub, setAltPairwise, ahpLocalMode } = await import('./ops');
+    let p = add(city(), 'City E');
+    expect(p.altSub[2]!.pairwise[0]!.length).toBe(5);
+    p = rm(p, 0);
+    expect(p.altSub[4]!.pairwise[1]!.map((r) => r.length)).toEqual([4, 4, 4, 4]);
+    p = mv(p, 2, -1);
+    expect(p.altSub[1]?.names).toEqual(['High school', 'University']);
+    expect(p.altSub[2]).toBeNull();
+    p = rmc(p, 1);
+    expect(p.altSub.length).toBe(4);
+    p = addSubCriterion(p, 3, 'Safety');
+    expect(p.altSub[3]!.names.length).toBe(3);
+    p = removeSubCriterion(p, 3, 0);
+    expect(p.altSub[3]!.names).toEqual(['Recreation, sport and arts', 'Safety']);
+    p = setAltPairwise(p, 3, true);
+    expect(ahpLocalMode(p, 3)).toBe('pairwise');
+    p = setAltSub(p, 0, ['a', 'b']);
+    expect(ahpLocalMode(p, 0)).toBe('sub');
+    expect(p.altPairwise[0]).toBeNull();
+  });
+});

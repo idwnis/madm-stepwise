@@ -10,11 +10,19 @@ import { ahpConsistency, ahpWeights, type AhpWeightMethod } from '../weights/ahp
 
 export type AhpCriteriaInput = { pairwise: Matrix } | { weights: Vector };
 /** Per criterion: a pairwise matrix of the alternatives, or quantitative values (T Ex 1-9, 1-12). */
-export type AhpLocalInput = { pairwise: Matrix } | { values: Vector; direction: Direction };
+export type AhpLeafInput = { pairwise: Matrix } | { values: Vector; direction: Direction };
+/**
+ * A criterion split into sub-criteria (T Ex 1-9): direct importance of each sub-criterion
+ * plus a leaf input per sub-criterion; the criterion's local weights are Σ_k v_k · w_ik.
+ */
+export type AhpSubInput = { sub: { weights: Vector; items: AhpLeafInput[] } };
+export type AhpLocalInput = AhpLeafInput | AhpSubInput;
 
 export interface AhpConsistencyEntry {
   /** -1 = criteria matrix, otherwise criterion index */
   criterion: number;
+  /** sub-criterion index, when the matrix belongs to a sub-criterion */
+  sub?: number;
   IR?: number;
   acceptable?: boolean;
 }
@@ -66,42 +74,85 @@ export function ahpRank(
     steps.push(groupStep('ahp.criteria', 'ahp.criteria', [W.step]));
   }
 
-  // 2. local weights of the alternatives per criterion
+  // 2. local weights of the alternatives per criterion (or per sub-criterion, then combined)
   const columns: Vector[] = [];
   let m = -1;
-  for (let j = 0; j < n; j++) {
-    const a = input.alternatives[j]!;
-    const size = 'pairwise' in a ? a.pairwise.length : a.values.length;
-    if (m === -1) m = size;
-    if (size !== m) return fail([err('ahp.alternativesSizeMismatch', { criterion: j, expected: m })]);
+  type Leaf = { ok: true; column: Vector; steps: Step[] } | { ok: false; issues: Issue[] };
+  const leaf = (a: AhpLeafInput, j: number, k?: number): Leaf => {
+    const where: Record<string, number> = k === undefined ? { criterion: j } : { criterion: j, sub: k };
+    const id = k === undefined ? `ahp.local.${j}` : `ahp.local.${j}.${k}`;
     if ('pairwise' in a) {
       const o = ahpWeights({ matrix: a.pairwise, method: input.method, labels: 'alt' }, opts);
-      if (!o.ok) return fail(o.issues.map((i) => ({ ...i, params: { ...i.params, criterion: j } })));
+      if (!o.ok) return { ok: false, issues: o.issues.map((i) => ({ ...i, params: { ...i.params, ...where } })) };
       const c = ahpConsistency({ matrix: a.pairwise, w: o.value.w }, opts);
-      if (!c.ok) return fail(c.issues);
-      columns.push(o.value.w);
-      consistency.push({ criterion: j, ...(c.value.IR !== undefined ? { IR: c.value.IR } : {}), ...(c.value.acceptable !== undefined ? { acceptable: c.value.acceptable } : {}) });
-      issues.push(...o.issues.map((i) => ({ ...i, params: { ...i.params, criterion: j } })), ...c.issues.map((i) => ({ ...i, params: { ...i.params, criterion: j } })));
-      steps.push(groupStep(`ahp.local.${j}`, 'ahp.local', [...o.steps, ...c.steps], { criterion: j }));
-    } else {
-      const bad = a.values.findIndex((x) => !(x > 0));
-      if (bad >= 0) return fail([err('ahp.quantitativeNonPositive', { criterion: j, row: bad })]);
-      const t = a.direction === 'positive' ? a.values : a.values.map((x) => 1 / x);
-      const s = sum(t);
-      const wloc = t.map((x) => r(x / s));
-      columns.push(wloc);
-      steps.push({
-        id: `ahp.local.${j}`,
+      if (!c.ok) return { ok: false, issues: c.issues };
+      consistency.push({ criterion: j, ...(k === undefined ? {} : { sub: k }), ...(c.value.IR !== undefined ? { IR: c.value.IR } : {}), ...(c.value.acceptable !== undefined ? { acceptable: c.value.acceptable } : {}) });
+      issues.push(...o.issues.map((i) => ({ ...i, params: { ...i.params, ...where } })), ...c.issues.map((i) => ({ ...i, params: { ...i.params, ...where } })));
+      return { ok: true, column: o.value.w, steps: [groupStep(id, k === undefined ? 'ahp.local' : 'ahp.subLocal', [...o.steps, ...c.steps], where)] };
+    }
+    const bad = a.values.findIndex((x) => !(x > 0));
+    if (bad >= 0) return { ok: false, issues: [err('ahp.quantitativeNonPositive', { ...where, row: bad })] };
+    const t = a.direction === 'positive' ? a.values : a.values.map((x) => 1 / x);
+    const s = sum(t);
+    const wloc = t.map((x) => r(x / s));
+    return {
+      ok: true, column: wloc, steps: [{
+        id,
         titleKey: 'ahp.quantitative.title',
         formula: a.direction === 'positive' ? 'w_i = \\frac{x_i}{\\sum_i x_i}' : 'w_i = \\frac{1/x_i}{\\sum_i 1/x_i}',
         substitutions: wloc.map((x, i) => ({
           target: { kind: 'row', row: i },
           latex: `w_{${i + 1}} = ${a.direction === 'positive' ? frac(num(a.values[i]!, d), num(s, d)) : frac(`1/${num(a.values[i]!, d)}`, num(s, Math.max(d, 6)))} = ${num(x, d)}`,
         })),
-        tables: [{ id: 'local', titleKey: 'ahp.local.table', rowLabels: altLabels(m), colLabels: [keyLabel('ahp.value'), keyLabel('ahp.localWeight')], values: wloc.map((x, i) => [a.values[i]!, x]) }],
-        explanation: { key: 'ahp.quantitative.explain', params: { criterion: j, direction: a.direction } },
-      });
+        tables: [{ id: 'local', titleKey: 'ahp.local.table', rowLabels: altLabels(wloc.length), colLabels: [keyLabel('ahp.value'), keyLabel('ahp.localWeight')], values: wloc.map((x, i) => [a.values[i]!, x]) }],
+        explanation: { key: k === undefined ? 'ahp.quantitative.explain' : 'ahp.quantitative.explainSub', params: { ...where, direction: a.direction } },
+      }],
+    };
+  };
+  const sizeOf = (a: AhpLeafInput) => ('pairwise' in a ? a.pairwise.length : a.values.length);
+  for (let j = 0; j < n; j++) {
+    const a = input.alternatives[j]!;
+    const leaves = 'sub' in a ? a.sub.items : [a];
+    for (const x of leaves) {
+      if (m === -1) m = sizeOf(x);
+      if (sizeOf(x) !== m) return fail([err('ahp.alternativesSizeMismatch', { criterion: j, expected: m })]);
     }
+    if (!('sub' in a)) {
+      const o = leaf(a, j);
+      if (!o.ok) return fail(o.issues);
+      columns.push(o.column);
+      steps.push(...o.steps);
+      continue;
+    }
+    const K = a.sub.items.length;
+    if (K === 0 || a.sub.weights.length !== K) return fail([err('ahp.subSizeMismatch', { criterion: j })]);
+    if (a.sub.weights.some((v) => !Number.isFinite(v) || v < 0) || sum(a.sub.weights) === 0) return fail([err('ahp.subBadWeights', { criterion: j })]);
+    const vs = sum(a.sub.weights);
+    const v = Math.abs(vs - 1) > 0.005 ? a.sub.weights.map((x) => r(x / vs)) : a.sub.weights;
+    const children: Step[] = [];
+    const subCols: Vector[] = [];
+    for (let k = 0; k < K; k++) {
+      const o = leaf(a.sub.items[k]!, j, k);
+      if (!o.ok) return fail(o.issues);
+      subCols.push(o.column);
+      children.push(...o.steps);
+    }
+    const combined = Array.from({ length: m }, (_, i) => r(sum(subCols.map((c, k) => v[k]! * c[i]!))));
+    const subLabels = Array.from({ length: K }, (_, k) => keyLabel(`sub.${j}.${k}`));
+    children.push({
+      id: `ahp.subCombine.${j}`,
+      titleKey: 'ahp.subCombine.title',
+      formula: 'w_{ij} = \\sum_{k} v_k \\, w_{ik}',
+      substitutions: combined.map((x, i) => ({
+        target: { kind: 'row', row: i },
+        latex: `w_{${i + 1}} = ${subCols.map((c, k) => `${num(v[k]!, d)} \\times ${num(c[i]!, d)}`).join(' + ')} = ${num(x, d)}`,
+      })),
+      tables: [{ id: 'sub', titleKey: 'ahp.subCombine.table', rowLabels: [...altLabels(m), keyLabel('ahp.subWeight')], colLabels: [...subLabels, keyLabel('ahp.combined')],
+        values: [...combined.map((x, i) => [...subCols.map((c) => c[i]!), x]), [...v, sum(v)]] }],
+      explanation: { key: vs === sum(v) ? 'ahp.subCombine.explain' : 'ahp.subCombine.explainRenorm', params: { criterion: j, sum: vs } },
+    });
+    columns.push(combined);
+    steps.push(groupStep(`ahp.local.${j}`, 'ahp.subTree', children, { criterion: j, count: K }));
   }
   if (m < 1) return fail([err('input.tooFewRows', { min: 1 })]);
 

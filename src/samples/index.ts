@@ -2,7 +2,7 @@
  * Textbook examples as loadable problems for the editor.
  * Data comes from src/engine/__fixtures__/textbook.ts (the same data the golden tests use).
  */
-import { ex1_1, ex1_4, ex1_6, ex1_8 } from '../engine/__fixtures__/textbook';
+import { ex1_1, ex1_4, ex1_6, ex1_8, ex1_9 } from '../engine/__fixtures__/textbook';
 import type { Direction } from '../engine/core/types';
 import { identity, type MethodId, type Problem, type ProblemCriterion } from '../problem/model';
 import type { Lang } from '../i18n';
@@ -36,6 +36,7 @@ function build(
     negativeFormula: 'auto',
     altPairwise: Array<null>(n).fill(null),
     ahpRevised: false,
+    altSub: [],
     ...rest,
   };
 }
@@ -78,6 +79,12 @@ const machineNames: Names = {
   en: { alternatives: ['Russia (R)', 'Germany (G)', 'England (E)'], criteria: ['Capacity', 'After-sales service', 'Price', 'Production process'] },
 };
 
+// ── Example 1-9: choosing a city (hierarchical AHP) ─────────────────────────────
+const cityNames: Names & Record<Lang, { sub: [string[], string[]] }> = {
+  fa: { alternatives: ['شهر الف', 'شهر ب', 'شهر ج', 'شهر د'], criteria: ['مسافت تا شهر وطن', 'هزینه‌ی زندگی', 'آموزش', 'آب و هوا', 'کیفیت زندگی'], sub: [['دبیرستان', 'دانشگاه'], ['حمل و نقل شهری', 'امکانات تفریحی، ورزشی و هنری']] },
+  en: { alternatives: ['City A', 'City B', 'City C', 'City D'], criteria: ['Distance to home town', 'Cost of living', 'Education', 'Climate', 'Quality of life'], sub: [['High school', 'University'], ['Urban transport', 'Recreation, sport and arts']] },
+};
+
 export const SAMPLES: Sample[] = [
   {
     id: 'jobs', titleKey: 'sample.jobs', page: 6,
@@ -96,6 +103,21 @@ export const SAMPLES: Sample[] = [
       weights: { kind: 'ahp', pairwise: copy(ex1_8.criteria) },
       altPairwise: [ex1_8.capacity, ex1_8.service, ex1_8.price, ex1_8.process].map((x) => copy(x.matrix)),
     }),
+  },
+  {
+    id: 'city', titleKey: 'sample.city', page: 52,
+    problem: (lang) => build(cityNames, lang,
+      [{ kind: 'quantitative', direction: 'negative' }, { kind: 'quantitative', direction: 'negative' }, ...Array.from({ length: 3 }, () => ({ kind: 'quantitative' as const, direction: 'positive' as const }))],
+      ex1_9.distanceKm.map((d, i) => [d, ex1_9.costPercent[i]!, '', '', '']),
+      {
+        methods: ['ahp'],
+        weights: { kind: 'ahp', pairwise: copy(ex1_9.mainCriteria.matrix) },
+        altPairwise: [null, null, null, copy(ex1_9.climate.matrix), null],
+        altSub: [null, null,
+          { names: [...cityNames[lang].sub[0]], weights: ex1_9.education.weights.map(String), pairwise: [copy(ex1_9.highSchool.matrix), copy(ex1_9.university.matrix)] },
+          null,
+          { names: [...cityNames[lang].sub[1]], weights: ex1_9.quality.weights.map(String), pairwise: [copy(ex1_9.transport.matrix), copy(ex1_9.facilities.matrix)] }],
+      }),
   },
   cars('cars-compare', 'sample.carsCompare', 73, ['saw', 'topsis', 'electre']),
 ];

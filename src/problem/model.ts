@@ -49,10 +49,21 @@ export const problemSchema = z.object({
   altPairwise: z.array(pairwise.nullable()),
   /** revised AHP (Belton & Gear): local weights divided by the column maximum */
   ahpRevised: z.boolean().default(false),
+  /**
+   * AHP ranking: per criterion, optional sub-criteria (T Ex 1-9). Each has a name, a directly given
+   * importance and a pairwise matrix of the alternatives. Missing entries mean "no sub-criteria".
+   */
+  altSub: z.array(z.object({ names: z.array(z.string()), weights: z.array(z.string()), pairwise: z.array(pairwise) }).nullable()).default([]),
 });
 
 export type Problem = z.infer<typeof problemSchema>;
 export type ProblemCriterion = Problem['criteria'][number];
+export type SubCriteria = NonNullable<Problem['altSub'][number]>;
+
+/** Sub-criteria of criterion j, or null. */
+export const subOf = (p: Problem, j: number): SubCriteria | null => p.altSub[j] ?? null;
+/** altSub padded to one entry per criterion. */
+export const subs = (p: Problem): (SubCriteria | null)[] => p.criteria.map((_, j) => subOf(p, j));
 
 export const identity = (n: number) => Array.from({ length: n }, () => Array<number>(n).fill(1));
 
@@ -70,6 +81,7 @@ export function blankProblem(names: { alt: (i: number) => string; crit: (j: numb
     negativeFormula: 'auto',
     altPairwise: Array<null>(n).fill(null),
     ahpRevised: false,
+    altSub: [],
   };
 }
 

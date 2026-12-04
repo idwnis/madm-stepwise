@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { METHODS, NEGATIVE_FORMULAS, NORMALIZATIONS, type MethodId, type Problem } from '../../problem/model';
-import { setAltPairwise } from '../../problem/ops';
+import { ahpLocalMode, setAltPairwise, setAltSub, type AhpLocalMode } from '../../problem/ops';
+import { toLocaleDigits, type Lang } from '../../i18n';
+import { SubCriteriaEditor } from './SubCriteriaEditor';
 import { Card, ChoiceCard, Field, Segmented, Select } from '../components/ui';
 import { PairwiseEditor, ConsistencyBadge } from './PairwiseEditor';
 
 type Update = (f: (p: Problem) => Problem, coalesce?: string) => void;
 
 export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const subName = (no: number) => t('editor.sub.default', { no: toLocaleDigits(String(no), i18n.language as Lang) });
+  const setMode = (j: number, v: AhpLocalMode) => update((q) => (v === 'sub' ? setAltSub(q, j, [subName(1), subName(2)]) : setAltPairwise(q, j, v === 'pairwise')));
   const toggle = (m: MethodId) => update((q) => ({ ...q, methods: q.methods.includes(m) ? q.methods.filter((x) => x !== m) : METHODS.filter((x) => x === m || q.methods.includes(x)) }));
   const linearInPlay = p.normalization === 'linear' || (p.normalization === 'textbook' && p.methods.includes('saw'));
   const usesMatrixMethods = p.methods.some((m) => m !== 'ahp') || p.methods.length === 0;
@@ -51,17 +55,20 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
           <p className="mb-3 text-sm text-stone-600">{t('editor.ahpLocal.help')}</p>
           <div className="space-y-4">
             {p.criteria.map((c, j) => {
-              const pw = p.altPairwise[j];
+              const mode = ahpLocalMode(p, j);
+              const pw = mode === 'pairwise' ? p.altPairwise[j] : null;
+              const sub = p.altSub[j];
               return (
                 <div key={j} className="rounded-xl border border-stone-200 p-3">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <h3 className="me-auto text-sm font-semibold">{c.name}</h3>
                     {pw && <ConsistencyBadge matrix={pw} />}
-                    <Segmented size="sm" label={c.name} value={pw ? 'pairwise' : 'values'} onChange={(v) => update((q) => setAltPairwise(q, j, v === 'pairwise'))}
-                      options={[{ value: 'values', text: t('editor.ahpLocal.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }]} />
+                    <Segmented size="sm" label={c.name} value={mode} onChange={(v) => setMode(j, v)}
+                      options={[{ value: 'values', text: t('editor.ahpLocal.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }, { value: 'sub', text: t('editor.ahpLocal.sub') }]} />
                   </div>
                   {pw && <PairwiseEditor title={c.name} labels={p.alternatives} matrix={pw}
                     onChange={(m) => update((q) => ({ ...q, altPairwise: q.altPairwise.map((x, k) => (k === j ? m : x)) }))} />}
+                  {sub && <SubCriteriaEditor p={p} j={j} sub={sub} update={update} />}
                 </div>
               );
             })}

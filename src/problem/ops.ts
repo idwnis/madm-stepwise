@@ -1,5 +1,5 @@
 /** Structural edits that keep every per-alternative / per-criterion array of a Problem in step. */
-import { identity, type Problem, type ProblemCriterion } from './model';
+import { identity, subs, type Problem, type ProblemCriterion, type SubCriteria } from './model';
 
 const without = <T>(a: T[], k: number) => a.filter((_, i) => i !== k);
 const swap = <T>(a: T[], i: number, j: number) => { const b = [...a]; [b[i], b[j]] = [b[j]!, b[i]!]; return b; };
@@ -14,6 +14,7 @@ export function addAlternative(p: Problem, name: string): Problem {
     alternatives: [...p.alternatives, name],
     values: [...p.values, Array<string>(n).fill('')],
     altPairwise: p.altPairwise.map((m) => (m ? growRowCol(m) : null)),
+    altSub: subs(p).map((s) => (s ? { ...s, pairwise: s.pairwise.map(growRowCol) } : null)),
   };
 }
 
@@ -23,6 +24,7 @@ export function removeAlternative(p: Problem, k: number): Problem {
     alternatives: without(p.alternatives, k),
     values: without(p.values, k),
     altPairwise: p.altPairwise.map((m) => (m ? dropRowCol(m, k) : null)),
+    altSub: subs(p).map((s) => (s ? { ...s, pairwise: s.pairwise.map((m) => dropRowCol(m, k)) } : null)),
     weights: {
       ...p.weights,
       preferences: p.weights.preferences.filter(([a, b]) => a !== k && b !== k).map(([a, b]) => [a > k ? a - 1 : a, b > k ? b - 1 : b] as [number, number]),
@@ -39,6 +41,7 @@ export function moveAlternative(p: Problem, k: number, delta: -1 | 1): Problem {
     alternatives: swap(p.alternatives, k, t),
     values: swap(p.values, k, t),
     altPairwise: p.altPairwise.map((m) => (m ? swapRowCol(m, k, t) : null)),
+    altSub: subs(p).map((s) => (s ? { ...s, pairwise: s.pairwise.map((m) => swapRowCol(m, k, t)) } : null)),
     weights: { ...p.weights, preferences: p.weights.preferences.map(([a, b]) => [map(a), map(b)] as [number, number]) },
   };
 }
@@ -49,6 +52,7 @@ export function addCriterion(p: Problem, name: string): Problem {
     criteria: [...p.criteria, { name, kind: 'quantitative', direction: 'positive', unit: '' }],
     values: p.values.map((r) => [...r, '']),
     altPairwise: [...p.altPairwise, null],
+    altSub: [...subs(p), null],
     weights: { ...p.weights, direct: [...p.weights.direct, ''], lambda: [...p.weights.lambda, ''], pairwise: growRowCol(p.weights.pairwise), experts: p.weights.experts.map(growRowCol) },
   };
 }
@@ -59,6 +63,7 @@ export function removeCriterion(p: Problem, j: number): Problem {
     criteria: without(p.criteria, j),
     values: p.values.map((r) => without(r, j)),
     altPairwise: without(p.altPairwise, j),
+    altSub: without(subs(p), j),
     weights: { ...p.weights, direct: without(p.weights.direct, j), lambda: without(p.weights.lambda, j), pairwise: dropRowCol(p.weights.pairwise, j), experts: p.weights.experts.map((x) => dropRowCol(x, j)) },
   };
 }
@@ -71,6 +76,7 @@ export function moveCriterion(p: Problem, j: number, delta: -1 | 1): Problem {
     criteria: swap(p.criteria, j, t),
     values: p.values.map((r) => swap(r, j, t)),
     altPairwise: swap(p.altPairwise, j, t),
+    altSub: swap(subs(p), j, t),
     weights: { ...p.weights, direct: swap(p.weights.direct, j, t), lambda: swap(p.weights.lambda, j, t), pairwise: swapRowCol(p.weights.pairwise, j, t), experts: p.weights.experts.map((x) => swapRowCol(x, j, t)) },
   };
 }
@@ -99,7 +105,29 @@ export function setPairwise(m: number[][], i: number, j: number, x: number): num
 export const setAltPairwise = (p: Problem, j: number, on: boolean): Problem => ({
   ...p,
   altPairwise: p.altPairwise.map((m, k) => (k === j ? (on ? (m ?? identity(p.alternatives.length)) : null) : m)),
+  altSub: subs(p).map((s, k) => (k === j ? null : s)),
 });
+
+/** How the AHP local weights of criterion j are given. */
+export type AhpLocalMode = 'values' | 'pairwise' | 'sub';
+export const ahpLocalMode = (p: Problem, j: number): AhpLocalMode => (p.altSub[j] ? 'sub' : p.altPairwise[j] ? 'pairwise' : 'values');
+
+/** Switch criterion j to sub-criteria (two to start with), keeping existing ones. */
+export function setAltSub(p: Problem, j: number, names: [string, string]): Problem {
+  const m = p.alternatives.length;
+  const fresh: SubCriteria = { names: [...names], weights: ['0.5', '0.5'], pairwise: [identity(m), identity(m)] };
+  return { ...p, altPairwise: p.altPairwise.map((x, k) => (k === j ? null : x)), altSub: subs(p).map((s, k) => (k === j ? (s ?? fresh) : s)) };
+}
+
+export function updateSub(p: Problem, j: number, f: (s: SubCriteria) => SubCriteria): Problem {
+  return { ...p, altSub: subs(p).map((s, k) => (k === j && s ? f(s) : s)) };
+}
+export const addSubCriterion = (p: Problem, j: number, name: string) => updateSub(p, j, (s) => ({
+  names: [...s.names, name], weights: [...s.weights, ''], pairwise: [...s.pairwise, identity(p.alternatives.length)],
+}));
+export const removeSubCriterion = (p: Problem, j: number, k: number) => updateSub(p, j, (s) => ({
+  names: without(s.names, k), weights: without(s.weights, k), pairwise: without(s.pairwise, k),
+}));
 
 /**
  * Paste a block of tab/newline separated text starting at cell (i, j), adding alternatives and

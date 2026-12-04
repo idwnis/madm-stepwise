@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ex1_10, ex1_11, ex1_14 } from '../__fixtures__/textbook';
+import { ex1_9, ex1_10, ex1_11, ex1_14 } from '../__fixtures__/textbook';
 import { aggregateRankings, poset } from '../aggregate/aggregate';
 import { groupPairwise } from '../weights/group';
 import { ahpRank } from '../rank/ahp';
@@ -77,5 +77,44 @@ describe('Example 1-11: rank reversal and revised AHP', () => {
     const v = unwrap(valuesAhp(m(ex1_11.withCopy), true));
     expectClose(v.ranking.scores, ex1_11.revised4, 1e-12);
     expect(v.ranking.ranks).toEqual([3, 1, 4, 1]);
+  });
+});
+
+describe('Example 1-9: hierarchical AHP with sub-criteria and quantitative criteria', () => {
+  const run = (opts: typeof BOOK) => ahpRank({
+    criteria: { pairwise: m(ex1_9.mainCriteria.matrix) },
+    alternatives: [
+      { values: [...ex1_9.distanceKm], direction: 'negative' },
+      { values: [...ex1_9.costPercent], direction: 'negative' },
+      { sub: { weights: [...ex1_9.education.weights], items: [{ pairwise: m(ex1_9.highSchool.matrix) }, { pairwise: m(ex1_9.university.matrix) }] } },
+      { pairwise: m(ex1_9.climate.matrix) },
+      { sub: { weights: [...ex1_9.quality.weights], items: [{ pairwise: m(ex1_9.transport.matrix) }, { pairwise: m(ex1_9.facilities.matrix) }] } },
+    ],
+    method: 'approximate',
+  }, opts);
+  const v = unwrap(run(PRECISE));
+
+  it('quantitative criteria (Tables 1-22, 1-23)', () => {
+    expectClose(v.local.map((r) => r[0]!), ex1_9.distanceW, 1e-3);
+    expectClose(v.local.map((r) => r[1]!), ex1_9.costW, 1e-3);
+  });
+  it('sub-criteria combined (Table 1-29)', () => {
+    expectClose(v.local.map((r) => r[2]!), ex1_9.education.combined, 3e-3);
+    expectClose(v.local.map((r) => r[4]!), ex1_9.quality.combined, 1.5e-3);
+    expectClose(v.local.map((r) => r[3]!), ex1_9.climate.w, 1.5e-3);
+  });
+  it('final ranking A > B > C > D (Table 1-31, with the weights of Table 1-30)', () => {
+    expectClose(v.ranking.scores, ex1_9.final, 2e-3);
+    expect(v.ranking.order).toEqual([0, 1, 2, 3]);
+    expect(unwrap(run(BOOK)).ranking.order).toEqual([0, 1, 2, 3]);
+  });
+  it('the high-school matrix is inconsistent (IR ≈ .18, Table 1-29)', () => {
+    const e = v.consistency.find((c) => c.criterion === 2 && c.sub === 0)!;
+    expectClose([e.IR!], [ex1_9.highSchool.IR], 2e-3);
+    expect(e.acceptable).toBe(false);
+  });
+  it('rejects mismatched sub-criteria', () => {
+    const o = ahpRank({ criteria: { weights: [1] }, alternatives: [{ sub: { weights: [1], items: [] } }], method: 'approximate' }, PRECISE);
+    expect(o.ok).toBe(false);
   });
 });

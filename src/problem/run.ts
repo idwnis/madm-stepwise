@@ -45,7 +45,7 @@ const section = <T,>(titleKey: string, o: Outcome<T>): Section => ({ titleKey, s
 export function needsMatrix(p: Problem): boolean {
   if (p.methods.some((m) => m !== 'ahp')) return true;
   if (p.weights.kind === 'entropy' || p.weights.kind === 'linmap') return true;
-  if (p.methods.includes('ahp') && p.altPairwise.some((m) => m === null)) return true;
+  if (p.methods.includes('ahp') && p.criteria.some((_, j) => !p.altPairwise[j] && !p.altSub[j])) return true;
   return p.methods.length === 0;
 }
 
@@ -81,10 +81,15 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   let matrix: Matrix | null = null;
   let directions: Direction[] = p.criteria.map((c) => c.direction);
   if (matrixNeeded) {
+    // with AHP as the only method and weights not taken from the data, only the columns whose
+    // local weights come from the values are read; the others get a neutral placeholder
+    const ahpOnly = p.methods.length > 0 && p.methods.every((x) => x === 'ahp') && p.weights.kind !== 'entropy' && p.weights.kind !== 'linmap';
+    const unused = (j: number) => ahpOnly && (!!p.altPairwise[j] || !!p.altSub[j]);
     const raw: (number | string)[][] = [];
     for (let i = 0; i < m; i++) {
       const row: (number | string)[] = [];
       for (let j = 0; j < n; j++) {
+        if (unused(j)) { row.push(p.criteria[j]!.kind === 'qualitative' ? 'M' : 1); continue; }
         const text = p.values[i]?.[j] ?? '';
         if (text.trim() === '') { cellErrors.push({ row: i, col: j, code: 'editor.cell.empty' }); row.push(0); continue; }
         if (p.criteria[j]!.kind === 'qualitative') { row.push(text); continue; }
@@ -178,10 +183,18 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   for (const method of p.methods) {
     if (method === 'ahp') {
       const criteria = W.kind === 'ahp' ? { pairwise: pairwiseUsed } : { weights };
+      const subIssues: Issue[] = [];
       const alternatives: AhpLocalInput[] = p.criteria.map((_, j) => {
+        const sub = p.altSub[j];
+        if (sub) {
+          const v = sub.weights.map((x) => parseNumber(x));
+          if (v.some((x) => x === null || x < 0) || v.every((x) => x === 0)) subIssues.push(e('editor.subWeight', { criterion: j }));
+          return { sub: { weights: v.map((x) => x ?? 0), items: sub.pairwise.map((m) => ({ pairwise: m })) } };
+        }
         const pw = p.altPairwise[j];
         return pw ? { pairwise: pw } : { values: matrix!.map((r) => r[j]!), direction: directions[j]! };
       });
+      if (subIssues.length) { inputIssues.push(...subIssues); return done(); }
       const o = ahpRank({ criteria, alternatives, method: W.kind === 'ahp' ? W.ahpMethod : 'approximate', revised: p.ahpRevised }, opts);
       sections.push(section('section.ahp', o));
       if (o.ok) results.push({ method, ranking: o.value.ranking, scoreKey: SCORE_KEY.ahp });

@@ -20,7 +20,7 @@ import type { Criterion, Direction } from '../engine/core/types';
 
 const P = { rounding: { mode: 'precise' as const } };
 const m = (x: readonly (readonly number[])[]) => x.map((r) => [...r]);
-const DYNAMIC = /^(pair\.\d+\.\d+|n\.\d+)$/;
+const DYNAMIC = /^(pair\.\d+\.\d+|n\.\d+|sub\.\d+\.\d+)$/;
 
 function collect(o: Outcome<unknown>, keys: Set<string>) {
   o.issues.forEach((i) => keys.add(i.code));

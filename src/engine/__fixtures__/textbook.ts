@@ -166,7 +166,9 @@ export const ex1_8 = {
 export const ex1_9 = {
   highSchool: {
     matrix: [[1, 5, 1, 4], [1 / 5, 1, 2, 2], [1, 1 / 2, 1, 2], [1 / 4, 1 / 2, 1 / 2, 1]],
-    w: [0.447, 0.223, 0.231, 0.099], IR: 0.071,
+    w: [0.447, 0.223, 0.231, 0.099],
+    // Table 1-24 prints IR = .071, Table 1-29 prints .181; the matrix gives .181 (> .1, PLAN E18)
+    IR: 0.181,
   },
   university: {
     matrix: [[1, 2, 5, 6], [1 / 2, 1, 2, 3], [1 / 5, 1 / 2, 1, 2], [1 / 6, 1 / 3, 1 / 2, 1]],
@@ -183,6 +185,25 @@ export const ex1_9 = {
     ],
     w: [0.157, 0.108, 0.089, 0.299, 0.346], IR: 0.036,
   },
+  // Tables 1-22 / 1-23: quantitative, negative criteria (book: invert, then normalize)
+  distanceKm: [296, 2706, 868, 1508],
+  distanceW: [0.6073, 0.0664, 0.2071, 0.1191],
+  // cost of living as "percent above the cheapest city" (the cheapest gets 1)
+  costPercent: [1.392, 4.418, 1, 3.207],
+  costW: [0.31836, 0.10031, 0.44315, 0.13818],
+  // Table 1-26; the book prints .236 for A, the column only sums to 1 with .263 (PLAN E16)
+  climate: { matrix: [[1, 1 / 3, 2, 5], [3, 1, 4, 5], [1 / 2, 1 / 4, 1, 2], [1 / 5, 1 / 5, 1 / 2, 1]], w: [0.263, 0.529, 0.133, 0.0746] },
+  // Table 1-27; the book prints 1/3 for B–C, the reciprocal of C–B = 8 is 1/8 (PLAN E17)
+  transport: { matrix: [[1, 1, 1 / 7, 1 / 6], [1, 1, 1 / 8, 1 / 7], [7, 8, 1, 2], [6, 7, 1 / 2, 1]], w: [0.0642, 0.0598, 0.527, 0.349] },
+  // Table 1-28
+  facilities: { matrix: [[1, 1 / 2, 4, 5], [2, 1, 5, 6], [1 / 4, 1 / 5, 1, 2], [1 / 5, 1 / 6, 1 / 2, 1]], w: [0.324, 0.505, 0.104, 0.066] },
+  // sub-criteria importances given directly (p.54): education = high school .4, university .6;
+  // quality of life = transport .3, facilities .7
+  education: { weights: [0.4, 0.6], combined: [0.499, 0.241, 0.17, 0.087] },
+  quality: { weights: [0.3, 0.7], combined: [0.246, 0.371, 0.231, 0.151] },
+  // Table 1-31 prints .388/.269/.223/.119 because it multiplies by the climate and education weights
+  // swapped; with the weights of Table 1-30 the result is below and the ranking A > B > C > D holds (PLAN E19)
+  final: [0.338, 0.33, 0.216, 0.116],
 };
 
 /** Example 1-10 (T p.58–59): group AHP, two decision makers, 3 criteria. */

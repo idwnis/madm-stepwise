@@ -46,7 +46,7 @@ export function formatNumber(x: number, lang: Lang, decimals: number): string {
 export const toLocaleDigits = (s: string, lang: Lang) => (lang === 'fa' ? s.replace(/\d/g, (c) => '۰۱۲۳۴۵۶۷۸۹'[Number(c)]!) : s);
 
 // ── labels ────────────────────────────────────────────────────────────
-export interface Names { alternatives: string[]; criteria: string[] }
+export interface Names { alternatives: string[]; criteria: string[]; /** sub-criteria names per criterion (AHP) */ sub?: string[][] }
 
 type T = (key: string) => string;
 
@@ -55,6 +55,8 @@ export function labelText(l: LabelRef, names: Names, t: T, lang: Lang): string {
   if (l.kind === 'crit') return names.criteria[l.index] ?? `C${l.index + 1}`;
   const pair = /^pair\.(\d+)\.(\d+)$/.exec(l.key);
   if (pair) return toLocaleDigits(`(${pair[1]}, ${pair[2]})`, lang);
+  const sub = /^sub\.(\d+)\.(\d+)$/.exec(l.key);
+  if (sub) return names.sub?.[Number(sub[1])]?.[Number(sub[2])] || toLocaleDigits(`${Number(sub[2]) + 1}`, lang);
   const n = /^n\.(\d+)$/.exec(l.key);
   if (n) return toLocaleDigits(n[1]!, lang);
   return t(l.key);
@@ -81,7 +83,11 @@ export function displayParams(params: Params | undefined, names: Names, t: T, la
     } else if (k === 'kind') out.kindName = t(`normalization.${v}`);
     else if (k === 'direction') out.directionName = t(`direction.${v}`);
     else if (k === 'formula') out.formulaName = t(`linear.formula.${v}`);
-    else out[k] = typeof v === 'number' ? formatNumber(v, lang, decimals) : String(v);
+    else if (k === 'sub' && typeof v === 'number') {
+      const c = params?.criterion;
+      out.subName = (typeof c === 'number' ? names.sub?.[c]?.[v] : undefined) || toLocaleDigits(String(v + 1), lang);
+      out.subNo = toLocaleDigits(String(v + 1), lang);
+    } else out[k] = typeof v === 'number' ? formatNumber(v, lang, decimals) : String(v);
   }
   return out;
 }
