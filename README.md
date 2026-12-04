@@ -22,7 +22,15 @@ Main source: Momeni, *مباحث نوین تحقیق در عملیات*, Chapter
   reversal) and ANP (supermatrix, limit of odd powers), with any normalization (vector, linear,
   min–max, none); the textbook pairing is the default.
 - **When methods disagree**: mean rank, Borda, Copeland and the partial order (Hasse diagram).
-- **Weight sensitivity**: move one weight and watch the winners; stable range of every weight.
+- **Weight sensitivity**: move one weight and watch the winners; stable range of every weight,
+  drawn as bands with the most sensitive weight first.
+- **Robustness**: Monte Carlo on all weights at once (±10/25/50%, 1,000 runs) with rank
+  acceptability, and a rank reversal test that removes or copies each alternative (Example 1-11).
+- **Method advisor**: four questions suggest ranking and weighting methods, with the reason for each.
+- **AHP help**: for an inconsistent matrix (IR > 0.1), the single judgment change that fixes it,
+  applied with one click; for group AHP, each decision maker's distance from the group.
+- **Decision report**: one printable page with the recommendation, data, weights, rankings,
+  robustness and caveats.
 - **Solution**: numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method,
   a conclusion and score chart per method, print / PDF view.
 - **Save and share**: save / open problem files, or copy a link that opens the same problem.
