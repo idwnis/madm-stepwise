@@ -35,10 +35,6 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 
 <a id="فارسی"></a>
 
-## 🙏 سپاس‌گزاری
-
-این پروژه را با سپاس و احترام فراوان به **استاد محترم، جناب آقای دکتر موسی رحیمی** تقدیم می‌کنم؛ به پاس آموزش ارزشمند درس تئوری تصمیم‌گیری، راهنمایی‌های دلسوزانه و انگیزه‌ای که برای ساخت این ابزار به من دادند. هر آنچه در این برنامه درست و دقیق است، وام‌دار آموزش ایشان است.
-
 ## درباره‌ی پروژه
 
 **تصمیم‌گیری چندشاخصه، گام‌به‌گام** یک برنامه‌ی تحت وب و دوزبانه (فارسی و انگلیسی) است که مسائل تصمیم‌گیری چندشاخصه (MADM) را حل می‌کند و **همه‌ی مراحل محاسبه** را نشان می‌دهد: فرمول، فرمول با اعداد مسئله‌ی شما، جدول‌های میانی، قاعده‌ی تصمیم و یک توضیح ساده. همه‌ی این متن‌ها از خودِ محاسبه ساخته می‌شوند؛ بنابراین توضیح و عدد هیچ‌وقت با هم ناسازگار نیستند.
@@ -104,10 +100,6 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 ---
 
 <a id="english"></a>
-
-## 🙏 Acknowledgements
-
-This project is dedicated, with deep gratitude and respect, to **Dr. Mousa Rahimi**, for his outstanding teaching of the Decision Theory course, his generous guidance, and the encouragement that made this tool possible. Whatever is accurate and careful in this app owes a great deal to his teaching.
 
 ## About
 
