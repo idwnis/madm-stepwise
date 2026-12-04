@@ -23,3 +23,6 @@ body { @apply bg-stone-50 text-stone-900 antialiased; }
 .hl-tie { outline: 2px dashed oklch(0.7 0.12 60); outline-offset: -3px; }
 .hl-changed { background: oklch(0.95 0.04 195); }
 .hl-zero { color: oklch(0.6 0 0); }
+.formula-block .katex-display { margin: 0.35em 0; }
+.subs .katex-display { margin: 0.15em 0; text-align: left; }
+.subs .katex-display > .katex { text-align: left; }

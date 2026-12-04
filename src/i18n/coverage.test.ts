@@ -97,3 +97,25 @@ describe('i18n coverage', () => {
     expect(keys.size).toBeGreaterThan(120);
   });
 });
+
+describe('solution texts', () => {
+  it('every section the runner can produce has a "why" text and every method a conclusion', async () => {
+    const { SAMPLES } = await import('../samples');
+    const { runProblem } = await import('../problem/run');
+    const titles = new Set<string>(), methods = new Set<string>();
+    for (const s of SAMPLES) {
+      const base = s.problem('en');
+      const variants = [base, { ...base, methods: [] as never[], normalization: 'vector' as const },
+        { ...base, weights: { ...base.weights, kind: 'linmap' as const, preferences: [[0, 1]] as [number, number][] } },
+        { ...base, weights: { ...base.weights, kind: 'leastSquares' as const } }];
+      for (const p of variants) {
+        const r = runProblem(p, P);
+        r.sections.forEach((x) => titles.add(x.titleKey));
+        r.results.forEach((x) => methods.add(x.method));
+      }
+    }
+    const missing = [...[...titles].map((k) => `why.${k}`), ...[...methods].map((m) => `conclusion.${m}`)].filter((k) => !(k in en));
+    expect(missing).toEqual([]);
+    expect(titles.size).toBeGreaterThanOrEqual(10);
+  });
+});

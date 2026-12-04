@@ -1,6 +1,6 @@
 # Decision Theory Web App — Analysis & Development Plan
 
-Status: **approved 2026-12-04. Phases 0–4 done: engine (preprocessing, entropy/AHP/least-squares/LINMAP weights, SAW/TOPSIS/ELECTRE/AHP ranking, comparison), app shell (fa/en, RTL/LTR, precise/rounded) and the problem editor (alternatives/criteria editor, matrix grid with keyboard entry and Excel paste, qualitative dropdowns, pairwise editor with reciprocal enforcement and live IR, weights and methods choice, live validation, undo/redo, autosave, textbook samples, mobile bottom navigation); 79 tests passing. Next: Phase 5 (step viewer & results).**
+Status: **approved 2026-12-04. Phases 0–5 done: engine (preprocessing, entropy/AHP/least-squares/LINMAP weights, SAW/TOPSIS/ELECTRE/AHP ranking, comparison), app shell (fa/en, RTL/LTR, precise/rounded) and the problem editor (alternatives/criteria editor, matrix grid with keyboard entry and Excel paste, qualitative dropdowns, pairwise editor with reciprocal enforcement and live IR, weights and methods choice, live validation, undo/redo, autosave, textbook samples, mobile bottom navigation) and the solution view (plain-language conclusion and score chart per method, agreement check, “the idea” panel per method from the textbook, contents navigation, expand/collapse all, rounding switch, subscripted symbols); 80 tests passing. Next: Phase 6 (MVP hardening & release).**
 
 ## Decisions (approved by the user, 2026-12-04)
 | Q | Decision |

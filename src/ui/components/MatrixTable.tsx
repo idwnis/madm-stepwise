@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { HighlightTag, MatrixView } from '../../engine/core/types';
 import { formatNumber, labelText, type Names } from '../../i18n';
 import { useSettings } from '../settings';
+import { rich } from './RichText';
 
 /** One engine MatrixView as a table: labels resolved to names, numbers in the current locale, highlights coloured. */
 export function MatrixTable({ view, names }: { view: MatrixView; names: Names }) {
@@ -13,7 +14,7 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
     tags.set(k, [...(tags.get(k) ?? []), h.tag]);
   }
   const used = [...new Set((view.highlights ?? []).map((h) => h.tag))];
-  const label = (l: MatrixView['rowLabels'][number]) => labelText(l, names, t, lang);
+  const label = (l: MatrixView['rowLabels'][number]) => rich(labelText(l, names, t, lang));
   const cell = (v: number | string | null) => {
     if (v === null) return '—';
     if (typeof v === 'number') return formatNumber(v, lang, shown);
@@ -24,7 +25,7 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
 
   return (
     <figure className="my-3">
-      <figcaption className="mb-1.5 text-sm font-medium text-stone-600">{t(view.titleKey)}</figcaption>
+      <figcaption className="mb-1.5 text-sm font-medium text-stone-600">{rich(t(view.titleKey))}</figcaption>
       <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>

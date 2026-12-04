@@ -5,6 +5,7 @@ import { displayParams, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
 import { Formula } from './Formula';
 import { MatrixTable } from './MatrixTable';
+import { rich } from './RichText';
 
 const PREVIEW_SUBS = 4;
 
@@ -22,13 +23,13 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
     <section className={depth === 0 ? 'rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5' : 'border-s-2 border-stone-200 ps-4'}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-baseline gap-3 text-start">
         <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{toLocaleDigits(number, lang)}</span>
-        <h3 className={depth === 0 ? 'text-base font-semibold' : 'text-sm font-semibold'}>{t(step.titleKey, params)}</h3>
+        <h3 className={depth === 0 ? 'text-base font-semibold' : 'text-sm font-semibold'}>{rich(t(step.titleKey, params))}</h3>
         <span className="ms-auto shrink-0 text-xs text-stone-500">{open ? t('step.collapse') : t('step.expand')}</span>
       </button>
 
       {open && (
         <div className="mt-3 space-y-3">
-          <p className="leading-7 text-stone-700">{t(step.explanation.key, params)}</p>
+          <p className="leading-7 text-stone-700">{rich(t(step.explanation.key, params))}</p>
 
           {step.formula && (
             <div>
@@ -40,7 +41,7 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
           {subs.length > 0 && (
             <div>
               <div className="text-xs font-medium text-stone-500">{t('step.substitution')}</div>
-              <div className="mt-1 space-y-0.5 rounded-lg bg-stone-50 px-3 py-2">
+              <div className="subs mt-1 rounded-lg bg-stone-50 px-3 py-2" dir="ltr">
                 {visibleSubs.map((s, i) => <Formula key={i} latex={s.latex} block />)}
               </div>
               {subs.length > PREVIEW_SUBS && (
@@ -55,7 +56,7 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
 
           {step.notes?.map((n, i) => (
             <p key={i} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900">
-              {t(n.key, displayParams(n.params, names, t, lang, shown))}
+              {rich(t(n.key, displayParams(n.params, names, t, lang, shown)))}
             </p>
           ))}
 
