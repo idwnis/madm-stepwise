@@ -150,7 +150,7 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
         <h3 className="mb-1 text-sm font-medium">{t('robust.reversal')}</h3>
         <p className="mb-3 text-xs leading-5 text-stone-500">{t('robust.reversalHelp')}</p>
         {!rev ? (
-          <Button size="sm" className="print:hidden" disabled={m < 3} onClick={() => setRev(rankReversal(problem, opts))}>{t('robust.reversalRun')}</Button>
+          <Button size="sm" className="print:hidden" disabled={m < 2} onClick={() => setRev(rankReversal(problem, opts))}>{t('robust.reversalRun')}</Button>
         ) : rev.reversals.length === 0 ? (
           <Badge tone="good">{t('robust.reversalNone', { n: formatNumber(rev.tested, lang, 0) })}</Badge>
         ) : (
@@ -159,12 +159,11 @@ export function Robustness({ problem, run }: { problem: Problem; run: RunResult 
               <li key={k} className="rounded-lg bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950 ring-1 ring-amber-200">
                 <span className="font-medium">{t(`method.${x.method}`)}</span>
                 {': '}
-                {t('robust.reversalItem', { removed: alt(x.removed), pairs: x.pairs.map(([a, b]) => t('robust.pair', { a: alt(b), b: alt(a) })).join(t('list.sep')) })}
+                {t(x.kind === 'remove' ? 'robust.reversalItem' : 'robust.reversalItemCopy', { removed: alt(x.alt), pairs: x.pairs.map(([a, b]) => t('robust.pair', { a: alt(b), b: alt(a) })).join(t('list.sep')) })}
               </li>
             ))}
           </ul>
         )}
-        {m < 3 && <p className="mt-2 text-xs text-stone-500">{t('robust.reversalFew')}</p>}
       </div>
     </Card>
   );

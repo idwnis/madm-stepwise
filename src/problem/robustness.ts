@@ -4,12 +4,13 @@
  * 1. Monte Carlo on the weights: every weight is shaken at once, w'_j = w_j (1 + ε_j) / Σ, with
  *    ε_j uniform in [−s, s], and the problem is solved again many times. The share of runs in which
  *    an alternative takes each rank is its rank acceptability (Lahdelma et al., SMAA).
- * 2. Rank reversal: drop one alternative and solve again. If the order of the remaining ones changes,
- *    the method shows rank reversal for this problem (the reason Belton & Gear revised AHP).
+ * 2. Rank reversal: drop one alternative, or add an exact copy of one, and solve again. If the order of
+ *    the others changes, the method shows rank reversal for this problem (T Ex 1-11; the reason
+ *    Belton & Gear revised AHP).
  */
 import type { EngineOptions, Vector } from '../engine/core/types';
 import type { MethodId, Problem } from './model';
-import { removeAlternative } from './ops';
+import { duplicateAlternative, removeAlternative } from './ops';
 import { runProblem } from './run';
 import { withWeights } from './sensitivity';
 
@@ -93,31 +94,37 @@ export function* monteCarloSteps(p: Problem, w: Vector, opts: EngineOptions, cfg
 
 export interface Reversal {
   method: Method;
-  /** the alternative that was removed */
-  removed: number;
+  /** 'remove': alternative `alt` was taken out; 'copy': an exact copy of `alt` was added (T Ex 1-11) */
+  kind: 'remove' | 'copy';
+  alt: number;
   /** pairs [a, b] (original indices): a was ahead of b before, b is ahead of a after */
   pairs: [number, number][];
 }
 
-/** Removes each alternative in turn and reports the methods in which the others swap places. */
+/**
+ * Two classic tests, each alternative in turn: take it out, or add an exact copy of it (T Ex 1-11).
+ * Neither should change the order of the other alternatives; when it does, the method shows rank reversal.
+ */
 export function rankReversal(p: Problem, opts: EngineOptions): { tested: number; reversals: Reversal[] } {
   const m = p.alternatives.length;
-  if (m < 3) return { tested: 0, reversals: [] };
+  if (m < 2) return { tested: 0, reversals: [] };
   const before = ranksAt(p, null, opts);
   const reversals: Reversal[] = [];
-  for (let k = 0; k < m; k++) {
-    const after = ranksAt(removeAlternative(p, k), null, opts);
-    const idx = (i: number) => (i < k ? i : i - 1);
+  const compare = (kind: Reversal['kind'], k: number, after: RanksByMethod, idx: (i: number) => number, skip: (i: number) => boolean) => {
     for (const method of Object.keys(before) as Method[]) {
       const b = before[method]!, a = after[method];
       if (!a) continue;
       const pairs: [number, number][] = [];
       for (let x = 0; x < m; x++) for (let y = 0; y < m; y++) {
-        if (x === k || y === k) continue;
+        if (skip(x) || skip(y)) continue;
         if (b[x]! < b[y]! && a[idx(x)]! > a[idx(y)]!) pairs.push([x, y]);
       }
-      if (pairs.length) reversals.push({ method, removed: k, pairs });
+      if (pairs.length) reversals.push({ method, kind, alt: k, pairs });
     }
+  };
+  for (let k = 0; k < m; k++) {
+    if (m >= 3) compare('remove', k, ranksAt(removeAlternative(p, k), null, opts), (i) => (i < k ? i : i - 1), (i) => i === k);
+    compare('copy', k, ranksAt(duplicateAlternative(p, k, `${p.alternatives[k]} ′`), null, opts), (i) => i, () => false);
   }
   return { tested: m, reversals };
 }

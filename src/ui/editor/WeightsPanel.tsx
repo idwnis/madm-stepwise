@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { WEIGHT_KINDS, parseNumber, type Problem } from '../../problem/model';
@@ -7,6 +7,48 @@ import { identity } from '../../problem/model';
 import { useSettings } from '../settings';
 import { Badge, Button, Card, ChoiceCard, Field, IconButton, Segmented, Select, TextInput } from '../components/ui';
 import { PairwiseEditor } from './PairwiseEditor';
+import { groupAgreement, groupPairwise } from '../../engine/weights/group';
+import { cx } from '../components/ui';
+
+const PRECISE = { rounding: { mode: 'precise' as const } };
+
+/** Live: each decision maker's distance from the group and their IR. */
+function GroupAgreement({ p, onPick }: { p: Problem; onPick: (k: number) => void }) {
+  const { t } = useTranslation();
+  const { lang } = useSettings();
+  const W = p.weights;
+  const a = useMemo(() => {
+    const matrices = [W.pairwise, ...W.experts];
+    const ew = W.expertWeights.slice(0, matrices.length).map((x) => parseNumber(x));
+    const valid = ew.length === matrices.length && ew.every((x) => x !== null && x > 0);
+    const g = groupPairwise({ matrices, ...(valid ? { expertWeights: ew as number[] } : {}) }, PRECISE);
+    return g.ok ? groupAgreement({ matrices, combined: g.value.combined, method: W.ahpMethod }, PRECISE) : null;
+  }, [W.pairwise, W.experts, W.expertWeights, W.ahpMethod]);
+  if (!a) return null;
+  const far = Math.max(...a.distance);
+  return (
+    <div className="mt-3 border-t border-stone-200 pt-3">
+      <p className="mb-2 text-sm font-medium">{t('editor.group.agreement')}</p>
+      <ul className="space-y-1.5">
+        {a.distance.map((d, k) => (
+          <li key={k}>
+            <button type="button" onClick={() => onPick(k)} className="grid w-full grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-0.5 rounded-md px-1 py-0.5 text-start text-xs hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-accent sm:grid-cols-[8rem_1fr_11rem]">
+              <span className="truncate font-medium text-stone-800">{t('editor.group.dm', { no: toLocaleDigits(String(k + 1), lang) })}</span>
+              <span className="h-2 rounded-full bg-stone-200">
+                <span className={cx('block h-full rounded-full', d === far && far > 0.05 ? 'bg-amber-500' : 'bg-stone-400')} style={{ width: `${Math.min(1, d) * 100}%` }} />
+              </span>
+              <span className="col-start-2 flex gap-3 tabular-nums text-stone-600 sm:col-start-auto sm:justify-end">
+                <span dir="ltr">d = {formatNumber(d, lang, 3)}</span>
+                {a.IR[k] !== undefined && <span dir="ltr" className={a.IR[k]! > 0.1 ? 'text-rose-700' : 'text-stone-500'}>IR = {formatNumber(a.IR[k]!, lang, 3)}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-xs text-stone-500">{t('editor.group.agreementHelp')}</p>
+    </div>
+  );
+}
 
 type Update = (f: (p: Problem) => Problem, coalesce?: string) => void;
 
@@ -106,6 +148,7 @@ function GroupPairwise({ p, update }: { p: Problem; update: Update }) {
             <span className="pb-2 text-xs text-stone-500">{t('editor.group.importanceHelp')}</span>
           </div>
         )}
+        {K > 1 && <GroupAgreement p={p} onPick={setActive} />}
       </div>
       <PairwiseEditor title={`${t('editor.criteria')} · ${t('editor.group.dm', { no: no(k) })}`} labels={p.criteria.map((c) => c.name)} matrix={matrix} onChange={setMatrix} />
     </div>

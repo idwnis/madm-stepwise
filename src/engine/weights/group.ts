@@ -4,10 +4,11 @@
  *   x'_ij = (Π_l x_ijl)^(1/K)      or      x'_ij = (Π_l x_ijl^{m_l})^(1/Σm_l)
  */
 import type { EngineOptions, Matrix, Outcome, Step, Vector } from '../core/types';
-import { err, fail, succeed } from '../core/outcome';
+import { err, fail, keyLabel, succeed } from '../core/outcome';
 import { displayDecimals, makeRounder } from '../core/rounding';
 import { num } from '../core/latex';
 import { checkPairwise } from './pairwise';
+import { ahpConsistency, ahpWeights, type AhpWeightMethod } from './ahp';
 
 export interface GroupValue { combined: Matrix; expertWeights: Vector }
 
@@ -58,4 +59,66 @@ export function groupPairwise(input: { matrices: Matrix[]; expertWeights?: Vecto
     },
   ];
   return succeed({ combined, expertWeights: m }, steps);
+}
+
+export interface Agreement {
+  /** weights of each decision maker on their own */
+  weights: Vector[];
+  /** IR of each decision maker's matrix (undefined for n <= 2) */
+  IR: (number | undefined)[];
+  /** weights from the combined matrix */
+  group: Vector;
+  /** distance of each decision maker from the group: ½ Σ_j |w_jl − w_j| (0 = same view, 1 = opposite) */
+  distance: Vector;
+}
+
+/**
+ * How close are the decision makers? Each one's own weights and IR next to the group's weights,
+ * and the share of weight that would have to move for that person to agree with the group.
+ */
+export function groupAgreement(input: { matrices: Matrix[]; combined: Matrix; method: AhpWeightMethod }, opts: EngineOptions): Agreement | null {
+  const own = (a: Matrix) => {
+    const o = ahpWeights({ matrix: a, method: input.method }, opts);
+    if (!o.ok) return null;
+    const c = ahpConsistency({ matrix: a, w: o.value.w }, opts);
+    return { w: o.value.w, IR: c.ok && a.length > 2 ? c.value.IR : undefined };
+  };
+  const g = own(input.combined);
+  if (!g) return null;
+  const each = input.matrices.map(own);
+  if (each.some((x) => !x)) return null;
+  const r = makeRounder(opts.rounding);
+  const weights = each.map((x) => x!.w);
+  return {
+    weights,
+    IR: each.map((x) => x!.IR),
+    group: g.w,
+    distance: weights.map((w) => r(w.reduce((s, x, j) => s + Math.abs(x - g.w[j]!), 0) / 2)),
+  };
+}
+
+/** The agreement as a solution step. */
+export function agreementStep(a: Agreement): Step {
+  const n = a.group.length;
+  const K = a.weights.length;
+  const far = a.distance.indexOf(Math.max(...a.distance));
+  const close = a.distance.indexOf(Math.min(...a.distance));
+  const hasIR = a.IR.some((x) => x !== undefined);
+  return {
+    id: 'group.agreement',
+    titleKey: 'group.agreement.title',
+    formula: 'd_l = \\tfrac{1}{2} \\sum_{j} \\left| w_{jl} - w_j \\right|',
+    tables: [{
+      id: 'agreement',
+      titleKey: 'group.agreement.table',
+      rowLabels: [...Array.from({ length: K }, (_, l) => keyLabel(`dm.${l}`)), keyLabel('group.groupRow')],
+      colLabels: [...Array.from({ length: n }, (_, index) => ({ kind: 'crit' as const, index })), ...(hasIR ? [keyLabel('group.ir')] : []), keyLabel('group.distance')],
+      values: [
+        ...a.weights.map((w, l) => [...w, ...(hasIR ? [a.IR[l] ?? null] : []), a.distance[l]!]),
+        [...a.group, ...(hasIR ? [null] : []), null],
+      ],
+      highlights: [{ row: far, col: n + (hasIR ? 1 : 0), tag: 'max' }],
+    }],
+    explanation: { key: K > 1 && Math.max(...a.distance) > 0 ? 'group.agreement.explain' : 'group.agreement.same', params: { far: far + 1, close: close + 1, distance: a.distance[far]! } },
+  };
 }

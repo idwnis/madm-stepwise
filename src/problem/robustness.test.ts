@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SAMPLES } from '../samples';
+import { ex1_11 } from '../engine/__fixtures__/textbook';
 import { runProblem } from './run';
 import { bySensitivity, monteCarlo, perturb, rankReversal, ranksAt, rng } from './robustness';
 
@@ -47,12 +48,23 @@ describe('Monte Carlo rank acceptability', () => {
 });
 
 describe('rank reversal test', () => {
-  it('needs at least 3 alternatives', () => {
-    expect(rankReversal(sample('goods'), OPTS).tested).toBe(0);
+  it('with two alternatives only the copy test runs', () => {
+    const r = rankReversal(sample('goods'), OPTS);
+    expect(r.tested).toBe(2);
+    expect(r.reversals.every((x) => x.kind === 'copy')).toBe(true);
   });
-  it('SAW with linear normalization never reverses when an alternative is removed', () => {
+  it('Example 1-11: a copy of B makes AHP prefer A to B; revised AHP does not reverse', () => {
+    const h = sample('house');
+    const p = { ...h, alternatives: ['A', 'B', 'C'], values: ex1_11.matrix.map((r) => r.map(String)),
+      criteria: h.criteria.slice(0, 3).map((c) => ({ ...c, kind: 'quantitative' as const, direction: 'positive' as const })),
+      methods: ['ahp' as const], weights: { ...h.weights, kind: 'direct' as const, direct: ['1', '1', '1'] }, altPairwise: [null, null, null], altSub: [] };
+    const r = rankReversal(p, OPTS);
+    expect(r.reversals).toContainEqual({ method: 'ahp', kind: 'copy', alt: 1, pairs: [[1, 0]] });
+    expect(rankReversal({ ...p, ahpRevised: true }, OPTS).reversals.filter((x) => x.kind === 'copy')).toEqual([]);
+  });
+  it('house example: SAW with linear normalization keeps the order when an alternative is removed', () => {
     const p = { ...sample('house'), methods: ['saw' as const], normalization: 'linear' as const };
-    expect(rankReversal(p, OPTS).reversals).toEqual([]);
+    expect(rankReversal(p, OPTS).reversals.filter((x) => x.kind === 'remove')).toEqual([]);
   });
   it('finds rank reversal in AHP with distributive (x / Σx) local weights', () => {
     // A = (2, 5), B = (4, 1), C = (1, 9), equal weights: C ≻ A, but without B, A ≻ C
@@ -62,7 +74,7 @@ describe('rank reversal test', () => {
       methods: ['ahp' as const], weights: { ...h.weights, kind: 'direct' as const, direct: ['1', '1'] }, altPairwise: [null, null], altSub: [] };
     const r = rankReversal(p, OPTS);
     expect(r.tested).toBe(3);
-    expect(r.reversals).toContainEqual({ method: 'ahp', removed: 1, pairs: [[2, 0]] });
+    expect(r.reversals).toContainEqual({ method: 'ahp', kind: 'remove', alt: 1, pairs: [[2, 0]] });
   });
 });
 

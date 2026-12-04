@@ -34,6 +34,21 @@ export function removeAlternative(p: Problem, k: number): Problem {
   };
 }
 
+/** Grow a square matrix by one row/column that copies row/column k (the copy is indifferent to k). */
+const copyRowCol = (m: number[][], k: number) => [...m.map((r) => [...r, r[k]!]), [...m[k]!, 1]];
+
+/** Append an exact copy of alternative k (used by the rank reversal test, T Ex 1-11). */
+export function duplicateAlternative(p: Problem, k: number, name: string): Problem {
+  return {
+    ...p,
+    alternatives: [...p.alternatives, name],
+    values: [...p.values, [...(p.values[k] ?? [])]],
+    altPairwise: p.altPairwise.map((m) => (m ? copyRowCol(m, k) : null)),
+    altSub: subs(p).map((s) => (s ? { ...s, pairwise: s.pairwise.map((m) => copyRowCol(m, k)) } : null)),
+    anpPairwise: [...anps(p), anps(p)[k] ?? null],
+  };
+}
+
 export function moveAlternative(p: Problem, k: number, delta: -1 | 1): Problem {
   const t = k + delta;
   if (t < 0 || t >= p.alternatives.length) return p;

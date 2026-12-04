@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { blankProblem, parseNumber, type Problem } from './model';
-import { addAlternative, addCriterion, moveAlternative, moveCriterion, pasteBlock, removeAlternative, removeCriterion, setPairwise, updateCriterion } from './ops';
+import { addAlternative, addCriterion, duplicateAlternative, moveAlternative, moveCriterion, pasteBlock, removeAlternative, removeCriterion, setPairwise, updateCriterion } from './ops';
 import { runProblem } from './run';
 import { SAMPLES } from '../samples';
 import { ex1_5, ex1_6, ex1_8 } from '../engine/__fixtures__/textbook';
@@ -38,6 +38,7 @@ describe('structural edits keep the problem consistent', () => {
       fc.constant(['addA'] as const), fc.constant(['addC'] as const),
       fc.tuple(fc.constant('remA' as const), fc.nat(5)), fc.tuple(fc.constant('remC' as const), fc.nat(5)),
       fc.tuple(fc.constant('movA' as const), fc.nat(5), fc.boolean()), fc.tuple(fc.constant('movC' as const), fc.nat(5), fc.boolean()),
+      fc.tuple(fc.constant('dupA' as const), fc.nat(5), fc.boolean()),
     );
     fc.assert(fc.property(fc.array(op, { maxLength: 25 }), (ops) => {
       let p = sample('machine');
@@ -50,6 +51,7 @@ describe('structural edits keep the problem consistent', () => {
         else if (o[0] === 'remC' && n > 1) p = removeCriterion(p, o[1] % n);
         else if (o[0] === 'movA') p = moveAlternative(p, o[1] % m, o[2] ? 1 : -1);
         else if (o[0] === 'movC') p = moveCriterion(p, o[1] % n, o[2] ? 1 : -1);
+        else if (o[0] === 'dupA') p = duplicateAlternative(p, o[1] % m, 'z');
         consistent(p);
       }
     }));

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ex1_9, ex1_10, ex1_11, ex1_12, ex1_14 } from '../__fixtures__/textbook';
 import { anp } from '../rank/anp';
 import { aggregateRankings, poset } from '../aggregate/aggregate';
-import { groupPairwise } from '../weights/group';
+import { agreementStep, groupAgreement, groupPairwise } from '../weights/group';
 import { ahpRank } from '../rank/ahp';
 import { BOOK, PRECISE, unwrap, expectClose } from './helpers';
 
@@ -57,6 +57,23 @@ describe('Example 1-10: group AHP', () => {
   it('the combined matrix stays reciprocal', () => {
     const v = unwrap(groupPairwise({ matrices: [m(ex1_10.expert1), m(ex1_10.expert2)] }, PRECISE));
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) expect(v.combined[i]![j]! * v.combined[j]![i]!).toBeCloseTo(1, 12);
+  });
+  it('agreement: own weights, IR and distance from the group', () => {
+    const X = [m(ex1_10.expert1), m(ex1_10.expert2)];
+    const g = unwrap(groupPairwise({ matrices: X }, PRECISE));
+    const a = groupAgreement({ matrices: X, combined: g.combined, method: 'approximate' }, PRECISE)!;
+    expect(a.weights).toHaveLength(2);
+    a.weights.forEach((w) => expect(w.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 12));
+    a.distance.forEach((d, l) => {
+      expect(d).toBeCloseTo(a.weights[l]!.reduce((s, x, j) => s + Math.abs(x - a.group[j]!), 0) / 2, 12);
+      expect(d).toBeGreaterThan(0);
+      expect(d).toBeLessThan(0.1); // the two experts largely agree: both put C3 far ahead
+    });
+    // the same matrix twice: no distance at all
+    const same = groupAgreement({ matrices: [X[0]!, X[0]!], combined: X[0]!, method: 'approximate' }, PRECISE)!;
+    expect(same.distance).toEqual([0, 0]);
+    expect(agreementStep(same).explanation.key).toBe('group.agreement.same');
+    expect(agreementStep(a).tables![0]!.values).toHaveLength(3);
   });
   it('rejects a non-reciprocal expert matrix', () => {
     expect(groupPairwise({ matrices: [[[1, 2], [2, 1]]] }, BOOK).ok).toBe(false);

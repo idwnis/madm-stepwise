@@ -18,7 +18,7 @@ import { anp } from '../engine/rank/anp';
 import { ahpRank, type AhpLocalInput } from '../engine/rank/ahp';
 import { compareRankings } from '../engine/rank/compare';
 import { aggregateRankings, type AggregateValue } from '../engine/aggregate/aggregate';
-import { groupPairwise } from '../engine/weights/group';
+import { agreementStep, groupAgreement, groupPairwise } from '../engine/weights/group';
 import { parseNumber, type MethodId, type Problem } from './model';
 
 export interface Section { titleKey: string; steps: Step[]; issues: Issue[]; failed?: boolean }
@@ -128,7 +128,12 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
       expertWeights = v as number[];
     }
     const g = groupPairwise({ matrices: [W.pairwise, ...W.experts], ...(expertWeights ? { expertWeights } : {}) }, opts);
-    sections.push(section('section.group', g));
+    const sec = section('section.group', g);
+    if (g.ok) {
+      const a = groupAgreement({ matrices: [W.pairwise, ...W.experts], combined: g.value.combined, method: W.kind === 'ahp' ? W.ahpMethod : 'approximate' }, opts);
+      if (a) sec.steps = [...sec.steps, agreementStep(a)];
+    }
+    sections.push(sec);
     if (!g.ok) return done();
     pairwiseUsed = g.value.combined;
   }
