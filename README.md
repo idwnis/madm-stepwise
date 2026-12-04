@@ -18,6 +18,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0b1120?logo=tailwindcss&logoColor=38bdf8)
+[![License: MIT](https://img.shields.io/badge/license-MIT-008284)](LICENSE)
 ![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-f2ab35)
 
 **[فارسی](#فارسی)** · **[English](#english)**
@@ -90,6 +91,10 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 ۳. **روش‌ها:** روش‌های رتبه‌بندی را انتخاب کنید؛ SAW، TOPSIS، ELECTRE، AHP یا ANP.
 <br />
 ۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز گزارش تصمیم را چاپ کنید.
+
+## مجوز
+
+این پروژه تحت مجوز [MIT](LICENSE) منتشر شده است؛ © ۲۰۲۶ دنیس عمادی. استفاده، کپی، تغییر و انتشار آن آزاد است، به شرط حفظ نام صاحب اثر.
 
 <p align="center"><img src="docs/editor.png" alt="ویرایشگر مسئله و راهنمای چهارگامی" width="820" /></p>
 
@@ -193,6 +198,10 @@ src/
 ## Author
 
 Made by **Denis Emadi** (دنیس عمادی), with sincere thanks to **Dr. Mousa Rahimi**.
+
+## License
+
+[MIT](LICENSE) © 2026 Denis Emadi. You may use, copy, modify and share this project, provided the copyright notice is kept.
 
 <div align="center">
 <br />
