@@ -1,7 +1,7 @@
 /**
  * Worked examples transcribed from the textbook (T = Momeni, مباحث نوین تحقیق در عملیات, Ch.1).
  * Page numbers are the printed book pages. Values marked `book` are as printed (3-decimal rounding).
- * Known misprints are documented next to the value and in PLAN.md §A.4.
+ * Known misprints are documented next to the value.
  */
 
 /** Example 1-1 (T p.6): a graduate choosing one of 4 jobs by 5 criteria. */

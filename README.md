@@ -151,7 +151,7 @@ Every example opens with one click from the **Textbook examples** menu and is ch
 | Comparing methods | Buying a car, three methods | SAW · TOPSIS · ELECTRE | 73 |
 | Problem 26 (exercise) | Buying a house | SAW · TOPSIS · ELECTRE | 82 |
 
-Textbook misprints found while checking the examples are listed in `PLAN.md` (errata E1–E20).
+Textbook misprints found while checking the examples are noted next to the affected values in the test fixtures.
 
 ## Quick guide
 
