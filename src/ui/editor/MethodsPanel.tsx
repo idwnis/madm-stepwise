@@ -1,0 +1,69 @@
+import { useTranslation } from 'react-i18next';
+import { METHODS, NEGATIVE_FORMULAS, NORMALIZATIONS, type MethodId, type Problem } from '../../problem/model';
+import { setAltPairwise } from '../../problem/ops';
+import { Card, ChoiceCard, Field, Segmented, Select } from '../components/ui';
+import { PairwiseEditor, ConsistencyBadge } from './PairwiseEditor';
+
+type Update = (f: (p: Problem) => Problem, coalesce?: string) => void;
+
+export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
+  const { t } = useTranslation();
+  const toggle = (m: MethodId) => update((q) => ({ ...q, methods: q.methods.includes(m) ? q.methods.filter((x) => x !== m) : METHODS.filter((x) => x === m || q.methods.includes(x)) }));
+  const linearInPlay = p.normalization === 'linear' || (p.normalization === 'textbook' && p.methods.includes('saw'));
+  const usesMatrixMethods = p.methods.some((m) => m !== 'ahp') || p.methods.length === 0;
+  return (
+    <div className="space-y-4">
+      <Card title={t('editor.methods.title')}>
+        <p className="mb-3 text-sm text-stone-600">{t('editor.methods.help')}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {METHODS.map((m) => (
+            <ChoiceCard key={m} type="checkbox" checked={p.methods.includes(m)} onChange={() => toggle(m)} title={t(`method.${m}`)} description={t(`editor.method.desc.${m}`)} />
+          ))}
+        </div>
+        {p.methods.length === 0 && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{t('editor.noMethods')}</p>}
+      </Card>
+
+      {usesMatrixMethods && (
+        <Card title={t('editor.normalization')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('editor.normalization')} hint={t('editor.normalization.help')}>
+              <Select value={p.normalization} onChange={(e) => { const v = e.target.value as Problem['normalization']; update((q) => ({ ...q, normalization: v })); }}>
+                {NORMALIZATIONS.map((k) => <option key={k} value={k}>{k === 'textbook' ? t('editor.normalization.textbook') : t(`normalization.${k}`)}</option>)}
+              </Select>
+            </Field>
+            {linearInPlay && (
+              <Field label={t('editor.negativeFormula')}>
+                <Select value={p.negativeFormula} onChange={(e) => { const v = e.target.value as Problem['negativeFormula']; update((q) => ({ ...q, negativeFormula: v })); }}>
+                  {NEGATIVE_FORMULAS.map((k) => <option key={k} value={k}>{t(`editor.negativeFormula.${k}`)}</option>)}
+                </Select>
+              </Field>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {p.methods.includes('ahp') && (
+        <Card title={t('editor.ahpLocal.title')}>
+          <p className="mb-3 text-sm text-stone-600">{t('editor.ahpLocal.help')}</p>
+          <div className="space-y-4">
+            {p.criteria.map((c, j) => {
+              const pw = p.altPairwise[j];
+              return (
+                <div key={j} className="rounded-xl border border-stone-200 p-3">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <h3 className="me-auto text-sm font-semibold">{c.name}</h3>
+                    {pw && <ConsistencyBadge matrix={pw} />}
+                    <Segmented size="sm" label={c.name} value={pw ? 'pairwise' : 'values'} onChange={(v) => update((q) => setAltPairwise(q, j, v === 'pairwise'))}
+                      options={[{ value: 'values', text: t('editor.ahpLocal.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }]} />
+                  </div>
+                  {pw && <PairwiseEditor title={c.name} labels={p.alternatives} matrix={pw}
+                    onChange={(m) => update((q) => ({ ...q, altPairwise: q.altPairwise.map((x, k) => (k === j ? m : x)) }))} />}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,120 @@
+/** Structural edits that keep every per-alternative / per-criterion array of a Problem in step. */
+import { identity, type Problem, type ProblemCriterion } from './model';
+
+const without = <T>(a: T[], k: number) => a.filter((_, i) => i !== k);
+const swap = <T>(a: T[], i: number, j: number) => { const b = [...a]; [b[i], b[j]] = [b[j]!, b[i]!]; return b; };
+const dropRowCol = (m: number[][], k: number) => without(m, k).map((r) => without(r, k));
+const swapRowCol = (m: number[][], i: number, j: number) => swap(m, i, j).map((r) => swap(r, i, j));
+const growRowCol = (m: number[][]) => [...m.map((r) => [...r, 1]), Array<number>(m.length + 1).fill(1)];
+
+export function addAlternative(p: Problem, name: string): Problem {
+  const n = p.criteria.length;
+  return {
+    ...p,
+    alternatives: [...p.alternatives, name],
+    values: [...p.values, Array<string>(n).fill('')],
+    altPairwise: p.altPairwise.map((m) => (m ? growRowCol(m) : null)),
+  };
+}
+
+export function removeAlternative(p: Problem, k: number): Problem {
+  return {
+    ...p,
+    alternatives: without(p.alternatives, k),
+    values: without(p.values, k),
+    altPairwise: p.altPairwise.map((m) => (m ? dropRowCol(m, k) : null)),
+    weights: {
+      ...p.weights,
+      preferences: p.weights.preferences.filter(([a, b]) => a !== k && b !== k).map(([a, b]) => [a > k ? a - 1 : a, b > k ? b - 1 : b] as [number, number]),
+    },
+  };
+}
+
+export function moveAlternative(p: Problem, k: number, delta: -1 | 1): Problem {
+  const t = k + delta;
+  if (t < 0 || t >= p.alternatives.length) return p;
+  const map = (x: number) => (x === k ? t : x === t ? k : x);
+  return {
+    ...p,
+    alternatives: swap(p.alternatives, k, t),
+    values: swap(p.values, k, t),
+    altPairwise: p.altPairwise.map((m) => (m ? swapRowCol(m, k, t) : null)),
+    weights: { ...p.weights, preferences: p.weights.preferences.map(([a, b]) => [map(a), map(b)] as [number, number]) },
+  };
+}
+
+export function addCriterion(p: Problem, name: string): Problem {
+  return {
+    ...p,
+    criteria: [...p.criteria, { name, kind: 'quantitative', direction: 'positive', unit: '' }],
+    values: p.values.map((r) => [...r, '']),
+    altPairwise: [...p.altPairwise, null],
+    weights: { ...p.weights, direct: [...p.weights.direct, ''], lambda: [...p.weights.lambda, ''], pairwise: growRowCol(p.weights.pairwise) },
+  };
+}
+
+export function removeCriterion(p: Problem, j: number): Problem {
+  return {
+    ...p,
+    criteria: without(p.criteria, j),
+    values: p.values.map((r) => without(r, j)),
+    altPairwise: without(p.altPairwise, j),
+    weights: { ...p.weights, direct: without(p.weights.direct, j), lambda: without(p.weights.lambda, j), pairwise: dropRowCol(p.weights.pairwise, j) },
+  };
+}
+
+export function moveCriterion(p: Problem, j: number, delta: -1 | 1): Problem {
+  const t = j + delta;
+  if (t < 0 || t >= p.criteria.length) return p;
+  return {
+    ...p,
+    criteria: swap(p.criteria, j, t),
+    values: p.values.map((r) => swap(r, j, t)),
+    altPairwise: swap(p.altPairwise, j, t),
+    weights: { ...p.weights, direct: swap(p.weights.direct, j, t), lambda: swap(p.weights.lambda, j, t), pairwise: swapRowCol(p.weights.pairwise, j, t) },
+  };
+}
+
+/** Changing a criterion's kind clears its column, because numbers and scale labels do not convert into each other. */
+export function updateCriterion(p: Problem, j: number, patch: Partial<ProblemCriterion>): Problem {
+  const old = p.criteria[j]!;
+  const kindChanged = patch.kind !== undefined && patch.kind !== old.kind;
+  return {
+    ...p,
+    criteria: p.criteria.map((c, k) => (k === j ? { ...c, ...patch } : c)),
+    values: kindChanged ? p.values.map((r) => r.map((v, k) => (k === j ? '' : v))) : p.values,
+  };
+}
+
+export function setCell(p: Problem, i: number, j: number, v: string): Problem {
+  return { ...p, values: p.values.map((r, k) => (k === i ? r.map((x, l) => (l === j ? v : x)) : r)) };
+}
+
+/** Set a_ij = x and a_ji = 1/x (reciprocal enforcement). */
+export function setPairwise(m: number[][], i: number, j: number, x: number): number[][] {
+  if (i === j) return m;
+  return m.map((r, a) => r.map((v, b) => (a === i && b === j ? x : a === j && b === i ? 1 / x : v)));
+}
+
+export const setAltPairwise = (p: Problem, j: number, on: boolean): Problem => ({
+  ...p,
+  altPairwise: p.altPairwise.map((m, k) => (k === j ? (on ? (m ?? identity(p.alternatives.length)) : null) : m)),
+});
+
+/**
+ * Paste a block of tab/newline separated text starting at cell (i, j), adding alternatives and
+ * criteria if the block is larger than the grid. Qualitative cells accept scale codes or their labels.
+ */
+export function pasteBlock(p: Problem, i: number, j: number, text: string, toLabel: (s: string) => string | null, names: { alt: (i: number) => string; crit: (j: number) => string }): Problem {
+  const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((r) => r.split('\t'));
+  let q = p;
+  const needRows = i + rows.length, needCols = j + Math.max(...rows.map((r) => r.length));
+  while (q.alternatives.length < needRows) q = addAlternative(q, names.alt(q.alternatives.length));
+  while (q.criteria.length < needCols) q = addCriterion(q, names.crit(q.criteria.length));
+  rows.forEach((r, di) => r.forEach((cell, dj) => {
+    const c = q.criteria[j + dj]!;
+    const v = c.kind === 'qualitative' ? (toLabel(cell.trim()) ?? '') : cell.trim();
+    q = setCell(q, i + di, j + dj, v);
+  }));
+  return q;
+}

@@ -1,0 +1,156 @@
+import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
+import { blankProblem, parseNumber, type Problem } from './model';
+import { addAlternative, addCriterion, moveAlternative, moveCriterion, pasteBlock, removeAlternative, removeCriterion, setPairwise, updateCriterion } from './ops';
+import { runProblem } from './run';
+import { SAMPLES } from '../samples';
+import { ex1_5, ex1_6, ex1_8 } from '../engine/__fixtures__/textbook';
+
+const BOOK = { rounding: { mode: 'rounded' as const, decimals: 3 } };
+const names = { alt: (i: number) => `A${i + 1}`, crit: (j: number) => `C${j + 1}` };
+const sample = (id: string) => SAMPLES.find((s) => s.id === id)!.problem('en');
+
+/** every per-alternative / per-criterion array has the right size */
+function consistent(p: Problem) {
+  const m = p.alternatives.length, n = p.criteria.length;
+  expect(p.values.length).toBe(m);
+  p.values.forEach((r) => expect(r.length).toBe(n));
+  expect(p.weights.direct.length).toBe(n);
+  expect(p.weights.lambda.length).toBe(n);
+  expect(p.weights.pairwise.length).toBe(n);
+  p.weights.pairwise.forEach((r) => expect(r.length).toBe(n));
+  expect(p.altPairwise.length).toBe(n);
+  p.altPairwise.forEach((x) => x && x.forEach((r) => expect(r.length).toBe(m)));
+  p.weights.preferences.forEach(([a, b]) => { expect(a).toBeLessThan(m); expect(b).toBeLessThan(m); });
+}
+
+describe('parseNumber', () => {
+  it.each([
+    ['12', 12], ['۱۲', 12], ['٣', 3], ['0.5', 0.5], ['۰٫۵', 0.5], ['1/3', 1 / 3], ['−2', -2], [' 7 ', 7], ['.25', 0.25], ['1e-3', 0.001],
+  ])('%s → %d', (s, x) => expect(parseNumber(s)).toBeCloseTo(x, 12));
+  it.each(['', 'abc', '1/0', '1..2', '2x'])('rejects %j', (s) => expect(parseNumber(s)).toBeNull());
+});
+
+describe('structural edits keep the problem consistent', () => {
+  it('random sequences of add / remove / move', () => {
+    const op = fc.oneof(
+      fc.constant(['addA'] as const), fc.constant(['addC'] as const),
+      fc.tuple(fc.constant('remA' as const), fc.nat(5)), fc.tuple(fc.constant('remC' as const), fc.nat(5)),
+      fc.tuple(fc.constant('movA' as const), fc.nat(5), fc.boolean()), fc.tuple(fc.constant('movC' as const), fc.nat(5), fc.boolean()),
+    );
+    fc.assert(fc.property(fc.array(op, { maxLength: 25 }), (ops) => {
+      let p = sample('machine');
+      p = { ...p, weights: { ...p.weights, preferences: [[0, 1], [2, 1]] } };
+      for (const o of ops) {
+        const m = p.alternatives.length, n = p.criteria.length;
+        if (o[0] === 'addA') p = addAlternative(p, 'x');
+        else if (o[0] === 'addC') p = addCriterion(p, 'y');
+        else if (o[0] === 'remA' && m > 1) p = removeAlternative(p, o[1] % m);
+        else if (o[0] === 'remC' && n > 1) p = removeCriterion(p, o[1] % n);
+        else if (o[0] === 'movA') p = moveAlternative(p, o[1] % m, o[2] ? 1 : -1);
+        else if (o[0] === 'movC') p = moveCriterion(p, o[1] % n, o[2] ? 1 : -1);
+        consistent(p);
+      }
+    }));
+  });
+
+  it('moving an alternative carries its row, its pairwise entries and its preferences', () => {
+    let p = sample('machine');
+    p = { ...p, weights: { ...p.weights, preferences: [[0, 2]] } };
+    const q = moveAlternative(p, 0, 1);
+    expect(q.alternatives[1]).toBe(p.alternatives[0]);
+    expect(q.altPairwise[0]![1]![0]).toBe(p.altPairwise[0]![0]![1]);
+    expect(q.weights.preferences).toEqual([[1, 2]]);
+  });
+
+  it('removing an alternative drops preferences that mention it and re-indexes the rest', () => {
+    let p = addAlternative(sample('cars-topsis'), 'x');
+    p = { ...p, weights: { ...p.weights, preferences: [[0, 1], [3, 2], [1, 3]] } };
+    expect(removeAlternative(p, 1).weights.preferences).toEqual([[2, 1]]);
+  });
+
+  it('pairwise edits are reciprocal', () => {
+    const m = setPairwise([[1, 1], [1, 1]], 0, 1, 5);
+    expect(m).toEqual([[1, 5], [0.2, 1]]);
+  });
+
+  it('changing a criterion kind clears its column', () => {
+    const p = updateCriterion(sample('cars-topsis'), 1, { kind: 'qualitative' });
+    expect(p.values.map((r) => r[1])).toEqual(['', '', '']);
+    expect(p.values[0]![0]).toBe('5');
+  });
+
+  it('paste from Excel grows the grid and maps qualitative labels', () => {
+    let p = blankProblem(names);
+    p = addCriterion(p, 'C4');
+    p = updateCriterion(p, 3, { kind: 'qualitative' });
+    const toLabel = (s: string) => ({ High: 'H', H: 'H', Low: 'L' } as Record<string, string>)[s] ?? null;
+    p = pasteBlock(p, 1, 1, '1\t2\tHigh\t9\n3\t4\tLow\t8\n5\t6\tH\t7\n', toLabel, names);
+    expect(p.alternatives.length).toBe(4);
+    expect(p.criteria.length).toBe(5);
+    expect(p.values[1]).toEqual(['', '1', '2', 'H', '9']);
+    expect(p.values[2]).toEqual(['', '3', '4', 'L', '8']);
+    expect(p.values[3]).toEqual(['', '5', '6', 'H', '7']);
+    consistent(p);
+  });
+});
+
+describe('runProblem reproduces the textbook through the editor pipeline', () => {
+  it('Example 1-5: SAW with entropy weights', () => {
+    const r = runProblem(sample('computers'), BOOK);
+    expect(r.inputIssues).toEqual([]);
+    const s = r.results[0]!.ranking.scores;
+    ex1_5.scores.forEach((x, i) => expect(s[i]).toBeCloseTo(x, 2));
+    expect(r.results[0]!.ranking.ranks).toEqual([3, 1, 2]);
+  });
+
+  it('Example 1-6: TOPSIS', () => {
+    const r = runProblem(sample('cars-topsis'), BOOK);
+    expect(r.results[0]!.ranking.scores).toEqual(ex1_6.CL);
+  });
+
+  it('Example 1-8: AHP with pairwise comparisons only (no decision matrix needed)', () => {
+    const r = runProblem(sample('machine'), BOOK);
+    expect(r.cellErrors).toEqual([]);
+    const s = r.results[0]!.ranking.scores;
+    ex1_8.final.forEach((x, i) => expect(s[i]).toBeCloseTo(x, 2));
+  });
+
+  it('comparison of three methods', () => {
+    const r = runProblem(sample('cars-compare'), BOOK);
+    expect(r.results.map((x) => x.method)).toEqual(['saw', 'topsis', 'electre']);
+    expect(r.sections.at(-1)!.titleKey).toBe('section.compare');
+  });
+
+  it('jobs: entropy with λ and a standalone normalization, no ranking', () => {
+    const r = runProblem(sample('jobs'), BOOK);
+    expect(r.results).toEqual([]);
+    expect(r.sections.map((s) => s.titleKey)).toEqual(['section.quantify', 'section.entropy', 'section.normalization']);
+  });
+
+  it('every sample runs without input errors in both rounding modes', () => {
+    for (const s of SAMPLES) for (const opts of [BOOK, { rounding: { mode: 'precise' as const } }]) {
+      const r = runProblem(s.problem('fa'), opts);
+      expect(r.inputIssues, s.id).toEqual([]);
+      expect(r.sections.some((x) => x.failed), s.id).toBe(false);
+    }
+  });
+
+  it('flags empty and non-numeric cells instead of computing', () => {
+    let p = sample('cars-topsis');
+    p = { ...p, values: p.values.map((r, i) => (i === 0 ? ['', 'abc', ...r.slice(2)] : r)) };
+    const r = runProblem(p, BOOK);
+    expect(r.cellErrors).toEqual([{ row: 0, col: 0, code: 'editor.cell.empty' }, { row: 0, col: 1, code: 'editor.cell.notNumber' }]);
+    expect(r.sections).toEqual([]);
+  });
+
+  it('direct weights, LINMAP and least squares run', () => {
+    const base = sample('cars-compare');
+    const direct = runProblem({ ...base, weights: { ...base.weights, kind: 'direct', direct: ['0.305', '0.092', '0.336', '0.267'] } }, BOOK);
+    expect(direct.results.length).toBe(3);
+    const lin = runProblem({ ...base, methods: ['topsis'], weights: { ...base.weights, kind: 'linmap', preferences: [[0, 1], [1, 2]] } }, BOOK);
+    expect(lin.results.map((x) => x.method)).toEqual(['linmap', 'topsis']);
+    const ls = runProblem({ ...base, methods: ['saw'], weights: { ...base.weights, kind: 'leastSquares', pairwise: [[1, 2, 3, 4], [1 / 2, 1, 2, 3], [1 / 3, 1 / 2, 1, 2], [1 / 4, 1 / 3, 1 / 2, 1]] } }, BOOK);
+    expect(ls.results.length).toBe(1);
+  });
+});

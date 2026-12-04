@@ -9,10 +9,10 @@ import { MatrixTable } from './MatrixTable';
 const PREVIEW_SUBS = 4;
 
 /** One solution step: title, explanation, generic formula, the formula with numbers, tables, notes, nested steps. */
-export function StepCard({ step, number, names, depth = 0 }: { step: Step; number: string; names: Names; depth?: number }) {
+export function StepCard({ step, number, names, depth = 0, initialOpen }: { step: Step; number: string; names: Names; depth?: number; initialOpen?: boolean }) {
   const { t } = useTranslation();
   const { lang, shown } = useSettings();
-  const [open, setOpen] = useState(depth === 0);
+  const [open, setOpen] = useState(initialOpen ?? depth === 0);
   const [allSubs, setAllSubs] = useState(false);
   const params = displayParams(step.explanation.params, names, t, lang, shown);
   const subs = step.substitutions ?? [];
@@ -61,7 +61,7 @@ export function StepCard({ step, number, names, depth = 0 }: { step: Step; numbe
 
           {step.children && step.children.length > 0 && (
             <div className="space-y-3">
-              {step.children.map((c, i) => <StepCard key={c.id} step={c} number={`${number}.${i + 1}`} names={names} depth={depth + 1} />)}
+              {step.children.map((c, i) => <StepCard key={c.id} step={c} number={`${number}.${i + 1}`} names={names} depth={depth + 1} {...(initialOpen !== undefined ? { initialOpen } : {})} />)}
             </div>
           )}
         </div>

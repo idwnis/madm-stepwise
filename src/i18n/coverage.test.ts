@@ -54,9 +54,9 @@ describe('i18n coverage', () => {
 
   it('every literal key in the engine source has a translation', () => {
     const missing: string[] = [];
-    const re = /(?:titleKey: |key: |keyLabel\(|err\(|warn\(|\? |' : )'([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g;
-    for (const file of sourceFiles(join(import.meta.dirname, '../engine'))) {
-      for (const match of readFileSync(file, 'utf8').matchAll(re)) if (!(match[1]! in en)) missing.push(`${match[1]} (${file.split('/engine/')[1]})`);
+    const re = /(?:titleKey: |key: |keyLabel\(|err\(|warn\(|e\(|code: |\? |' : |section\()'([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g;
+    for (const file of [...sourceFiles(join(import.meta.dirname, '../engine')), ...sourceFiles(join(import.meta.dirname, '../problem'))]) {
+      for (const match of readFileSync(file, 'utf8').matchAll(re)) if (!(match[1]! in en)) missing.push(`${match[1]} (${file.split('/src/')[1]})`);
     }
     expect(missing).toEqual([]);
   });

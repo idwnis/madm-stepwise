@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { EngineOptions } from '../engine/core/types';
-import { applyLanguage, type Lang } from '../i18n';
+import { applyLanguage, dirOf, type Lang } from '../i18n';
 
 export interface Settings {
   lang: Lang;
+  dir: 'rtl' | 'ltr';
   setLang: (l: Lang) => void;
   rounded: boolean;
   setRounded: (r: boolean) => void;
@@ -37,7 +38,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Settings>(() => {
     const opts: EngineOptions = rounded ? { rounding: { mode: 'rounded', decimals } } : { rounding: { mode: 'precise' }, displayDecimals: 4 };
-    return { lang, setLang, rounded, setRounded, decimals, setDecimals, opts, shown: rounded ? decimals : 4 };
+    return { lang, dir: dirOf(lang), setLang, rounded, setRounded, decimals, setDecimals, opts, shown: rounded ? decimals : 4 };
   }, [lang, rounded, decimals]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

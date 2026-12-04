@@ -1,48 +1,52 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Settings2, X } from 'lucide-react';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
+import { IconButton, Segmented, cx } from './ui';
 
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; text: string }[]; onChange: (v: T) => void; label: string }) {
+function Controls({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  const { lang, setLang, rounded, setRounded, decimals, setDecimals } = useSettings();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={`rounded-md px-3 py-1 text-sm transition-colors ${value === o.value ? 'bg-accent text-white' : 'text-stone-700 hover:bg-stone-100'}`}>
-          {o.text}
-        </button>
-      ))}
+    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-3', className)}>
+      <div className="flex items-center gap-2" title={t('app.rounding.help')}>
+        <span className="text-sm text-stone-600">{t('app.rounding')}</span>
+        <Segmented size="sm" label={t('app.rounding')} value={rounded ? 'r' : 'p'} onChange={(v) => setRounded(v === 'r')}
+          options={[{ value: 'p', text: t('app.rounding.precise') }, { value: 'r', text: t('app.rounding.rounded') }]} />
+        {rounded && (
+          <select value={decimals} onChange={(e) => setDecimals(Number(e.target.value))} aria-label={t('app.rounding.decimals')} title={t('app.rounding.decimals')}
+            className="h-8 cursor-pointer rounded-lg border border-stone-300 bg-white px-2 text-sm">
+            {[2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{toLocaleDigits(String(d), lang)} {t('app.rounding.decimals')}</option>)}
+          </select>
+        )}
+      </div>
+      <Segmented size="sm" label={t('app.language')} value={lang} onChange={setLang}
+        options={[{ value: 'fa', text: 'فارسی' }, { value: 'en', text: 'English' }]} />
     </div>
   );
 }
 
 export function Header() {
   const { t } = useTranslation();
-  const { lang, setLang, rounded, setRounded, decimals, setDecimals } = useSettings();
+  const [open, setOpen] = useState(false);
   return (
     <header className="border-b border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
-        <div className="me-auto">
-          <h1 className="text-lg font-bold">{t('app.title')}</h1>
-          <p className="text-sm text-stone-600">{t('app.subtitle')}</p>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{t('app.skip')}</a>
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-white" aria-hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
         </div>
-        <div className="flex flex-wrap items-center gap-2" title={t('app.rounding.help')}>
-          <span className="text-sm text-stone-600">{t('app.rounding')}</span>
-          <Segmented label={t('app.rounding')} value={rounded ? 'r' : 'p'} onChange={(v) => setRounded(v === 'r')}
-            options={[{ value: 'p', text: t('app.rounding.precise') }, { value: 'r', text: t('app.rounding.rounded') }]} />
-          {rounded && (
-            <label className="flex items-center gap-1 text-sm text-stone-600">
-              <span className="sr-only">{t('app.rounding.decimals')}</span>
-              <select value={decimals} onChange={(e) => setDecimals(Number(e.target.value))} aria-label={t('app.rounding.decimals')}
-                className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm">
-                {[2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{toLocaleDigits(String(d), lang)}</option>)}
-              </select>
-              <span aria-hidden>{t('app.rounding.decimals')}</span>
-            </label>
-          )}
+        <div className="me-auto min-w-0">
+          <h1 className="truncate text-base font-bold leading-tight sm:text-lg">{t('app.title')}</h1>
+          <p className="hidden truncate text-xs text-stone-500 sm:block">{t('app.subtitle')}</p>
         </div>
-        <Segmented label={t('app.language')} value={lang} onChange={setLang}
-          options={[{ value: 'fa', text: 'فارسی' }, { value: 'en', text: 'English' }]} />
+        <Controls className="hidden lg:flex" />
+        <IconButton label={t('app.settings')} className="lg:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? <X size={18} /> : <Settings2 size={18} />}
+        </IconButton>
       </div>
+      {open && <div className="border-t border-stone-100 px-4 py-3 lg:hidden"><Controls /></div>}
     </header>
   );
 }
