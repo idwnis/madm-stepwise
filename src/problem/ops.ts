@@ -49,7 +49,7 @@ export function addCriterion(p: Problem, name: string): Problem {
     criteria: [...p.criteria, { name, kind: 'quantitative', direction: 'positive', unit: '' }],
     values: p.values.map((r) => [...r, '']),
     altPairwise: [...p.altPairwise, null],
-    weights: { ...p.weights, direct: [...p.weights.direct, ''], lambda: [...p.weights.lambda, ''], pairwise: growRowCol(p.weights.pairwise) },
+    weights: { ...p.weights, direct: [...p.weights.direct, ''], lambda: [...p.weights.lambda, ''], pairwise: growRowCol(p.weights.pairwise), experts: p.weights.experts.map(growRowCol) },
   };
 }
 
@@ -59,7 +59,7 @@ export function removeCriterion(p: Problem, j: number): Problem {
     criteria: without(p.criteria, j),
     values: p.values.map((r) => without(r, j)),
     altPairwise: without(p.altPairwise, j),
-    weights: { ...p.weights, direct: without(p.weights.direct, j), lambda: without(p.weights.lambda, j), pairwise: dropRowCol(p.weights.pairwise, j) },
+    weights: { ...p.weights, direct: without(p.weights.direct, j), lambda: without(p.weights.lambda, j), pairwise: dropRowCol(p.weights.pairwise, j), experts: p.weights.experts.map((x) => dropRowCol(x, j)) },
   };
 }
 
@@ -71,7 +71,7 @@ export function moveCriterion(p: Problem, j: number, delta: -1 | 1): Problem {
     criteria: swap(p.criteria, j, t),
     values: p.values.map((r) => swap(r, j, t)),
     altPairwise: swap(p.altPairwise, j, t),
-    weights: { ...p.weights, direct: swap(p.weights.direct, j, t), lambda: swap(p.weights.lambda, j, t), pairwise: swapRowCol(p.weights.pairwise, j, t) },
+    weights: { ...p.weights, direct: swap(p.weights.direct, j, t), lambda: swap(p.weights.lambda, j, t), pairwise: swapRowCol(p.weights.pairwise, j, t), experts: p.weights.experts.map((x) => swapRowCol(x, j, t)) },
   };
 }
 

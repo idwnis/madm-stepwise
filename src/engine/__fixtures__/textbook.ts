@@ -184,3 +184,35 @@ export const ex1_9 = {
     w: [0.157, 0.108, 0.089, 0.299, 0.346], IR: 0.036,
   },
 };
+
+/** Example 1-10 (T p.58–59): group AHP, two decision makers, 3 criteria. */
+export const ex1_10 = {
+  expert1: [[1, 1 / 2, 1 / 4], [2, 1, 1 / 5], [4, 5, 1]],
+  expert2: [[1, 1 / 4, 1 / 3], [4, 1, 1 / 5], [3, 5, 1]],
+  // book prints x'13 = .288; √(1/4 · 1/3) = √(1/12) = .2887 → .289 (PLAN E15)
+  combined: [[1, 0.354, 0.289], [2.828, 1, 0.2], [3.464, 5, 1]],
+  // expert 1 twice as important: x'12 = ((1/2)² · 1/4)^(1/3) = .397
+  weightedX12: 0.397,
+};
+
+/** Example 1-11 (T p.60–63): rank reversal in AHP and the revised AHP (Belton & Gear). Equal weights. */
+export const ex1_11 = {
+  matrix: [[1, 9, 8], [9, 1, 9], [1, 1, 1]],
+  withCopy: [[1, 9, 8], [9, 1, 9], [1, 1, 1], [9, 1, 9]],
+  ahp3: [0.45, 0.47, 0.08],
+  ahp4: [0.37, 0.29, 0.06, 0.29],
+  revised4: [2 / 3, 19 / 27, 1 / 9, 19 / 27],
+};
+
+/** Examples 1-14 … 1-16 (T p.73–77): ranks of 4 alternatives by SAW, TOPSIS, ELECTRE, AHP (Table 1-36). */
+export const ex1_14 = {
+  ranks: { saw: [1, 2, 3, 4], topsis: [2, 1, 3, 4], electre: [1, 2, 4, 3], ahp: [4, 1, 2, 3] },
+  mean: [2, 1.5, 3, 3.5],
+  // Table 1-37 (row beats column by majority = M)
+  majority: [[null, 'X', 'M', 'M'], [ 'X', null, 'M', 'M'], ['X', 'X', null, 'M'], ['X', 'X', 'X', null]],
+  C: [2, 2, 1, 0],
+  R: [0, 0, 2, 3],
+  copeland: [2, 2, -1, -3],
+  // Poset (p.77): A1 and A2 incomparable, both above A3, A3 above A4
+  posetEdges: [[0, 2], [1, 2], [2, 3]],
+};

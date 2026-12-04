@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { WEIGHT_KINDS, parseNumber, type Problem } from '../../problem/model';
-import { formatNumber } from '../../i18n';
+import { formatNumber, toLocaleDigits } from '../../i18n';
+import { identity } from '../../problem/model';
 import { useSettings } from '../settings';
 import { Badge, Button, Card, ChoiceCard, Field, IconButton, Segmented, Select, TextInput } from '../components/ui';
 import { PairwiseEditor } from './PairwiseEditor';
@@ -59,6 +61,57 @@ function Preferences({ p, update }: { p: Problem; update: Update }) {
   );
 }
 
+/** Criteria pairwise comparisons, one matrix per decision maker (group AHP, T §1-8-5). */
+function GroupPairwise({ p, update }: { p: Problem; update: Update }) {
+  const { t } = useTranslation();
+  const { lang } = useSettings();
+  const W = p.weights;
+  const K = W.experts.length + 1;
+  const [active, setActive] = useState(0);
+  const k = Math.min(active, K - 1);
+  const matrix = k === 0 ? W.pairwise : W.experts[k - 1]!;
+  const setMatrix = (m: number[][]) => update((q) => ({ ...q, weights: k === 0 ? { ...q.weights, pairwise: m } : { ...q.weights, experts: q.weights.experts.map((x, i) => (i === k - 1 ? m : x)) } }));
+  const no = (i: number) => toLocaleDigits(String(i + 1), lang);
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl bg-stone-50 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="me-1 text-sm font-semibold">{t('editor.group.title')}</span>
+          <div role="tablist" className="flex flex-wrap gap-1">
+            {Array.from({ length: K }, (_, i) => (
+              <button key={i} type="button" role="tab" aria-selected={i === k} onClick={() => setActive(i)}
+                className={`h-8 rounded-lg px-3 text-sm font-medium ${i === k ? 'bg-white text-accent shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-white/70'}`}>
+                {t('editor.group.dm', { no: no(i) })}
+              </button>
+            ))}
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => { update((q) => ({ ...q, weights: { ...q.weights, experts: [...q.weights.experts, identity(q.criteria.length)] } })); setActive(K); }}>
+            <Plus size={16} />{t('editor.group.add')}
+          </Button>
+          {k > 0 && (
+            <IconButton label={t('editor.group.remove')} variant="danger" onClick={() => { update((q) => ({ ...q, weights: { ...q.weights, experts: q.weights.experts.filter((_, i) => i !== k - 1), expertWeights: q.weights.expertWeights.filter((_, i) => i !== k) } })); setActive(k - 1); }}>
+              <Trash2 size={16} />
+            </IconButton>
+          )}
+        </div>
+        <p className="mt-1.5 text-xs leading-5 text-stone-600">{t('editor.group.help')}</p>
+        {K > 1 && (
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            {Array.from({ length: K }, (_, i) => (
+              <Field key={i} label={`${t('editor.group.importance')} · ${no(i)}`} className="w-28">
+                <TextInput value={W.expertWeights[i] ?? ''} inputMode="decimal" dir="ltr" className="!h-9 text-center" placeholder="1"
+                  onChange={(e) => { const v = e.target.value; update((q) => { const ew = Array.from({ length: K }, (_, j) => q.weights.expertWeights[j] ?? ''); ew[i] = v; return { ...q, weights: { ...q.weights, expertWeights: ew } }; }, `ew-${i}`); }} />
+              </Field>
+            ))}
+            <span className="pb-2 text-xs text-stone-500">{t('editor.group.importanceHelp')}</span>
+          </div>
+        )}
+      </div>
+      <PairwiseEditor title={`${t('editor.criteria')} · ${t('editor.group.dm', { no: no(k) })}`} labels={p.criteria.map((c) => c.name)} matrix={matrix} onChange={setMatrix} />
+    </div>
+  );
+}
+
 export function WeightsPanel({ p, update }: { p: Problem; update: Update }) {
   const { t } = useTranslation();
   const W = p.weights;
@@ -93,7 +146,7 @@ export function WeightsPanel({ p, update }: { p: Problem; update: Update }) {
                   options={[{ value: 'approximate', text: t('editor.ahpMethod.approximate') }, { value: 'eigenvector', text: t('editor.ahpMethod.eigenvector') }]} />
               </Field>
             )}
-            <PairwiseEditor title={t('editor.criteria')} labels={p.criteria.map((c) => c.name)} matrix={W.pairwise} onChange={(pairwise) => setW({ pairwise })} />
+            <GroupPairwise p={p} update={update} />
           </div>
         )}
         {W.kind === 'linmap' && <Preferences p={p} update={update} />}

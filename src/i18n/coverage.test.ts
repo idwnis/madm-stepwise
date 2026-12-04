@@ -31,7 +31,7 @@ function collect(o: Outcome<unknown>, keys: Set<string>) {
     s.tables?.forEach((tb) => {
       keys.add(tb.titleKey);
       [...tb.rowLabels, ...tb.colLabels].forEach((l) => l.kind === 'key' && !DYNAMIC.test(l.key) && keys.add(l.key));
-      tb.values.flat().forEach((v) => typeof v === 'string' && !/^[+-]inf$/.test(v) && keys.add(`scale.${v}`));
+      tb.values.flat().forEach((v) => typeof v === 'string' && !/^[+-]inf$/.test(v) && keys.add(v.includes('.') ? v : `scale.${v}`));
     });
     s.children?.forEach(walk);
   };

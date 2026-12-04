@@ -10,6 +10,8 @@ import { StepCard } from '../components/StepCard';
 import { IssueList } from '../components/IssueList';
 import { Badge, Button, Card, Select, cx } from '../components/ui';
 import { ScoreChart } from './ScoreChart';
+import { Hasse } from './Hasse';
+import { Sensitivity } from './Sensitivity';
 import { rich } from '../components/RichText';
 
 import { issueTab, type TabId } from './issueTab';
@@ -91,6 +93,46 @@ function PrintHeader({ problem }: { problem: Problem }) {
   );
 }
 
+function CombinedRanking({ run, names }: { run: RunResult; names: Names }) {
+  const { t } = useTranslation();
+  const { lang, shown } = useSettings();
+  const a = run.aggregate;
+  if (!a) return null;
+  const rows = names.alternatives.map((name, i) => ({ name, i }));
+  const order = [...rows].sort((x, y) => a.poset.level[x.i]! - a.poset.level[y.i]! || a.meanRank.mean[x.i]! - a.meanRank.mean[y.i]!);
+  const num = (x: number) => formatNumber(x, lang, shown);
+  return (
+    <Card title={t('solution.combined')}>
+      <p className="mb-3 text-sm text-stone-600">{t('solution.combined.help')}</p>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead>
+              <tr className="text-xs text-stone-500">
+                <th className="py-1 text-start font-medium">{t('alt')}</th>
+                <th className="py-1 text-center font-medium">{t('agg.meanRank')}</th>
+                <th className="py-1 text-center font-medium">{t('agg.borda')}</th>
+                <th className="py-1 text-center font-medium">{t('agg.copeland')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {order.map(({ name, i }) => (
+                <tr key={i} className="border-t border-stone-100">
+                  <td className="py-1.5 font-medium">{name}</td>
+                  <td className="py-1.5 text-center">{num(a.meanRank.mean[i]!)}</td>
+                  <td className="py-1.5 text-center">{num(a.borda.C[i]!)}</td>
+                  <td className="py-1.5 text-center">{num(a.copeland.score[i]!)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Hasse poset={a.poset} names={names.alternatives} />
+      </div>
+    </Card>
+  );
+}
+
 function RoundingChip() {
   const { t } = useTranslation();
   const { rounded, setRounded, decimals, lang } = useSettings();
@@ -142,6 +184,8 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
     <div className="space-y-5">
       <PrintHeader problem={problem} />
       <ResultSummary run={run} names={names} />
+      <CombinedRanking run={run} names={names} />
+      <Sensitivity problem={problem} run={run} />
       <div className="print:hidden"><RoundingChip /></div>
 
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">

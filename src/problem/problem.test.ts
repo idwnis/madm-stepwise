@@ -19,6 +19,7 @@ function consistent(p: Problem) {
   expect(p.weights.lambda.length).toBe(n);
   expect(p.weights.pairwise.length).toBe(n);
   p.weights.pairwise.forEach((r) => expect(r.length).toBe(n));
+  p.weights.experts.forEach((x) => { expect(x.length).toBe(n); x.forEach((r) => expect(r.length).toBe(n)); });
   expect(p.altPairwise.length).toBe(n);
   p.altPairwise.forEach((x) => x && x.forEach((r) => expect(r.length).toBe(m)));
   p.weights.preferences.forEach(([a, b]) => { expect(a).toBeLessThan(m); expect(b).toBeLessThan(m); });
@@ -40,7 +41,7 @@ describe('structural edits keep the problem consistent', () => {
     );
     fc.assert(fc.property(fc.array(op, { maxLength: 25 }), (ops) => {
       let p = sample('machine');
-      p = { ...p, weights: { ...p.weights, preferences: [[0, 1], [2, 1]] } };
+      p = { ...p, weights: { ...p.weights, preferences: [[0, 1], [2, 1]], experts: [p.weights.pairwise.map((r) => [...r])], expertWeights: ['1', '1'] } };
       for (const o of ops) {
         const m = p.alternatives.length, n = p.criteria.length;
         if (o[0] === 'addA') p = addAlternative(p, 'x');
@@ -119,7 +120,20 @@ describe('runProblem reproduces the textbook through the editor pipeline', () =>
   it('comparison of three methods', () => {
     const r = runProblem(sample('cars-compare'), BOOK);
     expect(r.results.map((x) => x.method)).toEqual(['saw', 'topsis', 'electre']);
-    expect(r.sections.at(-1)!.titleKey).toBe('section.compare');
+    expect(r.sections.at(-2)!.titleKey).toBe('section.compare');
+    expect(r.sections.at(-1)!.titleKey).toBe('section.aggregate');
+    expect(r.aggregate?.poset.edges).toEqual([[0, 1], [1, 2]]);
+  });
+
+  it('group AHP: two decision makers (Example 1-10) feed the criteria weights', () => {
+    const base = sample('cars-compare');
+    const e1 = [[1, 1 / 2, 1 / 4, 1], [2, 1, 1 / 5, 1], [4, 5, 1, 1], [1, 1, 1, 1]];
+    const e2 = [[1, 1 / 4, 1 / 3, 1], [4, 1, 1 / 5, 1], [3, 5, 1, 1], [1, 1, 1, 1]];
+    const r = runProblem({ ...base, methods: ['saw'], weights: { ...base.weights, kind: 'ahp', pairwise: e1, experts: [e2] } }, BOOK);
+    expect(r.sections[0]!.titleKey).toBe('section.group');
+    expect(r.criteriaPairwise![0]![1]).toBeCloseTo(0.354, 3);
+    const bad = runProblem({ ...base, weights: { ...base.weights, kind: 'ahp', pairwise: e1, experts: [e2], expertWeights: ['2', 'x'] } }, BOOK);
+    expect(bad.inputIssues.map((i) => i.code)).toEqual(['group.badWeights']);
   });
 
   it('jobs: entropy with λ and a standalone normalization, no ranking', () => {
@@ -152,5 +166,49 @@ describe('runProblem reproduces the textbook through the editor pipeline', () =>
     expect(lin.results.map((x) => x.method)).toEqual(['linmap', 'topsis']);
     const ls = runProblem({ ...base, methods: ['saw'], weights: { ...base.weights, kind: 'leastSquares', pairwise: [[1, 2, 3, 4], [1 / 2, 1, 2, 3], [1 / 3, 1 / 2, 1, 2], [1 / 4, 1 / 3, 1 / 2, 1]] } }, BOOK);
     expect(ls.results.length).toBe(1);
+  });
+});
+
+describe('weight sensitivity', () => {
+  it('shiftWeight keeps the sum at 1 and the ratios of the other weights', async () => {
+    const { shiftWeight } = await import('./sensitivity');
+    const w = shiftWeight([0.5, 0.3, 0.2], 0, 0.8);
+    expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    expect(w[1]! / w[2]!).toBeCloseTo(1.5, 12);
+  });
+  it('the stability interval contains the current weight, and outside it the winner changes', async () => {
+    const { stability, winnersAt, shiftWeight } = await import('./sensitivity');
+    const p = { ...sample('cars-topsis') };
+    const w = runProblem(p, { rounding: { mode: 'precise' } }).weights!;
+    const P = { rounding: { mode: 'precise' as const } };
+    const st = stability(p, w, P);
+    const base = winnersAt(p, w, P);
+    for (const s of st) {
+      expect(s.lo).toBeLessThanOrEqual(s.weight + 1e-12);
+      expect(s.hi).toBeGreaterThanOrEqual(s.weight - 1e-12);
+      if (s.hi < 0.999) expect(winnersAt(p, shiftWeight(w, s.criterion, Math.min(1, s.hi + 0.02)), P)).not.toEqual(base);
+      if (s.lo > 0.001) expect(winnersAt(p, shiftWeight(w, s.criterion, Math.max(0, s.lo - 0.02)), P)).not.toEqual(base);
+    }
+  });
+});
+
+describe('save and share', () => {
+  it('JSON round trip, and old files without the newer fields still open', async () => {
+    const { toJSON, fromJSON } = await import('./share');
+    const p = sample('machine');
+    expect(fromJSON(toJSON(p))).toEqual(p);
+    const old = JSON.parse(toJSON(p));
+    delete old.ahpRevised; delete old.weights.experts; delete old.weights.expertWeights;
+    expect(fromJSON(JSON.stringify(old))).toEqual(p);
+    expect(fromJSON('{"version":1}')).toBeNull();
+    expect(fromJSON('not json')).toBeNull();
+  });
+  it('link encoding round trip', async () => {
+    const { encodeProblem, decodeProblem } = await import('./share');
+    const p = sample('jobs');
+    const code = await encodeProblem(p);
+    expect(code).toMatch(/^[zj]\.[A-Za-z0-9_-]+$/);
+    expect(await decodeProblem(code)).toEqual(p);
+    expect(await decodeProblem('z.@@@')).toBeNull();
   });
 });

@@ -30,11 +30,12 @@ function build(
     alternatives: [...names[lang].alternatives],
     criteria: crit.map((c, j) => ({ name: names[lang].criteria[j]!, kind: c.kind, direction: c.direction, unit: '' })),
     values: raw.length ? raw.map((r) => r.map((v) => String(v))) : names[lang].alternatives.map(() => Array<string>(n).fill('')),
-    weights: { kind: 'entropy', direct: Array<string>(n).fill(''), useLambda: false, lambda: Array<string>(n).fill(''), pairwise: identity(n), ahpMethod: 'approximate', preferences: [], ...weights },
+    weights: { kind: 'entropy', direct: Array<string>(n).fill(''), useLambda: false, lambda: Array<string>(n).fill(''), pairwise: identity(n), ahpMethod: 'approximate', preferences: [], experts: [], expertWeights: [], ...weights },
     methods: [],
     normalization: 'textbook',
     negativeFormula: 'auto',
     altPairwise: Array<null>(n).fill(null),
+    ahpRevised: false,
     ...rest,
   };
 }

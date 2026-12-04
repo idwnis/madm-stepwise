@@ -35,7 +35,7 @@ export interface AhpRankValue {
  * negative criterion (T p.52–53, p.66).
  */
 export function ahpRank(
-  input: { criteria: AhpCriteriaInput; alternatives: AhpLocalInput[]; method: AhpWeightMethod },
+  input: { criteria: AhpCriteriaInput; alternatives: AhpLocalInput[]; method: AhpWeightMethod; revised?: boolean },
   opts: EngineOptions,
 ): Outcome<AhpRankValue> {
   const n = input.alternatives.length;
@@ -104,6 +104,26 @@ export function ahpRank(
     }
   }
   if (m < 1) return fail([err('input.tooFewRows', { min: 1 })]);
+
+  // 2b. revised AHP (Belton & Gear, T §1-8-6): divide each local weight by the largest in its column
+  if (input.revised) {
+    const before: Matrix = Array.from({ length: m }, (_, i) => columns.map((c) => c[i]!));
+    for (let j = 0; j < columns.length; j++) {
+      const mx = Math.max(...columns[j]!);
+      columns[j] = columns[j]!.map((x) => r(x / mx));
+    }
+    steps.push({
+      id: 'ahp.revised',
+      titleKey: 'ahp.revised.title',
+      formula: "w'_{ij} = \\frac{w_{ij}}{\\max_i w_{ij}}",
+      substitutions: columns.flatMap((c, j) => c.map((x, i) => ({
+        target: { kind: 'cell' as const, row: i, col: j },
+        latex: `w'_{${i + 1}${j + 1}} = ${frac(num(before[i]![j]!, d), num(Math.max(...before.map((row) => row[j]!)), d))} = ${num(x, d)}`,
+      }))),
+      tables: [{ id: 'revised', titleKey: 'ahp.revised.table', rowLabels: altLabels(m), colLabels: critLabels(n), values: Array.from({ length: m }, (_, i) => columns.map((c) => c[i]!)) }],
+      explanation: { key: 'ahp.revised.explain', params: {} },
+    });
+  }
 
   // 3. synthesis
   const local: Matrix = Array.from({ length: m }, (_, i) => columns.map((c) => c[i]!));

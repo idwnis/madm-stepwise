@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { HighlightTag, MatrixView } from '../../engine/core/types';
-import { formatNumber, labelText, type Names } from '../../i18n';
+import { displayParams, formatNumber, labelText, type Names } from '../../i18n';
 import { useSettings } from '../settings';
 import { rich } from './RichText';
 
@@ -20,12 +20,12 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
     if (typeof v === 'number') return formatNumber(v, lang, shown);
     if (v === '+inf') return '+∞';
     if (v === '-inf') return '−∞';
-    return t(`scale.${v}`);
+    return v.includes('.') ? t(v) : t(`scale.${v}`);
   };
 
   return (
     <figure className="my-3">
-      <figcaption className="mb-1.5 text-sm font-medium text-stone-600">{rich(t(view.titleKey))}</figcaption>
+      <figcaption className="mb-1.5 text-sm font-medium text-stone-600">{rich(t(view.titleKey, displayParams(view.titleParams, names, t, lang, shown)))}</figcaption>
       <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>

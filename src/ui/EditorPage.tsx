@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, FilePlus2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
+import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
+import { decodeProblem, encodeProblem, fromJSON, toJSON } from '../problem/share';
 import { SAMPLES } from '../samples';
 import { blankProblem } from '../problem/model';
 import { needsMatrix, runProblem } from '../problem/run';
@@ -55,6 +56,15 @@ export function EditorPage() {
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
   }, [undo, redo]);
+  // a shared link (?p=…) loads its problem once, then the address is cleaned
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get('p');
+    if (!code) return;
+    void decodeProblem(code).then((q) => {
+      if (q) { update(() => q); setToast(t('share.loadedLink')); }
+      history.replaceState(null, '', location.pathname + location.hash);
+    });
+  }, [update, t]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 2500); return () => clearTimeout(id); }, [toast]);
 
   const issuesPerTab: Record<TabId, number> = { data: 0, weights: 0, methods: 0, solution: 0 };
@@ -68,6 +78,25 @@ export function EditorPage() {
   const next = TABS[idx + 1];
   const Next = dir === 'rtl' ? ChevronLeft : ChevronRight;
 
+  const saveFile = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toJSON(problem)], { type: 'application/json' }));
+    a.download = 'madm-problem.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const openFile = (file: File | undefined) => {
+    if (!file) return;
+    void file.text().then((text) => {
+      const q = fromJSON(text);
+      if (q) { update(() => q); setToast(t('editor.loaded', { title: file.name })); } else setToast(t('share.badFile'));
+    });
+  };
+  const copyLink = async () => {
+    const url = `${location.origin}${location.pathname}?p=${await encodeProblem(problem)}#data`;
+    try { await navigator.clipboard.writeText(url); setToast(t('share.copied')); } catch { prompt(t('share.link'), url); }
+  };
+
   const loadSample = (id: string) => {
     const s = SAMPLES.find((x) => x.id === id);
     if (!s) return;
@@ -79,17 +108,24 @@ export function EditorPage() {
     <div className="pb-24 md:pb-10">
       {/* problem toolbar */}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-4 print:hidden">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 basis-full items-center gap-2 sm:basis-0 sm:flex-1">
           <BookOpen size={18} className="shrink-0 text-stone-500" aria-hidden />
-          <Select value="" aria-label={t('editor.sample')} className="!h-9 max-w-md text-sm" onChange={(e) => loadSample(e.target.value)}>
+          <Select value="" aria-label={t('editor.sample')} className="!h-9 w-full max-w-md text-sm" onChange={(e) => loadSample(e.target.value)}>
             <option value="" disabled>{t('editor.sample.placeholder')}</option>
             {SAMPLES.map((s) => <option key={s.id} value={s.id}>{t(s.titleKey)} — {t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}</option>)}
           </Select>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
           <Button size="sm" variant="ghost" onClick={() => { if (confirm(t('editor.confirmNew'))) update(() => blankProblem(names)); }}>
-            <FilePlus2 size={16} /><span className="hidden sm:inline">{t('editor.new')}</span>
+            <FilePlus2 size={16} /><span>{t('editor.new')}</span>
           </Button>
+          <IconButton label={t('share.save')} onClick={saveFile}><Download size={17} /></IconButton>
+          <label className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-stone-700 hover:bg-stone-100 focus-within:outline-2 focus-within:outline-accent" title={t('share.open')}>
+            <FolderOpen size={17} aria-hidden />
+            <input type="file" accept="application/json,.json" className="sr-only" aria-label={t('share.open')} onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          <IconButton label={t('share.link')} onClick={() => void copyLink()}><Link2 size={17} /></IconButton>
+          <span className="mx-1 h-5 w-px bg-stone-200" aria-hidden />
           <IconButton label={t('editor.undo')} disabled={!canUndo} onClick={undo}><Undo2 size={17} className="rtl:-scale-x-100" /></IconButton>
           <IconButton label={t('editor.redo')} disabled={!canRedo} onClick={redo}><Redo2 size={17} className="rtl:-scale-x-100" /></IconButton>
         </div>

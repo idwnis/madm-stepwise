@@ -37,12 +37,18 @@ export const problemSchema = z.object({
     ahpMethod: z.enum(['approximate', 'eigenvector']),
     /** LINMAP preferences [k, l]: A_k is preferred to A_l */
     preferences: z.array(z.tuple([z.number().int(), z.number().int()])),
+    /** group AHP: matrices of decision makers 2…K (decision maker 1 is `pairwise`) */
+    experts: z.array(pairwise).default([]),
+    /** importance of each decision maker (1…K), as typed */
+    expertWeights: z.array(z.string()).default([]),
   }),
   methods: z.array(z.enum(METHODS)),
   normalization: z.enum(NORMALIZATIONS),
   negativeFormula: z.enum(NEGATIVE_FORMULAS),
   /** AHP ranking: per criterion, a pairwise matrix of the alternatives, or null = use the decision-matrix values */
   altPairwise: z.array(pairwise.nullable()),
+  /** revised AHP (Belton & Gear): local weights divided by the column maximum */
+  ahpRevised: z.boolean().default(false),
 });
 
 export type Problem = z.infer<typeof problemSchema>;
@@ -58,11 +64,12 @@ export function blankProblem(names: { alt: (i: number) => string; crit: (j: numb
     alternatives: Array.from({ length: m }, (_, i) => names.alt(i)),
     criteria: Array.from({ length: n }, (_, j) => ({ name: names.crit(j), kind: 'quantitative', direction: 'positive', unit: '' })),
     values: Array.from({ length: m }, () => Array<string>(n).fill('')),
-    weights: { kind: 'entropy', direct: Array<string>(n).fill(''), useLambda: false, lambda: Array<string>(n).fill(''), pairwise: identity(n), ahpMethod: 'approximate', preferences: [] },
+    weights: { kind: 'entropy', direct: Array<string>(n).fill(''), useLambda: false, lambda: Array<string>(n).fill(''), pairwise: identity(n), ahpMethod: 'approximate', preferences: [], experts: [], expertWeights: [] },
     methods: ['saw', 'topsis'],
     normalization: 'textbook',
     negativeFormula: 'auto',
     altPairwise: Array<null>(n).fill(null),
+    ahpRevised: false,
   };
 }
 

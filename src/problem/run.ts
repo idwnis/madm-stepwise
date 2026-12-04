@@ -16,6 +16,8 @@ import { topsis } from '../engine/rank/topsis';
 import { electre } from '../engine/rank/electre';
 import { ahpRank, type AhpLocalInput } from '../engine/rank/ahp';
 import { compareRankings } from '../engine/rank/compare';
+import { aggregateRankings, type AggregateValue } from '../engine/aggregate/aggregate';
+import { groupPairwise } from '../engine/weights/group';
 import { parseNumber, type MethodId, type Problem } from './model';
 
 export interface Section { titleKey: string; steps: Step[]; issues: Issue[]; failed?: boolean }
@@ -27,6 +29,11 @@ export interface RunResult {
   cellErrors: CellError[];
   sections: Section[];
   results: MethodResult[];
+  /** criteria weights actually used (for the sensitivity explorer) */
+  weights?: Vector;
+  /** criteria matrix used by AHP / least squares (after combining the decision makers) */
+  criteriaPairwise?: Matrix;
+  aggregate?: AggregateValue;
 }
 
 const SCORE_KEY: Record<MethodId, string> = { saw: 'saw.score', topsis: 'topsis.CL', electre: 'electre.net', ahp: 'ahp.score' };
@@ -58,7 +65,10 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   const cellErrors: CellError[] = [];
   const sections: Section[] = [];
   const results: MethodResult[] = [];
-  const done = () => ({ inputIssues, cellErrors, sections, results });
+  let weightsUsed: Vector | undefined;
+  let criteriaPairwise: Matrix | undefined;
+  let aggregate: AggregateValue | undefined;
+  const done = (): RunResult => ({ inputIssues, cellErrors, sections, results, ...(weightsUsed ? { weights: weightsUsed } : {}), ...(criteriaPairwise ? { criteriaPairwise } : {}), ...(aggregate ? { aggregate } : {}) });
 
   if (m < 2) inputIssues.push(e('editor.tooFewAlternatives', { min: 2 }));
   if (n < 1) inputIssues.push(e('input.tooFewCols', { min: 1 }));
@@ -98,6 +108,22 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   // ── weights ─────────────────────────────────────────────────
   const W = p.weights;
   let weights: Vector | null = null;
+  // group AHP: decision makers 2…K combined with decision maker 1 by geometric mean (T §1-8-5)
+  let pairwiseUsed: Matrix = W.pairwise;
+  if ((W.kind === 'ahp' || W.kind === 'leastSquares') && W.experts.length > 0) {
+    const K = W.experts.length + 1;
+    let expertWeights: Vector | undefined;
+    if (W.expertWeights.slice(0, K).some((x) => x.trim() !== '')) {
+      const v = W.expertWeights.slice(0, K).map((x) => parseNumber(x));
+      if (v.length < K || v.some((x) => x === null || x <= 0)) { inputIssues.push(e('group.badWeights')); return done(); }
+      expertWeights = v as number[];
+    }
+    const g = groupPairwise({ matrices: [W.pairwise, ...W.experts], ...(expertWeights ? { expertWeights } : {}) }, opts);
+    sections.push(section('section.group', g));
+    if (!g.ok) return done();
+    pairwiseUsed = g.value.combined;
+  }
+  criteriaPairwise = pairwiseUsed;
   let linmapRanking: Ranking | null = null;
   switch (W.kind) {
     case 'direct': {
@@ -118,14 +144,14 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
       break;
     }
     case 'ahp': {
-      const o = ahpWeights({ matrix: W.pairwise, method: W.ahpMethod, labels: 'crit' }, opts);
-      const c = o.ok ? ahpConsistency({ matrix: W.pairwise, w: o.value.w }, opts) : null;
+      const o = ahpWeights({ matrix: pairwiseUsed, method: W.ahpMethod, labels: 'crit' }, opts);
+      const c = o.ok ? ahpConsistency({ matrix: pairwiseUsed, w: o.value.w }, opts) : null;
       sections.push({ titleKey: 'section.ahpWeights', steps: [...o.steps, ...(c?.steps ?? [])], issues: [...o.issues, ...(c?.issues ?? [])], ...(o.ok && c?.ok ? {} : { failed: true }) });
       if (o.ok) weights = o.value.w;
       break;
     }
     case 'leastSquares': {
-      const o = leastSquaresWeights({ matrix: W.pairwise }, opts);
+      const o = leastSquaresWeights({ matrix: pairwiseUsed }, opts);
       sections.push(section('section.leastSquares', o));
       if (o.ok) weights = o.value.w;
       break;
@@ -140,6 +166,7 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
     }
   }
   if (inputIssues.length || !weights) return done();
+  weightsUsed = weights;
   if (linmapRanking) results.push({ method: 'linmap', ranking: linmapRanking, scoreKey: 'linmap.S' });
 
   // ── ranking methods ────────────────────────────────────────
@@ -150,12 +177,12 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   }
   for (const method of p.methods) {
     if (method === 'ahp') {
-      const criteria = W.kind === 'ahp' ? { pairwise: W.pairwise } : { weights };
+      const criteria = W.kind === 'ahp' ? { pairwise: pairwiseUsed } : { weights };
       const alternatives: AhpLocalInput[] = p.criteria.map((_, j) => {
         const pw = p.altPairwise[j];
         return pw ? { pairwise: pw } : { values: matrix!.map((r) => r[j]!), direction: directions[j]! };
       });
-      const o = ahpRank({ criteria, alternatives, method: W.kind === 'ahp' ? W.ahpMethod : 'approximate' }, opts);
+      const o = ahpRank({ criteria, alternatives, method: W.kind === 'ahp' ? W.ahpMethod : 'approximate', revised: p.ahpRevised }, opts);
       sections.push(section('section.ahp', o));
       if (o.ok) results.push({ method, ranking: o.value.ranking, scoreKey: SCORE_KEY.ahp });
       continue;
@@ -168,6 +195,9 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   if (results.length >= 2) {
     const c = compareRankings(results.map((r) => ({ method: r.method, ranking: r.ranking })));
     sections.push({ titleKey: 'section.compare', steps: [c.step], issues: [] });
+    const a = aggregateRankings(results.map((r) => ({ method: r.method, ranks: r.ranking.ranks })), opts);
+    sections.push(section('section.aggregate', a));
+    if (a.ok) aggregate = a.value;
   }
   return done();
 }

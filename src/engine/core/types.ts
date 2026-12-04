@@ -40,6 +40,7 @@ export interface Highlight {
 export interface MatrixView {
   id: string;
   titleKey: string;
+  titleParams?: Params;
   rowLabels: LabelRef[];
   colLabels: LabelRef[];
   values: (number | string | null)[][];
