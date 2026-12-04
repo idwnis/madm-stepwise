@@ -30,7 +30,7 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <tr className="bg-stone-100/70">
-              <th className="border-b border-stone-200 px-3 py-2" />
+              <th className="border-b border-stone-200 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
               {view.colLabels.map((c, j) => (
                 <th key={j} scope="col" className="border-b border-stone-200 px-3 py-2 text-center font-medium text-stone-700">{label(c)}</th>
               ))}

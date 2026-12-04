@@ -125,7 +125,7 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
         <table ref={ref} className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th className="sticky start-0 z-10 border-b border-stone-200 bg-stone-100 px-3 py-2" />
+              <th className="sticky start-0 z-10 border-b border-stone-200 bg-stone-100 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
               {p.criteria.map((c, j) => (
                 <th key={j} scope="col" className="min-w-28 border-b border-stone-200 bg-stone-100 px-2 py-2 text-center align-bottom font-medium">
                   <div className="text-stone-800">{c.name || '—'}</div>

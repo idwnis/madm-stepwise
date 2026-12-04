@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, FilePlus2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
 import { SAMPLES } from '../samples';
@@ -10,7 +10,9 @@ import { useProblem } from './editor/useProblem';
 import { DataPanel, useDefaultNames } from './editor/DataPanel';
 import { WeightsPanel } from './editor/WeightsPanel';
 import { MethodsPanel } from './editor/MethodsPanel';
-import { SolutionView, issueTab, type TabId } from './solution/SolutionView';
+import { issueTab, type TabId } from './solution/issueTab';
+
+const SolutionView = lazy(() => import('./solution/SolutionView').then((m) => ({ default: m.SolutionView })));
 import { Button, IconButton, Select, cx } from './components/ui';
 
 const TABS: { id: TabId; icon: typeof Table2 }[] = [
@@ -76,7 +78,7 @@ export function EditorPage() {
   return (
     <div className="pb-24 md:pb-10">
       {/* problem toolbar */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-4 print:hidden">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <BookOpen size={18} className="shrink-0 text-stone-500" aria-hidden />
           <Select value="" aria-label={t('editor.sample')} className="!h-9 max-w-md text-sm" onChange={(e) => loadSample(e.target.value)}>
@@ -94,7 +96,7 @@ export function EditorPage() {
       </div>
 
       {/* desktop tabs */}
-      <nav aria-label={t('app.title')} className="sticky top-0 z-30 mt-3 hidden border-b border-stone-200 bg-stone-50/90 backdrop-blur md:block">
+      <nav aria-label={t('nav.tabs')} className="sticky top-0 z-30 mt-3 hidden print:!hidden border-b border-stone-200 bg-stone-50/90 backdrop-blur md:block">
         <div className="mx-auto flex max-w-6xl items-center gap-1 px-4">
           {TABS.map(({ id, icon: Icon }, k) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
@@ -119,7 +121,7 @@ export function EditorPage() {
         {/* mobile live status */}
         {tab !== 'solution' && (winners || totalIssues > 0) && (
           <button type="button" onClick={() => setTab('solution')}
-            className={cx('mb-4 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm md:hidden', totalIssues ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-900')}>
+            className={cx('mb-4 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm md:hidden print:hidden', totalIssues ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-900')}>
             {totalIssues ? <AlertCircle size={16} className="shrink-0" /> : <Trophy size={16} className="shrink-0" />}
             <span className="min-w-0 flex-1 truncate">{totalIssues ? t('editor.issueCount', { count: toLocaleDigits(String(totalIssues), lang) }) : `${t('solution.best')}: ${winners}`}</span>
             <Next size={16} className="shrink-0" />
@@ -129,18 +131,22 @@ export function EditorPage() {
         {tab === 'data' && <DataPanel p={problem} update={update} errors={run.cellErrors} needed={needed} />}
         {tab === 'weights' && <WeightsPanel p={problem} update={update} />}
         {tab === 'methods' && <MethodsPanel p={problem} update={update} />}
-        {tab === 'solution' && <SolutionView problem={problem} run={run} onGoTo={setTab} />}
+        {tab === 'solution' && (
+          <Suspense fallback={<div className="h-64 rounded-2xl border border-stone-200 bg-white" aria-busy="true" />}>
+            <SolutionView problem={problem} run={run} onGoTo={setTab} />
+          </Suspense>
+        )}
 
         {next && (
-          <div className="mt-6 flex justify-end">
+          <div className="mt-6 flex justify-end print:hidden">
             <Button variant="primary" onClick={() => setTab(next.id)}>{t('nav.next', { tab: t(`editor.tab.${next.id}`) })}<Next size={16} /></Button>
           </div>
         )}
-        <p className="mt-6 text-center text-xs text-stone-400">{t('editor.saved')}</p>
+        <p className="mt-6 text-center text-xs text-stone-400 print:hidden">{t('editor.saved')}</p>
       </main>
 
       {/* mobile bottom navigation */}
-      <nav aria-label={t('app.title')} className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label={t('nav.tabsMobile')} className="fixed inset-x-0 bottom-0 z-40 print:hidden border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="grid grid-cols-4">
           {TABS.map(({ id, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}

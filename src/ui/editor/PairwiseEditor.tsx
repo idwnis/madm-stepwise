@@ -49,7 +49,7 @@ export function PairwiseEditor({ labels, matrix, onChange, title }: { labels: st
         <table className="w-full border-separate border-spacing-0 text-sm" aria-label={title}>
           <thead>
             <tr>
-              <th className="sticky start-0 z-10 border-b border-stone-200 bg-stone-100 px-3 py-2" />
+              <th className="sticky start-0 z-10 border-b border-stone-200 bg-stone-100 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
               {labels.map((l, j) => <th key={j} scope="col" className="min-w-20 border-b border-stone-200 bg-stone-100 px-2 py-2 text-center font-medium text-stone-800">{l}</th>)}
               <th scope="col" className="border-b border-s border-stone-200 bg-accent-soft px-3 py-2 text-center font-semibold text-accent">{t('editor.pairwise.weights')}</th>
             </tr>

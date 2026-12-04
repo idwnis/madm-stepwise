@@ -497,4 +497,9 @@ export const fa = {
   'solution.agree.all': "همه‌ی روش‌ها {{name}} را انتخاب می‌کنند.",
   'solution.agree.not': "روش‌ها به نتیجه‌ی یکسانی نمی‌رسند؛ مقایسه را در انتها ببینید.",
   'solution.backToTop': "بازگشت به بالا",
+  'print.button': "چاپ / PDF",
+  'print.data': "داده‌های مسئله",
+  'print.pipeline': "اوزان: {{weights}} · روش‌ها: {{methods}} · بی‌مقیاس‌سازی: {{normalization}} · {{rounding}}",
+  'nav.tabs': 'بخش‌های ویرایشگر',
+  'nav.tabsMobile': 'بخش‌های ویرایشگر (تلفن)',
 } as const satisfies Record<MessageKey, string>;

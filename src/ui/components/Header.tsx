@@ -31,18 +31,18 @@ export function Header() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <header className="border-b border-stone-200 bg-white">
+    <header className="border-b border-stone-200 bg-white print:border-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{t('app.skip')}</a>
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
         <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-white" aria-hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
         </div>
         <div className="me-auto min-w-0">
-          <h1 className="truncate text-base font-bold leading-tight sm:text-lg">{t('app.title')}</h1>
+          <h1 className="truncate text-base font-semibold leading-tight sm:text-lg">{t('app.title')}</h1>
           <p className="hidden truncate text-xs text-stone-500 sm:block">{t('app.subtitle')}</p>
         </div>
-        <Controls className="hidden lg:flex" />
-        <IconButton label={t('app.settings')} className="lg:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Controls className="hidden lg:flex print:!hidden" />
+        <IconButton label={t('app.settings')} className="lg:hidden print:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? <X size={18} /> : <Settings2 size={18} />}
         </IconButton>
       </div>

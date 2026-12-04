@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Lightbulb, Trophy } from 'lucide-react';
+import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Lightbulb, Printer, Trophy } from 'lucide-react';
 import type { Problem } from '../../problem/model';
 import type { MethodResult, RunResult } from '../../problem/run';
 import { displayParams, formatNumber, type Names } from '../../i18n';
@@ -11,13 +12,7 @@ import { Badge, Button, Card, Select, cx } from '../components/ui';
 import { ScoreChart } from './ScoreChart';
 import { rich } from '../components/RichText';
 
-export type TabId = 'data' | 'weights' | 'methods' | 'solution';
-
-/** Which tab an input issue belongs to, so the student can jump to it. */
-export function issueTab(code: string): TabId {
-  if (code.startsWith('editor.weight') || code.startsWith('editor.lambda') || code.startsWith('linmap.')) return 'weights';
-  return 'data';
-}
+import { issueTab, type TabId } from './issueTab';
 
 const winnersOf = (r: MethodResult) => r.ranking.order.filter((i) => r.ranking.ranks[i] === 1);
 
@@ -35,7 +30,7 @@ function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
   const sets = run.results.map((r) => winnersOf(r).join(','));
   const agree = sets.every((s) => s === sets[0]);
   return (
-    <Card className="border-emerald-200 bg-gradient-to-b from-emerald-50/70 to-white"
+    <Card
       title={<span className="inline-flex items-center gap-2"><Trophy size={18} className="text-emerald-700" />{t('solution.summary')}</span>}>
       {run.results.length > 1 && (
         <p className={cx('mb-4 rounded-lg px-3 py-2 text-sm font-medium', agree ? 'bg-emerald-100/70 text-emerald-900' : 'bg-amber-50 text-amber-900')}>
@@ -52,6 +47,47 @@ function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
         ))}
       </div>
     </Card>
+  );
+}
+
+/** Only on paper: the problem as entered and the pipeline, so a printed solution stands on its own. */
+function PrintHeader({ problem }: { problem: Problem }) {
+  const { t } = useTranslation();
+  const { rounded, decimals, lang } = useSettings();
+  const W = problem.weights;
+  return (
+    <div className="hidden space-y-3 print:block">
+      <h2 className="text-lg font-semibold">{t('print.data')}</h2>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr>
+            <th className="border border-stone-300 px-2 py-1"><span className="sr-only">{t('alt')}</span></th>
+            {problem.criteria.map((c, j) => (
+              <th key={j} className="border border-stone-300 px-2 py-1 font-medium">{c.name}<div className="text-xs font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}</div></th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {problem.alternatives.map((a, i) => (
+            <tr key={i}>
+              <th className="border border-stone-300 px-2 py-1 text-start font-medium">{a}</th>
+              {problem.criteria.map((c, j) => {
+                const v = problem.values[i]?.[j] ?? '';
+                return <td key={j} className="border border-stone-300 px-2 py-1 text-center tabular-nums">{c.kind === 'qualitative' && v ? t(`scale.${v}`) : v}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-sm">
+        {t('print.pipeline', {
+          weights: t(`editor.weights.kind.${W.kind}`),
+          methods: problem.methods.map((m) => t(`method.${m}`)).join('، ') || '—',
+          normalization: problem.normalization === 'textbook' ? t('editor.normalization.textbook') : t(`normalization.${problem.normalization}`),
+          rounding: rounded ? t('solution.mode.rounded', { d: formatNumber(decimals, lang, 0) }) : t('solution.mode.precise'),
+        })}
+      </p>
+    </div>
   );
 }
 
@@ -90,15 +126,26 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
     );
   }
 
+  // Printing (button or Cmd/Ctrl+P): open every step and every "idea" panel first.
+  useEffect(() => {
+    const open = () => {
+      flushSync(() => setMode((m) => ({ open: true, v: m.v + 1 })));
+      document.querySelectorAll('details').forEach((d) => { d.open = true; });
+    };
+    addEventListener('beforeprint', open);
+    return () => removeEventListener('beforeprint', open);
+  }, []);
+
   const jump = (k: number) => document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
     <div className="space-y-5">
+      <PrintHeader problem={problem} />
       <ResultSummary run={run} names={names} />
-      <RoundingChip />
+      <div className="print:hidden"><RoundingChip /></div>
 
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
-        <nav aria-label={t('solution.contents')} className="hidden lg:block">
+        <nav aria-label={t('solution.contents')} className="hidden lg:block print:!hidden">
           <div className="sticky top-16 space-y-1">
             <h2 className="mb-2 text-xs font-semibold text-stone-500">{t('solution.contents')}</h2>
             {run.sections.map((sec, k) => (
@@ -113,12 +160,13 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
         <div className="min-w-0 space-y-6">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="me-auto text-lg font-semibold">{t('solution.steps')}</h2>
+            <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
             <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto text-sm lg:hidden" onChange={(e) => jump(Number(e.target.value))}>
               <option value="" disabled>{t('solution.jump')}</option>
               {run.sections.map((sec, k) => <option key={k} value={k}>{t(sec.titleKey)}</option>)}
             </Select>
-            <Button size="sm" variant="ghost" onClick={() => setMode((m) => ({ open: true, v: m.v + 1 }))}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
-            <Button size="sm" variant="ghost" onClick={() => setMode((m) => ({ open: false, v: m.v + 1 }))}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
+            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => setMode((m) => ({ open: true, v: m.v + 1 }))}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
+            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => setMode((m) => ({ open: false, v: m.v + 1 }))}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
           </div>
           {run.sections.map((sec, k) => (
             <section key={`${k}-${mode.v}`} id={`sec-${k}`} className="scroll-mt-16 space-y-3">
@@ -126,10 +174,10 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
                 <span className="h-4 w-1 rounded-full bg-accent" />{t(sec.titleKey)}
                 {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
               </h3>
-              <details className="group rounded-xl border border-amber-200/70 bg-amber-50/50 px-3 py-2 text-sm">
-                <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900">
-                  <Lightbulb size={16} />{t('why.title')}
-                  <span className="ms-auto text-xs text-amber-800/70 group-open:hidden">{t('step.expand')}</span>
+              <details className="group rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm">
+                <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800">
+                  <Lightbulb size={16} className="text-accent" />{t('why.title')}
+                  <span className="ms-auto text-xs text-stone-500 group-open:hidden">{t('step.expand')}</span>
                 </summary>
                 <p className="mt-2 leading-7 text-stone-800">{rich(t(`why.${sec.titleKey}`))}</p>
               </details>

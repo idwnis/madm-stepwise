@@ -496,6 +496,11 @@ export const en = {
   'solution.agree.all': "All methods choose {{name}}.",
   'solution.agree.not': "The methods disagree — see the comparison at the end.",
   'solution.backToTop': "Back to top",
+  'print.button': "Print / PDF",
+  'print.data': "Problem data",
+  'print.pipeline': "Weights: {{weights}} · Methods: {{methods}} · Normalization: {{normalization}} · {{rounding}}",
+  'nav.tabs': 'Editor sections',
+  'nav.tabsMobile': 'Editor sections (phone)',
 } as const;
 
 export type MessageKey = keyof typeof en;

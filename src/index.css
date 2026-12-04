@@ -26,3 +26,11 @@ body { @apply bg-stone-50 text-stone-900 antialiased; }
 .formula-block .katex-display { margin: 0.35em 0; }
 .subs .katex-display { margin: 0.15em 0; text-align: left; }
 .subs .katex-display > .katex { text-align: left; }
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: white; font-size: 11pt; }
+  .step-card, figure, .formula-block { break-inside: avoid; }
+  h3 { break-after: avoid; }
+  .overflow-x-auto { overflow: visible !important; }
+}

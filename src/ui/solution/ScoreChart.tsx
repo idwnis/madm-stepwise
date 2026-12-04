@@ -31,9 +31,9 @@ export function ScoreChart({ ranking, names, better, label }: { ranking: Ranking
               <span className={cx('truncate text-sm', top ? 'font-semibold text-stone-900' : 'text-stone-700')}>{names[i]}</span>
               <span className="relative h-3.5">
                 <span className="absolute inset-y-0 w-px bg-stone-300" style={{ insetInlineStart: `${zero}%` }} />
-                <span className={cx('absolute inset-y-0 transition-[width,inset-inline-start] duration-300',
+                <span className={cx('absolute inset-y-0',
                   x >= 0 ? 'rounded-e-[4px]' : 'rounded-s-[4px]',
-                  top ? 'bg-accent' : 'bg-accent/35 group-hover:bg-accent/55')}
+                  top ? 'bg-accent' : 'bg-accent/35 transition-colors group-hover:bg-accent/55')}
                   style={{ insetInlineStart: `${start}%`, width: `${width}%` }} />
               </span>
               <span className={cx('min-w-12 text-end text-sm tabular-nums', top ? 'font-semibold text-stone-900' : 'text-stone-600')}>{formatNumber(x, lang, shown)}</span>

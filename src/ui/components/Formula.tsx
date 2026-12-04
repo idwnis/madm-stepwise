@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
 
 /** KaTeX formula. Always rendered left-to-right (Latin digits), even inside Persian text. */
 export function Formula({ latex, block = false }: { latex: string; block?: boolean }) {

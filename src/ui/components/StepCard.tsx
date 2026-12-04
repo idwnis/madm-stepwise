@@ -17,14 +17,13 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
   const [allSubs, setAllSubs] = useState(false);
   const params = displayParams(step.explanation.params, names, t, lang, shown);
   const subs = step.substitutions ?? [];
-  const visibleSubs = allSubs ? subs : subs.slice(0, PREVIEW_SUBS);
-
+  
   return (
-    <section className={depth === 0 ? 'rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5' : 'border-s-2 border-stone-200 ps-4'}>
+    <section className={depth === 0 ? 'step-card rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5 print:shadow-none' : 'border-s-2 border-stone-200 ps-4'}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-baseline gap-3 text-start">
         <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{toLocaleDigits(number, lang)}</span>
         <h3 className={depth === 0 ? 'text-base font-semibold' : 'text-sm font-semibold'}>{rich(t(step.titleKey, params))}</h3>
-        <span className="ms-auto shrink-0 text-xs text-stone-500">{open ? t('step.collapse') : t('step.expand')}</span>
+        <span className="ms-auto shrink-0 text-xs text-stone-500 print:hidden">{open ? t('step.collapse') : t('step.expand')}</span>
       </button>
 
       {open && (
@@ -42,10 +41,10 @@ export function StepCard({ step, number, names, depth = 0, initialOpen }: { step
             <div>
               <div className="text-xs font-medium text-stone-500">{t('step.substitution')}</div>
               <div className="subs mt-1 rounded-lg bg-stone-50 px-3 py-2" dir="ltr">
-                {visibleSubs.map((s, i) => <Formula key={i} latex={s.latex} block />)}
+                {subs.map((s, i) => <div key={i} className={!allSubs && i >= PREVIEW_SUBS ? 'hidden print:block' : undefined}><Formula latex={s.latex} block /></div>)}
               </div>
               {subs.length > PREVIEW_SUBS && (
-                <button type="button" onClick={() => setAllSubs(!allSubs)} className="mt-1 text-sm font-medium text-accent hover:underline">
+                <button type="button" onClick={() => setAllSubs(!allSubs)} className="mt-1 text-sm font-medium text-accent hover:underline print:hidden">
                   {allSubs ? t('step.showFewer') : t('step.showAll', { count: toLocaleDigits(String(subs.length), lang) as unknown as number })}
                 </button>
               )}
