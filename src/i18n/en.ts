@@ -810,6 +810,10 @@ export const en = {
   'app.credit.madeBy': "Made by",
   'app.credit.author': "Denis Emadi",
   'app.credit.thanks': "With sincere thanks to Dr. Mousa Rahimi",
+  'app.offline.ready': "Ready to work offline: the app now opens without an internet connection.",
+  'app.update.ready': "A new version of the app is ready.",
+  'app.update.reload': "Update",
+  'app.update.later': "Dismiss",
   'app.docTitle': "MADM Stepwise | Step-by-step TOPSIS, AHP, SAW and ELECTRE solver",
 } as const;
 

@@ -45,7 +45,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 
 منبع اصلی: منصور مومنی، **«مباحث نوین تحقیق در عملیات»**، فصل اول: تصمیم‌گیری چندشاخصه.
 
-🔗 **نسخه‌ی آنلاین:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — بدون نصب، رایگان، روی رایانه و موبایل.
+🔗 **نسخه‌ی آنلاین:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — رایگان، روی رایانه و موبایل، حتی بدون اینترنت.
 
 ## امکانات
 
@@ -65,6 +65,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 | **مطالعه** | واژه‌نامه‌ی دوزبانه‌ی مفاهیم فصل و آزمون خودسنجی ۲۵ پرسشی |
 | **دقت محاسبه** | دقت کامل، یا گرد کردن در هر مرحله به ۲ تا ۶ رقم اعشار (۳ رقم، دقیقاً اعداد کتاب را می‌سازد) |
 | **ظاهر** | حالت روشن و تاریک، راست‌به‌چپ کامل، سازگار با موبایل و صفحه‌خوان |
+| **آفلاین** | پس از اولین بازدید، بدون اینترنت هم باز می‌شود؛ روی موبایل و رایانه قابل نصب است و نسخه‌های تازه را با یک کلیک دریافت می‌کند |
 
 ## مثال‌های کتاب
 
@@ -114,7 +115,7 @@ This project is dedicated, with deep gratitude and respect, to **Dr. Mousa Rahim
 
 Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث نوین تحقیق در عملیات), Chapter 1: Multi-attribute decision making.
 
-🔗 **Live app:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — nothing to install, free, works on desktop and mobile.
+🔗 **Live app:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — free, works on desktop and mobile, even offline.
 
 ## Features
 
@@ -134,6 +135,7 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 | **Study** | A bilingual glossary of the chapter's key terms and a 25-question self-check quiz |
 | **Precision** | Full precision, or rounding at every step to 2–6 decimals (3 reproduces the textbook) |
 | **Look and feel** | Light and dark themes, full right-to-left support, mobile-friendly, screen-reader tested (axe) |
+| **Offline** | After the first visit it opens with no internet connection; installable on phones and desktops, with a one-click prompt when a new version is out |
 
 ## Textbook examples
 
@@ -185,6 +187,7 @@ Every push to `main` runs the tests and deploys to GitHub Pages.
 ### Project structure
 
 ```
+offline.ts       Vite plugin that writes the offline service worker (sw.js)
 src/
 ├── engine/      pure TypeScript math; every method returns a step trace
 ├── problem/     the editable problem model, sharing and the pipeline runner

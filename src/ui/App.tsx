@@ -4,6 +4,7 @@ import { Heart } from 'lucide-react';
 import { SettingsProvider } from './settings';
 import { Header } from './components/Header';
 import { EditorPage } from './EditorPage';
+import { OfflineNotice } from './offline';
 import type { StudyView } from './study/StudyPage';
 
 const StudyPage = lazy(() => import('./study/StudyPage').then((m) => ({ default: m.StudyPage })));
@@ -58,6 +59,7 @@ export function App() {
       <div hidden={!!study}><EditorPage /></div>
       {study && <Suspense fallback={null}><StudyPage view={study} onView={openStudy} onBack={back} /></Suspense>}
       <Footer />
+      <OfflineNotice />
     </SettingsProvider>
   );
 }

@@ -812,5 +812,9 @@ export const fa = {
   'app.credit.madeBy': "ساخته‌شده توسط",
   'app.credit.author': "دنیس عمادی",
   'app.credit.thanks': "با سپاس از استاد محترم، جناب آقای دکتر موسی رحیمی",
+  'app.offline.ready': "برنامه آماده‌ی استفاده‌ی آفلاین است؛ از این پس بدون اینترنت هم باز می‌شود.",
+  'app.update.ready': "نسخه‌ی تازه‌ای از برنامه آماده است.",
+  'app.update.reload': "به‌روزرسانی",
+  'app.update.later': "بستن",
   'app.docTitle': "تصمیم‌گیری چندشاخصه، گام‌به‌گام | حل تشریحی TOPSIS، AHP، SAW و ELECTRE",
 } as const satisfies Record<MessageKey, string>;
