@@ -3,6 +3,7 @@ import { METHODS, NEGATIVE_FORMULAS, NORMALIZATIONS, type MethodId, type Problem
 import { ahpLocalMode, setAltPairwise, setAltSub, setAnpPairwise, type AhpLocalMode } from '../../problem/ops';
 import { toLocaleDigits, type Lang } from '../../i18n';
 import { SubCriteriaEditor } from './SubCriteriaEditor';
+import { Advisor } from './Advisor';
 import { Card, ChoiceCard, Field, Segmented, Select } from '../components/ui';
 import { PairwiseEditor, ConsistencyBadge } from './PairwiseEditor';
 
@@ -18,6 +19,7 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
   const hasAhp = p.methods.includes('ahp'), hasAnp = p.methods.includes('anp');
   return (
     <div className="space-y-4">
+      <Advisor p={p} update={update} />
       <Card title={t('editor.methods.title')}>
         <p className="mb-3 text-sm text-stone-600">{t('editor.methods.help')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
