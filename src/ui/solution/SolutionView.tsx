@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronsDownUp, ChevronsUpDown, Lightbulb, Printer, Trophy } from 'lucide-react';
+import { AlertCircle, ChevronsDownUp, ChevronsUpDown, FileText, Lightbulb, Printer, Trophy } from 'lucide-react';
 import type { Problem } from '../../problem/model';
 import type { MethodResult, RunResult } from '../../problem/run';
 import { displayParams, formatNumber, type Names } from '../../i18n';
@@ -13,6 +13,7 @@ import { ScoreChart } from './ScoreChart';
 import { Hasse } from './Hasse';
 import { Sensitivity } from './Sensitivity';
 import { Robustness } from './Robustness';
+import { Report } from './Report';
 import { rich } from '../components/RichText';
 
 import { issueTab, type TabId } from './issueTab';
@@ -27,7 +28,7 @@ function Conclusion({ r, names }: { r: MethodResult; names: Names }) {
   return <p className="text-[15px] leading-7 text-stone-800">{t(top.length > 1 ? 'conclusion.tie' : `conclusion.${r.method}`, params)}</p>;
 }
 
-function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
+function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names; onReport?: (() => void) | undefined }) {
   const { t } = useTranslation();
   const { lang } = useSettings();
   if (run.results.length === 0) return null;
@@ -41,9 +42,9 @@ function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
   const n = (x: number) => formatNumber(x, lang, 0);
   return (
     <Card>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <Trophy size={20} className="mt-1 shrink-0 text-stone-400" aria-hidden />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm text-stone-500">{t(verdict.length > 1 ? 'solution.verdict.tie' : 'solution.best')}</h2>
           <p className="mt-1 text-2xl font-medium leading-tight text-stone-900 sm:text-3xl">{verdict.map((i) => names.alternatives[i]).join('، ') || '—'}</p>
           <p className="mt-2 text-sm leading-6 text-stone-600">
@@ -52,6 +53,7 @@ function ResultSummary({ run, names }: { run: RunResult; names: Names }) {
               : t('solution.verdict.split', { count: n(share(verdict[0] ?? -1)), total: n(run.results.length) })}
           </p>
         </div>
+        {onReport && <Button size="sm" variant="secondary" className="print:hidden" onClick={onReport}><FileText size={16} />{t('report.open')}</Button>}
       </div>
       <div className={cx('mt-5 grid gap-x-8 gap-y-6 border-t border-stone-100 pt-5', many && 'md:grid-cols-2', run.results.length >= 3 && 'xl:grid-cols-3')}>
         {run.results.map((r) => (
@@ -164,6 +166,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
   const { t } = useTranslation();
   const { lang, shown } = useSettings();
   const [mode, setMode] = useState<{ open?: boolean; v: number }>({ v: 0 });
+  const [report, setReport] = useState(false);
   const names: Names = { alternatives: problem.alternatives, criteria: problem.criteria.map((c) => c.name), sub: problem.criteria.map((_, j) => problem.altSub[j]?.names ?? []) };
   let stepNo = 0;
 
@@ -194,10 +197,12 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
 
   const jump = (k: number) => document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+  if (report) return <Report problem={problem} run={run} names={names} onBack={() => { setReport(false); scrollTo({ top: 0 }); }} />;
+
   return (
     <div className="space-y-5">
       <PrintHeader problem={problem} />
-      <ResultSummary run={run} names={names} />
+      <ResultSummary run={run} names={names} onReport={run.results.length ? () => { setReport(true); scrollTo({ top: 0 }); } : undefined} />
       <CombinedRanking run={run} names={names} />
       <Sensitivity problem={problem} run={run} />
       <Robustness problem={problem} run={run} />

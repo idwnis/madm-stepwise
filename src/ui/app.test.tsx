@@ -92,4 +92,16 @@ describe('app', () => {
     expect(r2.violations.map((v) => v.id)).toEqual([]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به مسئله/ })); });
   });
+
+  it('opens the decision report, with robustness and no accessibility violations, and goes back', async () => {
+    const { container } = render(<App />);
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /گزارش تصمیم/ })); });
+    expect(await screen.findByRole('heading', { name: /صورت مسئله/ })).toBeTruthy();
+    expect(await screen.findByText(/حساس‌ترین وزن/, {}, { timeout: 4000 })).toBeTruthy();
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به راه‌حل/ })); });
+    expect(await screen.findByRole('heading', { name: 'استواری نتیجه' })).toBeTruthy();
+  }, 15000);
 });
