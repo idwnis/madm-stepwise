@@ -4,6 +4,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import type { Problem } from '../../problem/model';
 import type { RunResult } from '../../problem/run';
 import { shiftWeight, stability, winnersAt } from '../../problem/sensitivity';
+import { bySensitivity } from '../../problem/robustness';
 import { formatNumber } from '../../i18n';
 import { useSettings } from '../settings';
 import { Badge, Button, Card, Field, Select, cx } from '../components/ui';
@@ -82,30 +83,26 @@ export function Sensitivity({ problem, run }: { problem: Problem; run: RunResult
         {!table ? (
           <Button size="sm" onClick={() => setShowTable(true)}>{t('sens.compute')}</Button>
         ) : (
-          <div className="overflow-x-auto">
+          <div>
             <h3 className="mb-1 text-sm font-medium">{t('sens.table')}</h3>
-            <p className="mb-2 text-xs text-stone-500">{t('sens.tableHelp')}</p>
-            <table className="w-full text-sm tabular-nums">
-              <thead>
-                <tr className="text-xs text-stone-500">
-                  <th className="py-1 text-start font-medium">{t('crit')}</th>
-                  <th className="py-1 text-center font-medium">{t('sens.current')}</th>
-                  <th className="py-1 text-center font-medium">{t('sens.range')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {table.map((s) => {
-                  const robust = s.lo <= 1e-9 && s.hi >= 1 - 1e-9;
-                  return (
-                    <tr key={s.criterion} className="border-t border-stone-100">
-                      <td className="py-1.5 font-medium">{crit[s.criterion]}</td>
-                      <td className="py-1.5 text-center">{pct(s.weight)}</td>
-                      <td className="py-1.5 text-center">{robust ? <span className="text-emerald-700">{t('sens.any')}</span> : <span>{t('sens.rangeValue', { lo: pct(s.lo), hi: pct(s.hi) })}</span>}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <p className="mb-3 text-xs leading-5 text-stone-500">{t('sens.tableHelp')} {t('sens.chartHelp')}</p>
+            <ul className="space-y-2.5">
+              {bySensitivity(table).map((s) => {
+                const robust = s.margin === Infinity;
+                return (
+                  <li key={s.criterion} className="grid grid-cols-[minmax(4rem,25%)_1fr] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(5rem,22%)_1fr_auto]">
+                    <span className="truncate font-medium">{crit[s.criterion]}</span>
+                    <span className="relative h-3 rounded-full bg-stone-100" aria-hidden>
+                      <span className={cx('absolute inset-y-0 rounded-full', robust ? 'bg-emerald-100' : 'bg-accent-soft ring-1 ring-inset ring-accent/30')} style={{ insetInlineStart: `${s.lo * 100}%`, width: `${(s.hi - s.lo) * 100}%` }} />
+                      <span className="absolute -inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-stone-900 rtl:translate-x-1/2" style={{ insetInlineStart: `${s.weight * 100}%` }} />
+                    </span>
+                    <span className="col-start-2 whitespace-nowrap text-xs tabular-nums text-stone-600 sm:col-start-auto sm:text-end">
+                      {robust ? <span className="text-emerald-700">{t('sens.any')}</span> : <>{t('sens.rangeValue', { lo: pct(s.lo), hi: pct(s.hi) })} <span className="text-stone-400">({t('sens.marginValue', { x: pct(s.margin) })})</span></>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </div>

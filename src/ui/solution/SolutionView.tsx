@@ -12,6 +12,7 @@ import { Badge, Button, Card, Select, cx } from '../components/ui';
 import { ScoreChart } from './ScoreChart';
 import { Hasse } from './Hasse';
 import { Sensitivity } from './Sensitivity';
+import { Robustness } from './Robustness';
 import { rich } from '../components/RichText';
 
 import { issueTab, type TabId } from './issueTab';
@@ -199,6 +200,7 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
       <ResultSummary run={run} names={names} />
       <CombinedRanking run={run} names={names} />
       <Sensitivity problem={problem} run={run} />
+      <Robustness problem={problem} run={run} />
       <div className="print:hidden"><RoundingChip /></div>
 
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">

@@ -101,4 +101,7 @@ export const GLOSSARY: Term[] = [
   { id: 'sensitivity', book: false, en: 'Sensitivity analysis', fa: 'تحلیل حساسیت', tab: 'solution',
     defEn: 'Checking how much a weight can change before the best alternative changes.',
     defFa: 'بررسی این‌که یک وزن تا چه اندازه می‌تواند تغییر کند پیش از آن‌که بهترین گزینه عوض شود.' },
+  { id: 'montecarlo', book: false, en: 'Monte Carlo simulation (rank acceptability)', fa: 'شبیه‌سازی مونت‌کارلو (پذیرش رتبه)', tab: 'solution',
+    defEn: 'Changing all the weights a little at random, solving many times and counting how often each alternative takes each rank. A winner that stays first in almost every run is a robust choice.',
+    defFa: 'تغییر تصادفی و اندک همه‌ی وزن‌ها، حل چندباره‌ی مسئله و شمردن این‌که هر گزینه چند بار هر رتبه را گرفته است. گزینه‌ای که تقریباً در همه‌ی اجراها اول بماند، انتخابی استوار است.' },
 ];
