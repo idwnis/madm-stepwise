@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-latin: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-accent: oklch(0.52 0.11 195);
+  --color-accent-soft: oklch(0.95 0.03 195);
+}
+
+html[lang="en"] body { font-family: var(--font-latin); }
+body { @apply bg-stone-50 text-stone-900 antialiased; }
+
+/* KaTeX: always left-to-right, slightly smaller than body text */
+.katex { font-size: 1.05em; }
+.formula-block { direction: ltr; unicode-bidi: isolate; overflow-x: auto; overflow-y: hidden; }
+
+.hl-chosen { background: oklch(0.93 0.07 150); font-weight: 600; }
+.hl-ideal { background: oklch(0.93 0.05 235); }
+.hl-antiIdeal { background: oklch(0.93 0.05 20); }
+.hl-max { background: oklch(0.95 0.07 90); }
+.hl-min { background: oklch(0.94 0.04 300); }
+.hl-tie { outline: 2px dashed oklch(0.7 0.12 60); outline-offset: -3px; }
+.hl-changed { background: oklch(0.95 0.04 195); }
+.hl-zero { color: oklch(0.6 0 0); }
