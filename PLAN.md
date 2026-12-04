@@ -268,7 +268,7 @@ You validate after each phase before the next one starts, as your brief asks.
 ## G. Initial project structure
 
 ```
-tasmim/
+madm-stepwise/
 ├─ PLAN.md
 ├─ src/
 │  ├─ engine/                    # pure TS, no React import allowed (lint rule)
