@@ -2,7 +2,7 @@
  * Textbook examples as loadable problems for the editor.
  * Data comes from src/engine/__fixtures__/textbook.ts (the same data the golden tests use).
  */
-import { ex1_1, ex1_4, ex1_6, ex1_8, ex1_9 } from '../engine/__fixtures__/textbook';
+import { ex1_1, ex1_4, ex1_6, ex1_8, ex1_9, ex1_12 } from '../engine/__fixtures__/textbook';
 import type { Direction } from '../engine/core/types';
 import { identity, type MethodId, type Problem, type ProblemCriterion } from '../problem/model';
 import type { Lang } from '../i18n';
@@ -37,6 +37,7 @@ function build(
     altPairwise: Array<null>(n).fill(null),
     ahpRevised: false,
     altSub: [],
+    anpPairwise: [],
     ...rest,
   };
 }
@@ -91,6 +92,12 @@ const houseNames: Names = {
   en: { alternatives: ['House A1', 'House A2', 'House A3'], criteria: ['Price (million toman)', 'Area (m²)', 'Build quality', 'Distance to work (km)', 'Location'] },
 };
 
+// ── Examples 1-12 / 1-13: two goods, AHP vs ANP ────────────────────────────
+const goodsNames: Names = {
+  fa: { alternatives: ['کالای A', 'کالای B'], criteria: ['هزینه‌ی خرید', 'هزینه‌ی حمل'] },
+  en: { alternatives: ['Goods A', 'Goods B'], criteria: ['Purchase cost', 'Transport cost'] },
+};
+
 export const SAMPLES: Sample[] = [
   {
     id: 'jobs', titleKey: 'sample.jobs', page: 6,
@@ -131,6 +138,11 @@ export const SAMPLES: Sample[] = [
       [{ kind: 'quantitative', direction: 'negative' }, { kind: 'quantitative', direction: 'positive' }, { kind: 'qualitative', direction: 'positive' }, { kind: 'quantitative', direction: 'negative' }, { kind: 'qualitative', direction: 'positive' }],
       [[100, 90, 'VH', 25, 'H'], [120, 80, 'H', 30, 'VH'], [115, 100, 'M', 20, 'H']],
       { methods: ['saw', 'topsis', 'electre'], weights: { kind: 'direct', direct: ['0.2', '0.2', '0.3', '0.1', '0.2'] } }),
+  },
+  {
+    id: 'goods', titleKey: 'sample.goods', page: 65,
+    problem: (lang) => build(goodsNames, lang, [{ kind: 'quantitative', direction: 'negative' }, { kind: 'quantitative', direction: 'negative' }],
+      ex1_12.costs, { methods: ['ahp', 'anp'], weights: { kind: 'ahp', pairwise: [[1, 1], [1, 1]] } }),
   },
   cars('cars-compare', 'sample.carsCompare', 73, ['saw', 'topsis', 'electre']),
 ];

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { METHODS, NEGATIVE_FORMULAS, NORMALIZATIONS, type MethodId, type Problem } from '../../problem/model';
-import { ahpLocalMode, setAltPairwise, setAltSub, type AhpLocalMode } from '../../problem/ops';
+import { ahpLocalMode, setAltPairwise, setAltSub, setAnpPairwise, type AhpLocalMode } from '../../problem/ops';
 import { toLocaleDigits, type Lang } from '../../i18n';
 import { SubCriteriaEditor } from './SubCriteriaEditor';
 import { Card, ChoiceCard, Field, Segmented, Select } from '../components/ui';
@@ -14,7 +14,8 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
   const setMode = (j: number, v: AhpLocalMode) => update((q) => (v === 'sub' ? setAltSub(q, j, [subName(1), subName(2)]) : setAltPairwise(q, j, v === 'pairwise')));
   const toggle = (m: MethodId) => update((q) => ({ ...q, methods: q.methods.includes(m) ? q.methods.filter((x) => x !== m) : METHODS.filter((x) => x === m || q.methods.includes(x)) }));
   const linearInPlay = p.normalization === 'linear' || (p.normalization === 'textbook' && p.methods.includes('saw'));
-  const usesMatrixMethods = p.methods.some((m) => m !== 'ahp') || p.methods.length === 0;
+  const usesMatrixMethods = p.methods.some((m) => m !== 'ahp' && m !== 'anp') || p.methods.length === 0;
+  const hasAhp = p.methods.includes('ahp'), hasAnp = p.methods.includes('anp');
   return (
     <div className="space-y-4">
       <Card title={t('editor.methods.title')}>
@@ -46,12 +47,12 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
         </Card>
       )}
 
-      {p.methods.includes('ahp') && (
-        <Card title={t('editor.ahpLocal.title')}>
-          <label className="mb-4 flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-sm">
+      {(hasAhp || hasAnp) && (
+        <Card title={t(hasAnp ? 'editor.ahpLocal.titleBoth' : 'editor.ahpLocal.title')}>
+          {hasAhp && <label className="mb-4 flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-sm">
             <input type="checkbox" checked={p.ahpRevised} onChange={(e) => { const v = e.target.checked; update((q) => ({ ...q, ahpRevised: v })); }} className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]" />
             <span><span className="font-medium">{t('editor.ahpRevised')}</span><span className="mt-0.5 block text-xs leading-5 text-stone-600">{t('editor.ahpRevised.help')}</span></span>
-          </label>
+          </label>}
           <p className="mb-3 text-sm text-stone-600">{t('editor.ahpLocal.help')}</p>
           <div className="space-y-4">
             {p.criteria.map((c, j) => {
@@ -69,6 +70,28 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
                   {pw && <PairwiseEditor title={c.name} labels={p.alternatives} matrix={pw}
                     onChange={(m) => update((q) => ({ ...q, altPairwise: q.altPairwise.map((x, k) => (k === j ? m : x)) }))} />}
                   {sub && <SubCriteriaEditor p={p} j={j} sub={sub} update={update} />}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+      {hasAnp && (
+        <Card title={t('editor.anp.title')}>
+          <p className="mb-3 text-sm leading-6 text-stone-600">{t('editor.anp.help')}</p>
+          <div className="space-y-4">
+            {p.alternatives.map((a, i) => {
+              const pw = p.anpPairwise[i] ?? null;
+              return (
+                <div key={i} className="rounded-xl border border-stone-200 p-3">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <h3 className="me-auto text-sm font-semibold">{a}</h3>
+                    {pw && <ConsistencyBadge matrix={pw} />}
+                    <Segmented size="sm" label={a} value={pw ? 'pairwise' : 'values'} onChange={(v) => update((q) => setAnpPairwise(q, i, v === 'pairwise'))}
+                      options={[{ value: 'values', text: t('editor.anp.values') }, { value: 'pairwise', text: t('editor.ahpLocal.pairwise') }]} />
+                  </div>
+                  {pw && <PairwiseEditor title={a} labels={p.criteria.map((c) => c.name)} matrix={pw}
+                    onChange={(m) => update((q) => ({ ...q, anpPairwise: q.alternatives.map((_, k) => (k === i ? m : q.anpPairwise[k] ?? null)) }))} />}
                 </div>
               );
             })}

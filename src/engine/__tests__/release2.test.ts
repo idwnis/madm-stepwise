@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ex1_9, ex1_10, ex1_11, ex1_14 } from '../__fixtures__/textbook';
+import { ex1_9, ex1_10, ex1_11, ex1_12, ex1_14 } from '../__fixtures__/textbook';
+import { anp } from '../rank/anp';
 import { aggregateRankings, poset } from '../aggregate/aggregate';
 import { groupPairwise } from '../weights/group';
 import { ahpRank } from '../rank/ahp';
@@ -116,5 +117,39 @@ describe('Example 1-9: hierarchical AHP with sub-criteria and quantitative crite
   it('rejects mismatched sub-criteria', () => {
     const o = ahpRank({ criteria: { weights: [1] }, alternatives: [{ sub: { weights: [1], items: [] } }], method: 'approximate' }, PRECISE);
     expect(o.ok).toBe(false);
+  });
+});
+
+describe('Examples 1-12 / 1-13: AHP ties, ANP chooses A', () => {
+  const values = (j: number) => ({ values: ex1_12.costs.map((r) => r[j]!), direction: 'negative' as const });
+  it('AHP with equal criteria weights gives 0.5 / 0.5 (Ex 1-12)', () => {
+    const v = unwrap(ahpRank({ criteria: { pairwise: [[1, 1], [1, 1]] }, alternatives: [values(0), values(1)], method: 'approximate' }, PRECISE));
+    expectClose(v.ranking.scores, ex1_12.ahp, 1e-9);
+  });
+  it('ANP supermatrix and limit (Ex 1-13)', () => {
+    const o = anp({
+      critByAlt: ex1_12.costs.map((r) => ({ values: [...r], direction: 'positive' as const })),
+      altByCrit: [values(0), values(1)],
+      method: 'approximate',
+    }, PRECISE);
+    const v = unwrap(o);
+    expectClose(v.supermatrix.map((r) => r.slice(2)).slice(0, 2).flat(), [ex1_12.critByAlt[0]![0]!, ex1_12.critByAlt[1]![0]!, ex1_12.critByAlt[0]![1]!, ex1_12.critByAlt[1]![1]!], 1e-9);
+    expectClose(v.criteriaWeights, ex1_12.limit.criteria, 1e-3);
+    expectClose(v.alternativeWeights, ex1_12.limit.alternatives, 1e-3);
+    expect(v.power % 2).toBe(1);
+    expect(v.ranking.order).toEqual([0, 1]);
+    // the book prints .88 / .12 / .63 / .37 as W³; these are the limit to 2 decimals (W³ itself still varies by column, PLAN E20)
+    const two = (x: number[]) => x.map((y) => Math.round(y * 100) / 100);
+    expect(two(v.criteriaWeights)).toEqual(ex1_12.W3.criteria);
+    expect(two(v.alternativeWeights)).toEqual(ex1_12.W3.alternatives);
+    expect(o.steps.find((s) => s.id === 'anp.limit')!.tables![0]!.id).toBe('W3');
+  });
+  it('ANP with pairwise comparisons equal to the ratios gives the same result', () => {
+    const v = unwrap(anp({
+      critByAlt: [{ pairwise: [[1, 5], [1 / 5, 1]] }, { pairwise: [[1, 20], [1 / 20, 1]] }],
+      altByCrit: [{ pairwise: [[1, 2], [1 / 2, 1]] }, { pairwise: [[1, 1 / 2], [2, 1]] }],
+      method: 'approximate',
+    }, PRECISE));
+    expectClose(v.alternativeWeights, ex1_12.limit.alternatives, 1e-3);
   });
 });

@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 
-export const METHODS = ['saw', 'topsis', 'electre', 'ahp'] as const;
+export const METHODS = ['saw', 'topsis', 'electre', 'ahp', 'anp'] as const;
 export type MethodId = (typeof METHODS)[number];
 export const WEIGHT_KINDS = ['direct', 'entropy', 'ahp', 'leastSquares', 'linmap'] as const;
 export type WeightKind = (typeof WEIGHT_KINDS)[number];
@@ -54,6 +54,8 @@ export const problemSchema = z.object({
    * importance and a pairwise matrix of the alternatives. Missing entries mean "no sub-criteria".
    */
   altSub: z.array(z.object({ names: z.array(z.string()), weights: z.array(z.string()), pairwise: z.array(pairwise) }).nullable()).default([]),
+  /** ANP: per alternative, a pairwise matrix of the criteria with respect to it, or null = shares of the row values */
+  anpPairwise: z.array(pairwise.nullable()).default([]),
 });
 
 export type Problem = z.infer<typeof problemSchema>;
@@ -62,6 +64,10 @@ export type SubCriteria = NonNullable<Problem['altSub'][number]>;
 
 /** Sub-criteria of criterion j, or null. */
 export const subOf = (p: Problem, j: number): SubCriteria | null => p.altSub[j] ?? null;
+/** ANP comparison of the criteria with respect to alternative i, or null. */
+export const anpOf = (p: Problem, i: number): number[][] | null => p.anpPairwise[i] ?? null;
+const anps = (p: Problem) => p.alternatives.map((_, i) => anpOf(p, i));
+export { anps };
 /** altSub padded to one entry per criterion. */
 export const subs = (p: Problem): (SubCriteria | null)[] => p.criteria.map((_, j) => subOf(p, j));
 
@@ -82,6 +88,7 @@ export function blankProblem(names: { alt: (i: number) => string; crit: (j: numb
     altPairwise: Array<null>(n).fill(null),
     ahpRevised: false,
     altSub: [],
+    anpPairwise: [],
   };
 }
 

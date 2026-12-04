@@ -206,6 +206,21 @@ export const ex1_9 = {
   final: [0.338, 0.33, 0.216, 0.116],
 };
 
+/**
+ * Examples 1-12 / 1-13 (T p.65–72): two goods, purchase cost and transport cost.
+ * AHP (Ex 1-12) gives a tie; ANP (Ex 1-13) with criteria weights that depend on the goods gives A.
+ */
+export const ex1_12 = {
+  costs: [[1000, 200], [2000, 100]],
+  ahp: [0.5, 0.5],
+  critByAlt: [[5 / 6, 1 / 6], [20 / 21, 1 / 21]],
+  altByCrit: [[2 / 3, 1 / 3], [1 / 3, 2 / 3]],
+  // printed as W³ in the book; W³ itself has columns .880/.875 and .624/.638, so these are the limit
+  // .878 / .122 / .626 / .374 rounded to 2 decimals (PLAN E20)
+  W3: { criteria: [0.88, 0.12], alternatives: [0.63, 0.37] },
+  limit: { criteria: [0.878, 0.122], alternatives: [0.626, 0.374] },
+};
+
 /** Example 1-10 (T p.58–59): group AHP, two decision makers, 3 criteria. */
 export const ex1_10 = {
   expert1: [[1, 1 / 2, 1 / 4], [2, 1, 1 / 5], [4, 5, 1]],

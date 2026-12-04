@@ -254,3 +254,30 @@ describe('hierarchical AHP (Example 1-9) through the editor', () => {
     expect(p.altPairwise[0]).toBeNull();
   });
 });
+
+describe('ANP (Examples 1-12 / 1-13) through the editor', () => {
+  const goods = () => SAMPLES.find((s) => s.id === 'goods')!.problem('en');
+  const opts = { rounding: { mode: 'precise' as const } };
+
+  it('AHP ties, ANP chooses A with .626', () => {
+    const r = runProblem(goods(), opts);
+    expect(r.inputIssues).toEqual([]);
+    const ahp = r.results.find((x) => x.method === 'ahp')!, anp = r.results.find((x) => x.method === 'anp')!;
+    expect(ahp.ranking.scores[0]).toBeCloseTo(0.5, 9);
+    expect(ahp.ranking.scores[1]).toBeCloseTo(0.5, 9);
+    expect(anp.ranking.order).toEqual([0, 1]);
+    expect(anp.ranking.scores[0]).toBeCloseTo(0.626, 3);
+  });
+
+  it('pairwise criteria comparisons per alternative follow structural edits; sub-criteria are refused', async () => {
+    const { setAnpPairwise, addCriterion: addC, removeAlternative: rmA, setAltSub } = await import('./ops');
+    let p = setAnpPairwise(goods(), 1, true);
+    expect(p.anpPairwise[1]).toEqual([[1, 1], [1, 1]]);
+    p = addC(p, 'Risk');
+    expect(p.anpPairwise[1]!.length).toBe(3);
+    p = rmA(p, 0);
+    expect(p.anpPairwise).toHaveLength(1);
+    const q = setAltSub(goods(), 0, ['x', 'y']);
+    expect(runProblem(q, opts).inputIssues.map((i) => i.code)).toContain('editor.anpSub');
+  });
+});

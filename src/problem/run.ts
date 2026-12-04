@@ -14,6 +14,7 @@ import { linmap } from '../engine/weights/linmap';
 import { saw } from '../engine/rank/saw';
 import { topsis } from '../engine/rank/topsis';
 import { electre } from '../engine/rank/electre';
+import { anp } from '../engine/rank/anp';
 import { ahpRank, type AhpLocalInput } from '../engine/rank/ahp';
 import { compareRankings } from '../engine/rank/compare';
 import { aggregateRankings, type AggregateValue } from '../engine/aggregate/aggregate';
@@ -36,16 +37,18 @@ export interface RunResult {
   aggregate?: AggregateValue;
 }
 
-const SCORE_KEY: Record<MethodId, string> = { saw: 'saw.score', topsis: 'topsis.CL', electre: 'electre.net', ahp: 'ahp.score' };
+const SCORE_KEY: Record<MethodId, string> = { saw: 'saw.score', topsis: 'topsis.CL', electre: 'electre.net', ahp: 'ahp.score', anp: 'anp.weight' };
 const e = (code: string, params?: Issue['params']): Issue => ({ code, severity: 'error', ...(params ? { params } : {}) });
 
 const section = <T,>(titleKey: string, o: Outcome<T>): Section => ({ titleKey, steps: o.steps, issues: o.issues, ...(o.ok ? {} : { failed: true }) });
 
 /** Does the pipeline need the decision matrix? (AHP with pairwise comparisons for every criterion does not.) */
+const HIERARCHICAL = (m: MethodId) => m === 'ahp' || m === 'anp';
 export function needsMatrix(p: Problem): boolean {
-  if (p.methods.some((m) => m !== 'ahp')) return true;
+  if (p.methods.some((m) => !HIERARCHICAL(m))) return true;
   if (p.weights.kind === 'entropy' || p.weights.kind === 'linmap') return true;
-  if (p.methods.includes('ahp') && p.criteria.some((_, j) => !p.altPairwise[j] && !p.altSub[j])) return true;
+  if (p.methods.length > 0 && p.criteria.some((_, j) => !p.altPairwise[j] && !p.altSub[j])) return true;
+  if (p.methods.includes('anp') && p.alternatives.some((_, i) => !p.anpPairwise[i])) return true;
   return p.methods.length === 0;
 }
 
@@ -83,7 +86,8 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   if (matrixNeeded) {
     // with AHP as the only method and weights not taken from the data, only the columns whose
     // local weights come from the values are read; the others get a neutral placeholder
-    const ahpOnly = p.methods.length > 0 && p.methods.every((x) => x === 'ahp') && p.weights.kind !== 'entropy' && p.weights.kind !== 'linmap';
+    const ahpOnly = p.methods.length > 0 && p.methods.every(HIERARCHICAL) && p.weights.kind !== 'entropy' && p.weights.kind !== 'linmap'
+      && (!p.methods.includes('anp') || p.alternatives.every((_, i) => !!p.anpPairwise[i]));
     const unused = (j: number) => ahpOnly && (!!p.altPairwise[j] || !!p.altSub[j]);
     const raw: (number | string)[][] = [];
     for (let i = 0; i < m; i++) {
@@ -198,6 +202,23 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
       const o = ahpRank({ criteria, alternatives, method: W.kind === 'ahp' ? W.ahpMethod : 'approximate', revised: p.ahpRevised }, opts);
       sections.push(section('section.ahp', o));
       if (o.ok) results.push({ method, ranking: o.value.ranking, scoreKey: SCORE_KEY.ahp });
+      continue;
+    }
+    if (method === 'anp') {
+      if (p.criteria.some((_, j) => p.altSub[j])) { inputIssues.push(e('editor.anpSub')); return done(); }
+      const o = anp({
+        critByAlt: p.alternatives.map((_, i) => {
+          const pw = p.anpPairwise[i];
+          return pw ? { pairwise: pw } : { values: matrix![i]!, direction: 'positive' as const };
+        }),
+        altByCrit: p.criteria.map((_, j) => {
+          const pw = p.altPairwise[j];
+          return pw ? { pairwise: pw } : { values: matrix!.map((r) => r[j]!), direction: directions[j]! };
+        }),
+        method: W.kind === 'ahp' ? W.ahpMethod : 'approximate',
+      }, opts);
+      sections.push(section('section.anp', o));
+      if (o.ok) results.push({ method, ranking: o.value.ranking, scoreKey: SCORE_KEY.anp });
       continue;
     }
     const input = { matrix: matrix!, directions, weights, ...(normalization ? { normalization } : {}), negativeFormula };
