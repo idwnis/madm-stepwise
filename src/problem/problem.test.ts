@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { blankProblem, parseNumber, type Problem } from './model';
 import { addAlternative, addCriterion, duplicateAlternative, moveAlternative, moveCriterion, pasteBlock, removeAlternative, removeCriterion, setPairwise, updateCriterion } from './ops';
-import { runProblem } from './run';
+import { columnSource, runProblem } from './run';
 import { SAMPLES } from '../samples';
 import { ex1_5, ex1_6, ex1_8 } from '../engine/__fixtures__/textbook';
 
@@ -150,6 +150,27 @@ describe('runProblem reproduces the textbook through the editor pipeline', () =>
       expect(r.inputIssues, s.id).toEqual([]);
       expect(r.sections.some((x) => x.failed), s.id).toBe(false);
     }
+  });
+
+  it('no sample leaves a cell empty that the solver reads', () => {
+    for (const s of SAMPLES) {
+      const p = s.problem('fa');
+      p.criteria.forEach((_, j) => {
+        if (columnSource(p, j) !== 'values') return;
+        p.alternatives.forEach((_, i) => expect(p.values[i]?.[j]?.trim(), `${s.id} [${i},${j}]`).toBeTruthy());
+      });
+    }
+    // and the columns left blank on purpose are exactly the AHP ones fed by pairwise comparisons or sub-criteria
+    const src = (id: string) => { const p = SAMPLES.find((x) => x.id === id)!.problem('fa'); return p.criteria.map((_, j) => columnSource(p, j)); };
+    expect(src('machine')).toEqual(['pairwise', 'pairwise', 'pairwise', 'pairwise']);
+    expect(src('city')).toEqual(['values', 'values', 'sub', 'pairwise', 'sub']);
+    expect(src('cars-compare').every((x) => x === 'values')).toBe(true);
+  });
+
+  it('a pairwise column is read again once a non-AHP method needs the matrix', () => {
+    const p = SAMPLES.find((x) => x.id === 'city')!.problem('fa');
+    expect(columnSource(p, 3)).toBe('pairwise');
+    expect(columnSource({ ...p, methods: ['ahp', 'saw'] }, 3)).toBe('values');
   });
 
   it('flags empty and non-numeric cells instead of computing', () => {

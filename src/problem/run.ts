@@ -52,6 +52,18 @@ export function needsMatrix(p: Problem): boolean {
   return p.methods.length === 0;
 }
 
+/** Where AHP reads column j's local priorities: the matrix values, the alternatives' pairwise
+ *  comparisons, or sub-criteria. Pairwise and sub columns don't read the matrix at all. */
+export type ColumnSource = 'values' | 'pairwise' | 'sub';
+export function columnSource(p: Problem, j: number): ColumnSource {
+  const own: ColumnSource = p.altSub[j] ? 'sub' : p.altPairwise[j] ? 'pairwise' : 'values';
+  if (own === 'values' || !needsMatrix(p)) return own;
+  // with AHP as the only method and weights not taken from the data, a pairwise or sub column is not read
+  const ahpOnly = p.methods.length > 0 && p.methods.every(HIERARCHICAL) && p.weights.kind !== 'entropy' && p.weights.kind !== 'linmap'
+    && (!p.methods.includes('anp') || p.alternatives.every((_, i) => !!p.anpPairwise[i]));
+  return ahpOnly ? own : 'values';
+}
+
 function parseVector(texts: string[], code: string, issues: Issue[]): Vector | null {
   const out: number[] = [];
   for (let j = 0; j < texts.length; j++) {
@@ -84,11 +96,8 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
   let matrix: Matrix | null = null;
   let directions: Direction[] = p.criteria.map((c) => c.direction);
   if (matrixNeeded) {
-    // with AHP as the only method and weights not taken from the data, only the columns whose
-    // local weights come from the values are read; the others get a neutral placeholder
-    const ahpOnly = p.methods.length > 0 && p.methods.every(HIERARCHICAL) && p.weights.kind !== 'entropy' && p.weights.kind !== 'linmap'
-      && (!p.methods.includes('anp') || p.alternatives.every((_, i) => !!p.anpPairwise[i]));
-    const unused = (j: number) => ahpOnly && (!!p.altPairwise[j] || !!p.altSub[j]);
+    // only the columns whose local weights come from the values are read; the others get a neutral placeholder
+    const unused = (j: number) => columnSource(p, j) !== 'values';
     const raw: (number | string)[][] = [];
     for (let i = 0; i < m; i++) {
       const row: (number | string)[] = [];

@@ -104,6 +104,21 @@ describe('app', () => {
     expect(screen.getAllByText(/نرخ ناسازگاری|IR/).length).toBeGreaterThan(0);
   });
 
+  it('AHP examples label the cells fed by pairwise comparisons instead of leaving them empty', async () => {
+    render(<App />);
+    await loadSample(MACHINE);
+    expect(screen.getAllByText('مقایسه‌ی زوجی', { selector: 'td span' }).length).toBe(12);
+    expect(screen.queryAllByRole('combobox', { name: /روسیه/ }).length).toBe(0);
+    await loadSample(/انتخاب شهر/);
+    expect(screen.getAllByText('مقایسه‌ی زوجی', { selector: 'td span' }).length).toBe(4);
+    expect(screen.getAllByText('شاخص‌های فرعی', { selector: 'td span' }).length).toBe(8);
+    expect(screen.getByText(/ستون‌های «آموزش»، «آب و هوا» و «کیفیت زندگی» به مقدار عددی نیاز ندارند/)).toBeTruthy();
+    // the numeric columns stay editable and filled
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('input[data-r]')];
+    expect(inputs.length).toBe(8);
+    expect(inputs.every((x) => x.value.trim() !== '')).toBe(true);
+  });
+
   it('undo restores the previous problem', async () => {
     render(<App />);
     await loadSample(CARS);

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { SCALE_LABELS, type Problem } from '../../problem/model';
 import { addAlternative, addCriterion, moveAlternative, moveCriterion, pasteBlock, removeAlternative, removeCriterion, setCell, updateCriterion } from '../../problem/ops';
-import type { CellError } from '../../problem/run';
+import { columnSource, type CellError } from '../../problem/run';
 import { DEFAULT_SCALE } from '../../engine/preprocess/qualitative';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
@@ -93,6 +93,11 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
   const names = useDefaultNames();
   const ref = useRef<HTMLTableElement>(null);
   const errAt = new Map(errors.map((e) => [`${e.row}:${e.col}`, e.code]));
+  // columns whose AHP priorities come from pairwise comparisons or sub-criteria: the matrix is not read there
+  const source = p.criteria.map((_, j) => columnSource(p, j));
+  const fromAhp = p.criteria.filter((_, j) => source[j] !== 'values').map((c) => (lang === 'fa' ? `«${c.name}»` : `“${c.name}”`));
+  const and = lang === 'fa' ? ' و ' : ' and ';
+  const list = fromAhp.length > 1 ? `${fromAhp.slice(0, -1).join(lang === 'fa' ? '، ' : ', ')}${and}${fromAhp.at(-1)}` : fromAhp[0] ?? '';
 
   const focusCell = (r: number, c: number) => {
     const el = ref.current?.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`);
@@ -120,6 +125,7 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
   return (
     <Card title={t('editor.matrix')}>
       {!needed && <p className="mb-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{t('editor.matrix.notNeeded')}</p>}
+      {needed && fromAhp.length > 0 && <p className="mb-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{t('editor.matrix.someFromAhp', { names: list, count: fromAhp.length })}</p>}
       <p className="mb-3 text-sm leading-6 text-stone-600">{t('editor.matrix.help')}</p>
       <div className="-mx-4 overflow-x-auto sm:mx-0 sm:rounded-xl sm:border sm:border-stone-200">
         <table ref={ref} className="w-full border-separate border-spacing-0 text-sm">
@@ -145,9 +151,15 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
                   const v = p.values[i]?.[j] ?? '';
                   const err = needed ? errAt.get(`${i}:${j}`) : undefined;
                   const label = t('editor.cell', { alt: a, crit: c.name });
+                  const src = source[j]!;
                   return (
                     <td key={j} className="border-b border-stone-100 p-1">
-                      {c.kind === 'qualitative' ? (
+                      {src !== 'values' ? (
+                        <span aria-label={`${label}: ${t(src === 'sub' ? 'editor.matrix.fromSub' : 'editor.matrix.fromPairwise')}`} title={t('editor.matrix.fromAhp.title')}
+                          className="flex h-9 min-w-20 items-center justify-center rounded-md border border-dashed border-stone-200 px-2 text-xs text-stone-500">
+                          {t(src === 'sub' ? 'editor.matrix.fromSub' : 'editor.matrix.fromPairwise')}
+                        </span>
+                      ) : c.kind === 'qualitative' ? (
                         <Select value={v} data-r={i} data-c={j} aria-label={label} aria-invalid={!!err} title={err ? t(err) : undefined}
                           className="!h-9 !px-2 text-sm" onKeyDown={(e) => onKeyDown(e, i, j)}
                           onChange={(e) => { const x = e.target.value; update((q) => setCell(q, i, j, x)); }}>
