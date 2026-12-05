@@ -147,6 +147,11 @@ body {
   background-repeat: no-repeat;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
+/* iOS Safari zooms the page in when a field with text under 16px gets focus: on touch screens every
+   field uses 16px. Unlayered, so it wins over Tailwind's text-sm utilities. Pinch zoom stays available. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea { font-size: 16px; }
+}
 ::selection { background: color-mix(in oklab, var(--color-primary) 28%, transparent); }
 
 /* KaTeX: always left-to-right, slightly smaller than body text */
