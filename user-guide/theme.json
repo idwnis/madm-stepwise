@@ -1,0 +1,28 @@
+{
+ "name": "Modern Academic",
+ "dark": false,
+ "room": "#152A41",
+ "paper": "#FFFFFF",
+ "raised": "#F1F3F4",
+ "ink": "#1F2A56",
+ "ink2": "#415468",
+ "ink3": "#636D79",
+ "line": "#E8EAED",
+ "lineStrong": "#D6DADF",
+ "accent": "#647ED1",
+ "accentInk": "#4A5FB0",
+ "accent2": null,
+ "panel": "#2B3A73",
+ "onPanel": "#FFFFFF",
+ "onPanel2": "#BAC2CA",
+ "radius": 20,
+ "checks": {
+  "ink/bg": 13.09,
+  "ink2/bg": 7.8,
+  "ink3/bg": 5.26,
+  "accentInk/bg": 5.1,
+  "ink3/raised": 4.72,
+  "accentInk/raised": 4.58,
+  "onPanel/panel": 13.09
+ }
+}

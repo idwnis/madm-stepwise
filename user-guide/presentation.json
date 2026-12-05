@@ -1,0 +1,120 @@
+{
+  "skill": "academic-presentation",
+  "version": 1,
+  "created": "2026-12-05T12:37",
+  "updated": "2026-12-05T12:51",
+  "stage": "document",
+  "stages": {
+    "source": {
+      "status": "skipped",
+      "approved": "2026-12-05T12:37",
+      "note": "express: app documentation"
+    },
+    "intake": {
+      "status": "skipped",
+      "approved": "2026-12-05T12:37",
+      "note": "express: app documentation"
+    },
+    "outline": {
+      "status": "skipped",
+      "approved": "2026-12-05T12:37",
+      "note": "express: app documentation"
+    },
+    "document": {
+      "status": "pending",
+      "approved": null,
+      "note": ""
+    },
+    "slides_decision": {
+      "status": "approved",
+      "approved": "2026-12-05T12:37",
+      "note": "no slides"
+    },
+    "style": {
+      "status": "skipped",
+      "approved": "2026-12-05T12:37",
+      "note": "no slides"
+    },
+    "slides": {
+      "status": "skipped",
+      "approved": "2026-12-05T12:37",
+      "note": "no slides"
+    },
+    "handoff": {
+      "status": "pending",
+      "approved": null,
+      "note": ""
+    }
+  },
+  "source": {
+    "path": null,
+    "title": null,
+    "range": null,
+    "printed_numbers": null,
+    "offset": null,
+    "extract": "source/extract.txt",
+    "summary": null
+  },
+  "card": {
+    "language": null,
+    "direction": null,
+    "title": null,
+    "presenters": null,
+    "professor": null,
+    "institute": null,
+    "logo": null,
+    "faculty": null,
+    "degree": null,
+    "course": null,
+    "venue": null,
+    "duration_min": null,
+    "slide_count": null,
+    "date": null,
+    "extras": null,
+    "template": null
+  },
+  "standards": [],
+  "outline": null,
+  "theme": {
+    "style_id": null,
+    "style_name": null,
+    "font_pair": 1,
+    "accent_from_logo": false
+  },
+  "platform": null,
+  "specs": {
+    "doc": "doc.json",
+    "slides": "slides.json"
+  },
+  "files": {
+    "extract": "source/extract.txt",
+    "document": "راهنمای-نرم‌افزار-تصمیم‌گیری-چندشاخصه.pdf",
+    "docx": "راهنمای-نرم‌افزار-تصمیم‌گیری-چندشاخصه.docx"
+  },
+  "log": [
+    {
+      "at": "2026-12-05T12:37",
+      "text": "express: user asked for a finished professional user guide; source = the app itself (screenshots), not a book"
+    },
+    {
+      "at": "2026-12-05T12:37",
+      "text": "skipped source: express: app documentation"
+    },
+    {
+      "at": "2026-12-05T12:37",
+      "text": "skipped intake: express: app documentation"
+    },
+    {
+      "at": "2026-12-05T12:37",
+      "text": "skipped outline: express: app documentation"
+    },
+    {
+      "at": "2026-12-05T12:37",
+      "text": "approved slides_decision: no slides"
+    },
+    {
+      "at": "2026-12-05T12:51",
+      "text": "layout: chapters on new pages; text before each figure, kept together (keep_with_next, patched builder copy)"
+    }
+  ]
+}
