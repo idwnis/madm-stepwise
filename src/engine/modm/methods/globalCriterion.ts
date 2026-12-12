@@ -112,6 +112,7 @@ function quadratic(m: ModmModel, ideals: Q[], devs: Devs, idealsText: string, st
       {
         id: 'activeSet',
         titleKey: 'modm.table.activeSet',
+        cornerKey: 'modm.col.iteration',
         rowLabels: qp.steps.map((_, k) => keyLabel(`n.${k + 1}`)),
         colLabels: [...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })), keyLabel('modm.col.activeSet'), keyLabel('modm.col.multipliers')],
         values: qp.steps.map((s) => [

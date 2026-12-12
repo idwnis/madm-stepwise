@@ -16,10 +16,10 @@ import { IssueList } from '../components/IssueList';
 import { StepCard, type StepPayload } from '../components/StepCard';
 import { rich } from '../components/RichText';
 import { Badge, Button, Card } from '../components/ui';
-import { ModmReport } from '../solution/Report';
+import { ModmReport } from './ModmReport';
 import type { ModmTab } from './cells';
 import { goalLabel, objLabel, varLabel } from './ModelPanel';
-import { loc, pLabel, qText } from './format';
+import { loc, ltr, pLabel, qText } from './format';
 import { useGoalSentences } from './sentences';
 import { TableauList } from './TableauTable';
 import { RegionPlot } from './RegionPlot';
@@ -44,7 +44,7 @@ export function modmParams(p: Params | undefined, lang: Lang): Params | undefine
   }
   for (const k of Object.keys(p)) {
     const v = p[k];
-    if (typeof v === 'string' && NUMERIC_TEXT.has(k)) out[k] = loc(v.replace(/\bP(\d+)\b/g, (_, d: string) => pLabel(Number(d))), lang);
+    if (typeof v === 'string' && NUMERIC_TEXT.has(k)) out[k] = ltr(loc(v.replace(/\bP(\d+)\b/g, (_, d: string) => pLabel(Number(d))), lang));
   }
   return out;
 }
@@ -85,7 +85,7 @@ function ResultCard({ problem, r, notes, onReport }: { problem: ModmProblem; r: 
   const { t } = useTranslation();
   const { lang, shown } = useSettings();
   const sentences = useGoalSentences(problem)(r);
-  const pair = (name: string, v: Parameters<typeof qText>[0]) => <span className="whitespace-nowrap"><bdi>{name}</bdi> = {qText(v, shown, lang)}</span>;
+  const pair = (name: string, v: Parameters<typeof qText>[0]) => <span className="whitespace-nowrap"><bdi>{name}</bdi> = <bdi dir="ltr">{qText(v, shown, lang)}</bdi></span>;
   return (
     <Card title={t('modm.result.title')} action={<Button size="sm" variant="secondary" className="print:hidden" onClick={onReport}><FileText size={16} />{t('report.open')}</Button>}>
       <div className="space-y-2 text-sm leading-7 text-stone-800">

@@ -31,8 +31,8 @@ export function AgreementCard({ view, same, varNames }: { view: MatrixView; same
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm tabular-nums">
               {view.values.map((row, i) => (
                 <div key={i} className="contents">
-                  <dt className={i < n ? 'text-stone-600' : 'font-medium text-stone-700'}>{i < n ? varNames[i] : label(i)}</dt>
-                  <dd className="text-stone-900">{cell(row[c])}</dd>
+                  <dt className={i < n ? 'text-stone-600' : 'font-medium text-stone-700'}><bdi>{i < n ? varNames[i] : label(i)}</bdi></dt>
+                  <dd className="text-stone-900"><bdi dir="ltr">{cell(row[c])}</bdi></dd>
                 </div>
               ))}
             </dl>

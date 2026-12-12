@@ -10,6 +10,11 @@ import type { BBNode, PrioritySnapshot } from '../../engine/modm/types';
 import { TableauTable } from './TableauTable';
 import { BBTree } from './BBTree';
 import { modmParams } from './ModmSolutionView';
+import { RegionPlot, plotFrame } from './RegionPlot';
+import { loc } from './format';
+import { cornerTable, regionPlot } from '../../engine/modm/geometry2d';
+import { ex2_1a, ex2_2, ex2_3 } from '../../engine/modm/__fixtures__/ch2';
+import { act, fireEvent } from '@testing-library/react';
 
 beforeEach(() => { cleanup(); localStorage.clear(); });
 const wrap = (el: React.ReactNode) => render(<SettingsProvider>{el}</SettingsProvider>);
@@ -56,6 +61,50 @@ describe('display fixes', () => {
   it('ideal indices are shown 1-based and name an unnamed objective', () => {
     expect(modmParams({ objective: 'low', index: 1 }, 'en')).toEqual({ objective: 'low', index: 2 });
     expect(modmParams({ objective: '', index: 0 }, 'en')).toEqual({ objective: 'f1', index: 1 });
-    expect(modmParams({ achievement: 'P1 = 0, P4 = 11/2' }, 'fa')).toEqual({ achievement: 'P₁ = ۰, P₄ = ۱۱/۲' });
+    expect(modmParams({ achievement: 'P1 = 0, P4 = 11/2' }, 'fa')).toEqual({ achievement: '\u2066P₁ = ۰, P₄ = ۱۱/۲\u2069' });
+  });
+});
+
+describe('format', () => {
+  it('loc: Persian digits, Persian decimal separator, true minus', () => {
+    expect(loc('0.333', 'fa')).toBe('۰٫۳۳۳');
+    expect(loc('-14', 'fa')).toBe('−۱۴');
+    expect(loc('-1.5', 'en')).toBe('−1.5');
+    expect(loc('11/2', 'fa')).toBe('۱۱/۲');
+  });
+});
+
+describe('RegionPlot', () => {
+  const status = () => screen.getByRole('status', { name: /نقطه‌ی انتخاب‌شده/ }).textContent ?? '';
+  for (const [name, m] of [['Ex 2-2', ex2_2.model], ['Ex 2-3', ex2_3.model]] as const) {
+    it(`${name}: every corner button reports the plot's own status`, async () => {
+      const plot = regionPlot(m);
+      wrap(<RegionPlot plot={plot} model={m} />);
+      for (const c of cornerTable(m)) {
+        const btn = screen.getAllByRole('button').find((b) => b.textContent?.startsWith(`${c.name} `))!;
+        await act(async () => { fireEvent.click(btn); });
+        expect(status(), `${name} ${c.name}`).toContain(i18n.t(`modm.plot.status.${c.status}`));
+      }
+    });
+  }
+
+  it('Ex 2-12: at an unmeetable level the last non-empty region stays shown', async () => {
+    const plot = regionPlot(ex2_12.model);
+    expect(plot.polygons.find((p) => p.level === 4)!.points).toEqual([]);
+    const { container } = wrap(<RegionPlot plot={plot} model={ex2_12.model} />);
+    expect(container.querySelector('polygon[data-level="3"]')).toBeTruthy();
+    await act(async () => { fireEvent.change(screen.getByRole('slider'), { target: { value: '2' } }); });
+    expect(container.querySelector('polygon[data-level="2"]')).toBeTruthy();
+    expect(container.querySelector('polygon[data-level="3"]')).toBeNull();
+  });
+
+  it('a click left of the x₂ axis is outside, not clamped onto it', async () => {
+    const plot = regionPlot(ex2_1a.model);
+    wrap(<RegionPlot plot={plot} model={ex2_1a.model} />);
+    const svg = screen.getByRole('img');
+    const f = plotFrame(plot.box);
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: f.width, height: f.height, right: f.width, bottom: f.height, x: 0, y: 0, toJSON: () => ({}) });
+    await act(async () => { fireEvent.click(svg, { clientX: f.sx(-0.5), clientY: f.sy(1) }); });
+    expect(status()).toContain(i18n.t('modm.plot.status.outside'));
   });
 });

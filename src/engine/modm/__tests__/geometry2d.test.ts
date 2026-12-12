@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromNumber, q } from '../rational'
-import { cornerTable, feasiblePolygon, goalRegions, pointStatus, regionPlot } from '../geometry2d'
+import { cornerTable, exactCorner, feasiblePolygon, goalRegions, pointStatus, regionPlot } from '../geometry2d'
+import * as ch2 from '../__fixtures__/ch2'
 import { solveModm } from '../index'
 import { ex2_1a, ex2_1b, ex2_12 } from '../__fixtures__/ch2'
 import type { ModmModel, ModmOptions } from '../types'
@@ -208,4 +209,17 @@ describe('pointStatus (a clicked point, Ex 2-1)', () => {
   it('Ex 2-1(b): B(0, 3) attains both optima', () => {
     expect(pointStatus(ex2_1b.model, [0, 3])).toEqual({ f: [3, 3], status: 'optimal' })
   })
+})
+
+describe('pointStatus at every corner of every 2-variable fixture', () => {
+  const models = Object.entries(ch2).flatMap(([name, f]) => {
+    const m = (f as { model?: ModmModel }).model
+    return m && m.varNames.length === 2 && m.objectives.length > 0 ? [[name, m] as const] : []
+  })
+  it('there are fixtures to check', () => expect(models.length).toBeGreaterThan(3))
+  for (const [name, m] of models) {
+    it(`${name}: the exact corner gets the plot's status`, () => {
+      for (const c of cornerTable(m)) expect(pointStatus(m, exactCorner(m, c.x)).status, `${name} ${c.name}`).toBe(c.status)
+    })
+  }
 })

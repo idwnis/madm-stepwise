@@ -70,7 +70,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const cornerName = (i: number) => (i < 26 ? LETTERS[i]! : `${LETTERS[i % 26]}${Math.floor(i / 26)}`);
 
 /** Exact coordinates of a corner: the intersection (Cramer) of two boundary lines through the float point. */
-function exactCorner(m: ModmModel, p: Pt): [Q, Q] {
+export function exactCorner(m: ModmModel, p: Pt): [Q, Q] {
   const lines = [
     ...m.system.map((r) => ({ a: r.coeffs[0]!, b: r.coeffs[1]!, c: r.rhs })),
     { a: q(1), b: q(0), c: q(0) },
@@ -119,9 +119,11 @@ const cornerStatuses = (m: ModmModel, corners: Pt[]): Status[] => exactStatuses(
  * Objective values and status of any point of a two-variable model (a point
  * clicked on the plot): `outside` when it breaks a constraint or x ≥ 0,
  * otherwise dominated / nondominated / optimal, decided exactly as for corners.
+ * A float point is taken as its exact decimal value: pass a corner as `exactCorner(m, x)`,
+ * since its float coordinates (6.666…) lie next to the corner, not on it.
  */
-export function pointStatus(m: ModmModel, p: Pt): { f: number[]; status: Status | 'outside' } {
-  const v: [Q, Q] = [fromNumber(p[0]), fromNumber(p[1])];
+export function pointStatus(m: ModmModel, p: Pt | [Q, Q]): { f: number[]; status: Status | 'outside' } {
+  const v: [Q, Q] = typeof p[0] === 'number' ? [fromNumber(p[0]), fromNumber(p[1] as number)] : (p as [Q, Q]);
   const at = (coeffs: Q[]) => add(mul(coeffs[0] ?? q(0), v[0]), mul(coeffs[1] ?? q(0), v[1]));
   const f = m.objectives.map((o) => toNumber(at(o.coeffs)));
   const inside = v.every((x) => cmp(x, q(0)) >= 0) && m.system.every((r) => {

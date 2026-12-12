@@ -50,6 +50,8 @@ export interface MatrixView {
   colLabels: LabelRef[];
   values: (number | string | null)[][];
   highlights?: Highlight[];
+  /** Message key naming what the rows are (the header above the row labels); default: alternatives. */
+  cornerKey?: string;
 }
 
 export interface Substitution {

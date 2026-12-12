@@ -211,6 +211,7 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
         {
           id: 'agreement',
           titleKey: 'modm.table.agreement',
+          cornerKey: 'modm.col.quantity',
           rowLabels: [
             ...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })),
             ...priorities.map((pr) => keyLabel(`P${pr}`)),
@@ -228,6 +229,7 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
   result.tables!.push({
     id: 'deviations',
     titleKey: 'modm.table.deviations',
+    cornerKey: 'modm.col.goal',
     rowLabels: m.goals.map((_, index): LabelRef => ({ kind: 'goal', index })),
     colLabels: [keyLabel('modm.col.dMinus'), keyLabel('modm.col.dPlus')],
     values: r.deviations!.map((d) => [fmt(d.minus, o), fmt(d.plus, o)]),

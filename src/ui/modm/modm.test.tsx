@@ -301,6 +301,10 @@ describe('MODM solution view', () => {
     expect(screen.getByRole('img', { name: /ناحیه موجه/ })).toBeTruthy();
     expect(screen.getByRole('slider', { name: /سطح اولویت/ })).toBeTruthy();
     expect(screen.getAllByText(/داوری: یکسان/).length).toBe(2); // agreement card and solution card
+    const cellTexts = [...container.querySelectorAll('td, th')].map((c) => c.textContent ?? '');
+    expect(cellTexts.filter((x) => x.startsWith('scale.'))).toEqual([]);
+    expect(cellTexts).toContain('کمیت');
+    expect(cellTexts).toContain('آرمان');
     expect(await violations(container)).toEqual([]);
   }, 20000);
 
@@ -323,5 +327,9 @@ describe('MODM solution view', () => {
     const out = screen.getByRole('status', { name: /نقطه‌ی انتخاب‌شده/ });
     expect(out.textContent).toMatch(/f = \(5, −1\)/);
     expect(out.textContent).toMatch(/این نقطه مغلوب است/);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'علامت‌گذاری به‌عنوان جواب رضایت‌بخش' })); });
+    const marked = screen.getByRole('list', { name: 'نقطه‌های علامت‌گذاری‌شده' });
+    expect(marked.textContent).toMatch(/E\(3, 2\)f = \(5, −1\)رضایت‌بخش/);
+    expect(svg.querySelector('[data-mark="satisfying"] text')!.textContent).toBe('E');
   }, 20000);
 });

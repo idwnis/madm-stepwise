@@ -8,7 +8,7 @@ import type { BBNode } from '../../engine/modm/types';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
 import { Badge } from '../components/ui';
-import { colLabel, decText } from './format';
+import { colLabel, decText, ltr } from './format';
 import { TableauList } from './TableauTable';
 
 const REL = { '<=': '≤', '>=': '≥' } as const;
@@ -19,7 +19,7 @@ function Node({ node, varNames, goal, stopped }: { node: BBNode; varNames: strin
   const [tableaux, setTableaux] = useState(false);
   const n = varNames.length;
   const num = (x: number) => decText(x, shown, lang);
-  const vec = (v: number[]) => `(${v.map(num).join(t('list.sep'))})`;
+  const vec = (v: number[]) => ltr(`(${v.map(num).join(', ')})`);
   const last = node.bounds.at(-1);
   const r = node.relaxation;
   const unexplored = stopped && node.branchVar !== undefined && node.children.length < 2;
@@ -36,9 +36,9 @@ function Node({ node, varNames, goal, stopped }: { node: BBNode; varNames: strin
         </div>
         <p className="text-stone-700">
           {r.status === 'optimal' && r.x && r.value
-            ? t(goal ? 'modm.bb.relaxGoal' : 'modm.bb.relaxLP', { x: vec(r.x.slice(0, n)), value: goal ? vec(r.value) : num(r.value[0]!) })
+            ? t(goal ? 'modm.bb.relaxGoal' : 'modm.bb.relaxLP', { x: vec(r.x.slice(0, n)), value: goal ? vec(r.value) : ltr(num(r.value[0]!)) })
             : t(`modm.bb.status.${r.status}`)}
-          {node.branchVar !== undefined && <> {t('modm.bb.branch', { name: colLabel(varNames[node.branchVar] ?? `x${node.branchVar + 1}`) })}</>}
+          {node.branchVar !== undefined && <> {t('modm.bb.branch', { name: ltr(colLabel(varNames[node.branchVar] ?? `x${node.branchVar + 1}`)) })}</>}
         </p>
         {unexplored && <p className="text-amber-900">{t('modm.bb.unexplored')}</p>}
         {node.iterations.length > 0 && (

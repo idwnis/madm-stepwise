@@ -46,6 +46,8 @@ function segment(a: number, b: number, c: number, xMax: number, yMax: number): [
 
 const STATUS_FILL = { optimal: 'fill-success', nondominated: 'fill-primary', dominated: 'fill-stone-400' } as const;
 type Picked = { name?: string; x: [number, number]; f: number[]; status: 'optimal' | 'nondominated' | 'dominated' | 'outside' };
+type Mark = { name: string; kind: 'preferred' | 'satisfying'; x: [number, number]; f: number[] };
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | undefined }) {
   const { t } = useTranslation();
@@ -56,18 +58,30 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
   const goalMode = plot.lines.some((l) => l.kind === 'goal');
   const [level, setLevel] = useState(maxLevel);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [marks, setMarks] = useState<Mark[]>([]);
   const clipId = `plot-${useId().replace(/:/g, '')}`;
   const names = (model?.varNames ?? ['x1', 'x2']).map(colLabel);
   const num = (x: number) => decText(x, shown, lang);
   const path = (pts: [number, number][]) => pts.map((p) => `${fr.sx(p[0]).toFixed(2)},${fr.sy(p[1]).toFixed(2)}`).join(' ');
   const base = plot.polygons.find((p) => p.level === 0)?.points ?? [];
+  // a level whose goals cannot all be met keeps the region of the last level that could
   const shown_ = plot.polygons.find((p) => p.level === level);
+  const region = [...plot.polygons].filter((p) => p.level <= level && p.points.length > 2).sort((a, b) => b.level - a.level)[0];
   const objectives = model?.objectives.length ?? 0;
 
-  const pick = (x: [number, number], name?: string) => {
+  const pick = (x: [number, number]) => {
     if (!model) return;
     const r = pointStatus(model, x);
-    setPicked({ ...(name ? { name } : {}), x, f: r.f, status: r.status });
+    setPicked({ x, f: r.f, status: r.status });
+  };
+  // a corner keeps the plot's own (exact) values: its float coordinates are only for drawing
+  const pickCorner = (c: Plot['corners'][number]) => setPicked({ name: c.name, x: c.x, f: c.f, status: c.status });
+  const used = new Set([...plot.corners.map((c) => c.name), ...marks.map((m) => m.name)]);
+  const mark = (kind: Mark['kind']) => {
+    if (!picked || picked.status === 'outside') return;
+    const name = picked.name ?? [...LETTERS].find((l) => !used.has(l)) ?? `P${marks.length + 1}`;
+    setMarks((ms) => [...ms.filter((m) => m.name !== name), { name, kind, x: picked.x, f: picked.f }]);
+    setPicked({ ...picked, name });
   };
   const onClick = (ev: MouseEvent<SVGSVGElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
@@ -75,7 +89,8 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
     const px = ((ev.clientX - rect.left) / rect.width) * fr.width;
     const py = ((ev.clientY - rect.top) / rect.height) * fr.height;
     const step = niceStep(Math.max(plot.box.xMax, plot.box.yMax) / 40);
-    const snap = (v: number) => Math.max(0, Number((Math.round(v / step) * step).toFixed(10)));
+    // no clamping: a click left of or below the axes is reported as outside
+    const snap = (v: number) => Number((Math.round(v / step) * step).toFixed(10)) || 0;
     pick([snap(fr.dx(px)), snap(fr.dy(py))]);
   };
 
@@ -109,8 +124,8 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
 
           <g clipPath={`url(#${clipId})`}>
             {base.length > 2 && <polygon points={path(base)} className={goalMode && level > 0 ? 'fill-primary/10 stroke-primary/40' : 'fill-primary/20 stroke-primary'} strokeWidth={1} />}
-            {goalMode && level > 0 && shown_ && shown_.points.length > 1 && (
-              <polygon points={path(shown_.points)} className="fill-primary/35 stroke-primary-strong" strokeWidth={1.5} />
+            {goalMode && level > 0 && region && region.level > 0 && (
+              <polygon data-level={region.level} points={path(region.points)} className="fill-primary/35 stroke-primary-strong" strokeWidth={1.5} />
             )}
             {plot.lines.map((l, k) => {
               const s = segment(l.a, l.b, l.c, plot.box.xMax, plot.box.yMax);
@@ -139,6 +154,13 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
               </g>
             ))}
             {plot.chosen && <circle cx={fr.sx(plot.chosen[0])} cy={fr.sy(plot.chosen[1])} r={7} className="fill-none stroke-saffron" strokeWidth={2.5} />}
+            {marks.map((m) => (
+              <g key={m.name} data-mark={m.kind}>
+                <rect x={fr.sx(m.x[0]) - 4} y={fr.sy(m.x[1]) - 4} width={8} height={8} transform={`rotate(45 ${fr.sx(m.x[0])} ${fr.sy(m.x[1])})`}
+                  className={m.kind === 'preferred' ? 'fill-success stroke-surface' : 'fill-warning stroke-surface'} strokeWidth={1.5} />
+                <text x={fr.sx(m.x[0]) + 7} y={fr.sy(m.x[1]) - 7} className="fill-stone-900 text-[11px] font-semibold">{m.name}</text>
+              </g>
+            ))}
             {picked && (
               <g className="stroke-stone-900" strokeWidth={1.5}>
                 <line x1={fr.sx(picked.x[0]) - 5} x2={fr.sx(picked.x[0]) + 5} y1={fr.sy(picked.x[1])} y2={fr.sy(picked.x[1])} />
@@ -165,7 +187,7 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
           {plot.corners.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {plot.corners.map((c) => (
-                <button key={c.name} type="button" onClick={() => pick(c.x, c.name)}
+                <button key={c.name} type="button" onClick={() => pickCorner(c)}
                   className="rounded-lg border border-stone-200 bg-surface px-2 py-1 text-xs text-stone-700 hover:border-primary hover:text-primary">
                   {c.name} <bdi dir="ltr">{vecFormula(c.x, shown)}</bdi>
                 </button>
@@ -180,6 +202,29 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
               {'. '}{verdict(picked.status)}
             </>}
           </p>
+          {picked && picked.status !== 'outside' && (
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => mark('preferred')} className="rounded-lg border border-stone-200 bg-surface px-2 py-1 text-xs text-stone-700 hover:border-primary hover:text-primary">{t('modm.plot.markPreferred')}</button>
+              <button type="button" onClick={() => mark('satisfying')} className="rounded-lg border border-stone-200 bg-surface px-2 py-1 text-xs text-stone-700 hover:border-primary hover:text-primary">{t('modm.plot.markSatisfying')}</button>
+            </div>
+          )}
+          {marks.length > 0 && (
+            <div>
+              <h4 className="text-xs font-medium text-stone-500">{t('modm.plot.marked')}</h4>
+              <ul aria-label={t('modm.plot.marked')} className="mt-1 space-y-1 text-sm text-stone-800">
+                {marks.map((m) => (
+                  <li key={m.name} className="flex flex-wrap items-center gap-2">
+                    <strong>{m.name}</strong>
+                    <bdi dir="ltr">{vecFormula(m.x, shown)}</bdi>
+                    {objectives > 0 && <bdi dir="ltr">f = {vecFormula(m.f, shown)}</bdi>}
+                    <span className={m.kind === 'preferred' ? 'text-success' : 'text-warning'}>{t(`modm.plot.kind.${m.kind}`)}</span>
+                    <button type="button" aria-label={t('modm.plot.unmark', { name: m.name })} onClick={() => setMarks((ms) => ms.filter((x) => x.name !== m.name))}
+                      className="text-xs text-stone-500 hover:text-rose-600">×</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </figure>

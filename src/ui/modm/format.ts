@@ -21,7 +21,13 @@ export function colLabel(name: string): string {
 export const pLabel = (k: number) => `P${SUB(k)}`;
 
 /** Digits and the decimal point of a formatted number in the current language (tables and prose). */
-export const loc = (s: string, lang: Lang) => (lang === 'fa' ? toLocaleDigits(s, lang).replace(/(\d)\.(\d)/g, '$1٫$2') : s);
+export const loc = (s: string, lang: Lang) => {
+  const t = s.replace(/-/g, '−');
+  return lang === 'fa' ? toLocaleDigits(t.replace(/(\d)\.(\d)/g, '$1٫$2'), lang) : t;
+};
+
+/** Wraps a formula-like run (numbers, signs, x₁, d₁⁻) in a left-to-right isolate, so RTL prose keeps its order. */
+export const ltr = (s: string) => `\u2066${s}\u2069`;
 
 export const qText = (x: Q, decimals: number, lang: Lang) => loc(formatQ(x, decimals), lang);
 export const bmText = (x: BM, decimals: number, lang: Lang) => loc(formatBM(x, decimals), lang);

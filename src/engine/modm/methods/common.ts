@@ -113,6 +113,7 @@ export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, 
       {
         id: 'solution',
         titleKey: 'modm.table.solution',
+        cornerKey: 'modm.col.quantity',
         rowLabels,
         colLabels: [keyLabel('modm.col.value')],
         values: [...r.x, ...r.objectives].map((v) => [fmt(v, o)]),

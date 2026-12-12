@@ -9,7 +9,7 @@ import { addBM, bm, mulBMQ, type BM } from '../../engine/modm/bigm';
 import { isZero, q, type Q } from '../../engine/modm/rational';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
-import { bmText, colLabel, pLabel, qText } from './format';
+import { bmText, colLabel, ltr, pLabel, qText } from './format';
 
 export type Snapshot = TableauSnapshot | PrioritySnapshot;
 const isPriority = (s: Snapshot): s is PrioritySnapshot => 'priorities' in s;
@@ -82,47 +82,47 @@ export function TableauTable({ snap, index, names }: { snap: Snapshot; index: nu
       )}
       <figcaption className="mb-1.5 text-sm text-stone-700">
         {pivot
-          ? t('modm.tableau.caption', { enter: col(e), leave: col(snap.basis[l]!), pivot: Q(snap.body[l]![e]!) })
+          ? t('modm.tableau.caption', { enter: ltr(col(e)), leave: ltr(col(snap.basis[l]!)), pivot: ltr(Q(snap.body[l]![e]!)) })
           : t('modm.tableau.final')}
-        {pr && pivot && snap.enteringLevel !== undefined && <> {t('modm.tableau.byLevel', { level: pLabel(snap.priorities[snap.enteringLevel]!) })}</>}
+        {pr && pivot && snap.enteringLevel !== undefined && <> {t('modm.tableau.byLevel', { level: ltr(pLabel(snap.priorities[snap.enteringLevel]!)) })}</>}
       </figcaption>
       <div className="overflow-x-auto rounded-xl border border-stone-200/80 bg-surface">
         <table className="w-full border-collapse text-sm tabular-nums" aria-label={t('modm.tableau.iteration', { n: toLocaleDigits(String(index + 1), lang) })}>
           <thead>
             <tr className="bg-stone-50">
-              <th scope="col" className={th}>CB</th>
-              <th scope="col" className={th}>{t('modm.tableau.basis')}</th>
-              <th scope="col" className={th}>b</th>
-              {snap.colNames.map((_, j) => <th key={j} scope="col" className={`${th} ${cls(null, j)}`}>{col(j)}</th>)}
-              {hasRatio && <th scope="col" className={th}>{t('modm.tableau.ratio')}</th>}
+              <th dir="ltr" scope="col" className={th}>CB</th>
+              <th dir="ltr" scope="col" className={th}>{t('modm.tableau.basis')}</th>
+              <th dir="ltr" scope="col" className={th}>b</th>
+              {snap.colNames.map((_, j) => <th dir="ltr" key={j} scope="col" className={`${th} ${cls(null, j)}`}>{col(j)}</th>)}
+              {hasRatio && <th dir="ltr" scope="col" className={th}>{t('modm.tableau.ratio')}</th>}
             </tr>
           </thead>
           <tbody>
             <tr className="border-b border-stone-200 text-stone-600">
-              <td className={td} />
-              <th scope="row" className={`${td} font-medium`}>Cj</th>
-              <td className={td} />
-              {snap.colNames.map((_, j) => <td key={j} className={td}>{cjCell(j)}</td>)}
-              {hasRatio && <td className={td} />}
+              <td dir="ltr" className={td} />
+              <th dir="ltr" scope="row" className={`${td} font-medium`}>Cj</th>
+              <td dir="ltr" className={td} />
+              {snap.colNames.map((_, j) => <td dir="ltr" key={j} className={td}>{cjCell(j)}</td>)}
+              {hasRatio && <td dir="ltr" className={td} />}
             </tr>
             {snap.body.map((row, i) => (
               <tr key={i} className="odd:bg-surface even:bg-stone-50/60">
-                <td className={`${td} ${cls(i, null)}`}>{cbCell(i)}</td>
-                <th scope="row" className={`${td} font-medium text-stone-800 ${cls(i, null)}`}>{col(snap.basis[i]!)}</th>
-                <td className={`${td} ${cls(i, null)}`}>{Q(snap.b[i]!)}</td>
-                {row.map((v, j) => <td key={j} className={`${td} ${cls(i, j)}`} title={title(i, j)}>{Q(v)}</td>)}
-                {hasRatio && <td className={`${td} ${cls(i, null)}`}>{snap.ratios![i] ? Q(snap.ratios![i]!) : '—'}</td>}
+                <td dir="ltr" className={`${td} ${cls(i, null)}`}>{cbCell(i)}</td>
+                <th dir="ltr" scope="row" className={`${td} font-medium text-stone-800 ${cls(i, null)}`}>{col(snap.basis[i]!)}</th>
+                <td dir="ltr" className={`${td} ${cls(i, null)}`}>{Q(snap.b[i]!)}</td>
+                {row.map((v, j) => <td dir="ltr" key={j} className={`${td} ${cls(i, j)}`} title={title(i, j)}>{Q(v)}</td>)}
+                {hasRatio && <td dir="ltr" className={`${td} ${cls(i, null)}`}>{snap.ratios![i] ? Q(snap.ratios![i]!) : '—'}</td>}
               </tr>
             ))}
             {bottom.map((r, k) => (
               <tr key={k} className={k === 0 || (pr && r.label !== bottom[k - 1]!.label) ? 'border-t-2 border-stone-200' : ''}>
-                {r.head ? <th scope="row" className={`${td} font-medium text-stone-700`}>{r.head}</th> : <td className={td} />}
-                <th scope="row" className={`${td} font-medium text-stone-700`}>{r.label}</th>
-                <td className={td}>{r.b}</td>
+                {r.head ? <th dir="ltr" scope="row" className={`${td} font-medium text-stone-700`}>{r.head}</th> : <td dir="ltr" className={td} />}
+                <th dir="ltr" scope="row" className={`${td} font-medium text-stone-700`}>{r.label}</th>
+                <td dir="ltr" className={td}>{r.b}</td>
                 {r.cells.map((v, j) => (
-                  <td key={j} className={`${td} ${r.label !== 'Zj' && e === j && (!pr || r.level === (snap as PrioritySnapshot).enteringLevel) ? 'hl-changed font-semibold' : ''}`}>{v}</td>
+                  <td dir="ltr" key={j} className={`${td} ${r.label !== 'Zj' && e === j && (!pr || r.level === (snap as PrioritySnapshot).enteringLevel) ? 'hl-changed font-semibold' : ''}`}>{v}</td>
                 ))}
-                {hasRatio && <td className={td} />}
+                {hasRatio && <td dir="ltr" className={td} />}
               </tr>
             ))}
           </tbody>
