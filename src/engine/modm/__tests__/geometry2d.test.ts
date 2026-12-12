@@ -99,6 +99,39 @@ describe('corners of an unbounded region', () => {
     expect(c.length).toBeGreaterThan(0)
     expect(c.some((k) => k.status === 'optimal')).toBe(false)
   })
+  it('marks every corner dominated when a combination of rays dominates (conflicting objectives)', () => {
+    const m: ModmModel = {
+      varNames: ['x1', 'x2'],
+      integer: [false, false],
+      objectives: [
+        { name: 'f1', sense: 'max', coeffs: [q(2), q(-1)] },
+        { name: 'f2', sense: 'max', coeffs: [q(-1), q(2)] },
+      ],
+      system: [{ coeffs: [q(1), q(1)], rel: '>=', rhs: q(2) }],
+      goals: [],
+    }
+    const c = cornerTable(m)
+    expect(c.length).toBeGreaterThan(0)
+    expect(c.every((k) => k.status === 'dominated')).toBe(true)
+  })
+  it('marks a corner dominated by another corner plus a ray', () => {
+    // x1 + x2 >= 2, x1 <= 3 ; max x2 (up to infinity along x2) and max -x1:
+    // corner (3,0) is dominated by (2,0)+ray, corner (0,2) is nondominated
+    const m: ModmModel = {
+      varNames: ['x1', 'x2'],
+      integer: [false, false],
+      objectives: [
+        { name: 'f1', sense: 'max', coeffs: [q(0), q(1)] },
+        { name: 'f2', sense: 'max', coeffs: [q(-1), q(0)] },
+      ],
+      system: [{ coeffs: [q(1), q(1)], rel: '>=', rhs: q(2) }, { coeffs: [q(1), q(0)], rel: '<=', rhs: q(3) }],
+      goals: [],
+    }
+    const byX = (x: number, y: number) => cornerTable(m).find((k) => Math.abs(k.x[0] - x) < 1e-6 && Math.abs(k.x[1] - y) < 1e-6)!
+    expect(byX(3, 0).status).toBe('dominated')
+    expect(byX(2, 0).status).toBe('dominated')
+    expect(byX(0, 2).status).toBe('dominated')
+  })
   it('still finds the optimum when no ray improves', () => {
     const m: ModmModel = {
       varNames: ['x1', 'x2'],

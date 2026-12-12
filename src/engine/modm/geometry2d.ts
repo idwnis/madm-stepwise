@@ -1,5 +1,6 @@
 /** Two-variable geometry: feasible polygon, corner dominance and graphical goal programming (float math). */
-import { toNumber } from './rational';
+import { add, cmp, div, fromNumber, isZero, mul, q, sub, toNumber, type Q } from './rational';
+import { solveLPLogged } from './tableau';
 import type { Goal, LinRow, ModmModel, RegionPlot } from './types';
 
 type Pt = [number, number];
@@ -65,46 +66,65 @@ export function feasiblePolygon(rows: LinRow[]): Pt[] {
 
 const isFar = (p: Pt) => p[0] >= BIG * 0.999 || p[1] >= BIG * 0.999;
 
-/** Unit directions d ≥ 0 along which the region of `hs` is unbounded (its recession cone's extreme rays). */
-function recessionRays(hs: Half[]): Pt[] {
-  const cand: Pt[] = [[1, 0], [0, 1]];
-  for (const h of hs) {
-    const len = Math.hypot(h.a, h.b);
-    if (len < EPS) continue;
-    cand.push([-h.b / len, h.a / len], [h.b / len, -h.a / len]);
-  }
-  return cand.filter((d) => d[0] >= -EPS && d[1] >= -EPS && hs.every((h) => h.a * d[0] + h.b * d[1] <= EPS * Math.max(1, Math.abs(h.a) + Math.abs(h.b))));
-}
-
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const cornerName = (i: number) => (i < 26 ? LETTERS[i]! : `${LETTERS[i % 26]}${Math.floor(i / 26)}`);
 
+/** Exact coordinates of a corner: the intersection (Cramer) of two boundary lines through the float point. */
+function exactCorner(m: ModmModel, p: Pt): [Q, Q] {
+  const lines = [
+    ...m.system.map((r) => ({ a: r.coeffs[0]!, b: r.coeffs[1]!, c: r.rhs })),
+    { a: q(1), b: q(0), c: q(0) },
+    { a: q(0), b: q(1), c: q(0) },
+  ].filter((l) => Math.abs(toNumber(l.a) * p[0] + toNumber(l.b) * p[1] - toNumber(l.c)) <= 1e-6 * Math.max(1, Math.abs(toNumber(l.c))));
+  for (let i = 0; i < lines.length; i++)
+    for (let j = i + 1; j < lines.length; j++) {
+      const u = lines[i]!;
+      const v = lines[j]!;
+      const det = sub(mul(u.a, v.b), mul(u.b, v.a));
+      if (isZero(det)) continue;
+      return [div(sub(mul(u.c, v.b), mul(u.b, v.c)), det), div(sub(mul(u.a, v.c), mul(u.c, v.a)), det)];
+    }
+  return [fromNumber(p[0]), fromNumber(p[1])];
+}
+
+/**
+ * Exact status of each corner. A corner v is dominated iff
+ * max Σ sₖfₖ(x) over the system with sₖfₖ(x) ≥ sₖfₖ(v) is unbounded or beats Σ sₖfₖ(v);
+ * `optimal` = nondominated and attaining every objective's LP optimum.
+ */
+function cornerStatuses(m: ModmModel, corners: Pt[]): RegionPlot['corners'][number]['status'][] {
+  const K = m.objectives.length;
+  if (K === 0) return corners.map(() => 'nondominated');
+  const sg = (k: number) => (m.objectives[k]!.sense === 'max' ? q(1) : q(-1));
+  const g = m.objectives.map((o, k) => o.coeffs.map((c) => mul(sg(k), c)));
+  const varNames = m.varNames;
+  const solve = (c: Q[], extra: LinRow[]) => solveLPLogged({ sense: 'max', c, rows: [...m.system, ...extra], varNames }, 'bigM');
+  const sum = g.reduce((acc, row) => acc.map((x, j) => add(x, row[j]!)), [q(0), q(0)]);
+  const optima = g.map((c) => solve(c, []));
+  const noOptimal = optima.some((s) => s.status !== 'optimal');
+  return corners.map((p) => {
+    const v = exactCorner(m, p);
+    const at = g.map((c) => add(mul(c[0]!, v[0]), mul(c[1]!, v[1])));
+    const sol = solve(sum, g.map((c, k) => ({ coeffs: c, rel: '>=' as const, rhs: at[k]! })));
+    const base = at.reduce(add, q(0));
+    if (sol.status === 'unbounded' || (sol.status === 'optimal' && cmp(sol.value!, base) > 0)) return 'dominated';
+    return !noOptimal && at.every((a, k) => cmp(a, optima[k]!.value!) === 0) ? 'optimal' : 'nondominated';
+  });
+}
+
 /** Corners of the system region, named A, B, … counter-clockwise from the largest x₁ (ties: largest x₂). */
 export function cornerTable(m: ModmModel): RegionPlot['corners'] {
-  const full = feasiblePolygon(m.system);
-  const poly = full.filter((p) => !isFar(p));
+  const poly = feasiblePolygon(m.system).filter((p) => !isFar(p));
   if (poly.length === 0) return [];
-  const rays = full.some(isFar) ? recessionRays(rowHalves(m.system)) : [];
-  const rayGain = rays.map((d) => m.objectives.map((o, i) => (o.sense === 'max' ? 1 : -1) * (toNumber(o.coeffs[0]!) * d[0] + toNumber(o.coeffs[1]!) * d[1])));
   let start = 0;
   poly.forEach((p, i) => {
     const s = poly[start]!;
     if (p[0] > s[0] + EPS || (Math.abs(p[0] - s[0]) <= EPS && p[1] > s[1] + EPS)) start = i;
   });
   const ordered = [...poly.slice(start), ...poly.slice(0, start)];
-  // objective values, sign-adjusted so that bigger is always better
   const f = ordered.map((p) => m.objectives.map((o) => toNumber(o.coeffs[0]!) * p[0] + toNumber(o.coeffs[1]!) * p[1]));
-  const gain = f.map((v) => v.map((x, i) => (m.objectives[i]!.sense === 'max' ? x : -x)));
-  return ordered.map((x, i) => {
-    const mine = gain[i]!;
-    // an unbounded edge that improves an objective, without hurting any, beats every corner; any improvement rules out `optimal`
-    const rayImproves = rayGain.some((g) => g.some((v) => v > EPS));
-    const best = mine.length > 0 && !rayImproves && mine.every((v, k) => gain.every((g) => g[k]! <= v + EPS));
-    const dominated =
-      gain.some((g, j) => j !== i && g.every((v, k) => v >= mine[k]! - EPS) && g.some((v, k) => v > mine[k]! + EPS)) ||
-      rayGain.some((g) => g.every((v) => v >= -EPS) && g.some((v) => v > EPS));
-    return { name: cornerName(i), x, f: f[i]!, status: best ? 'optimal' : dominated ? 'dominated' : 'nondominated' };
-  });
+  const status = cornerStatuses(m, ordered);
+  return ordered.map((x, i) => ({ name: cornerName(i), x, f: f[i]!, status: status[i]! }));
 }
 
 /** Half-planes of the goal's satisfied side, from its unwanted deviations. */
