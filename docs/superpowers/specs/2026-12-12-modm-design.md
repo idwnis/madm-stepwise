@@ -142,8 +142,11 @@ For 2-9…2-11 the book gives no solved values. Checked independently (brute for
   printed model (its answers match it) and notes the difference.
 - Ex 2-8: 0.2x_B in the LP form becomes 0.3x_B in the goal form (p.114); use 0.2.
 - Ex 2-12 p.130: "x₁ + d₂⁻ + d₂⁺ = 12" should be "− d₂⁺".
-- Ex 2-5 p=2: book's f₁ = 1,039,000 is 1,038,600 rounded.
-- Ex 2-10: the P₄ goal is written with d₃⁺ inside (p.122, second form) — the app uses that form, as the book does.
+- Ex 2-5 p=2: book's f₁ = 1,039,000 is the exact optimum ≈ 1,038,660 (x₁ ≈ 230.67, x₂ ≈ 38.66) after the book
+  rounds x₁ to 230.7.
+- Ex 2-10: the book solves with the P₄ goal written with d₃⁺ inside (p.122, second form). Goals have no
+  deviation-on-deviation terms here, so the app uses the equivalent first form 3x₁ + 10x₂ + 2x₃ + 2x₄ ≤ 55
+  (same achievement vector) and says so in a note.
 
 ## 6. Phases
 1. Tableau engine (rational, Big-M + two-phase, iteration log) + tests on textbook LPs.
