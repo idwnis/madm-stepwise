@@ -152,9 +152,10 @@ function System({ p, update }: Props) {
 export function ModelPanel({ p, update }: Props) {
   return (
     <div className="space-y-4">
+      {/* variables first: the coefficient columns below are named from them */}
+      <Variables p={p} update={update} />
       <Objectives p={p} update={update} />
       <System p={p} update={update} />
-      <Variables p={p} update={update} />
     </div>
   );
 }

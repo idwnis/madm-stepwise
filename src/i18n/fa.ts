@@ -984,5 +984,10 @@ export const fa = {
   'modm.ui.badCell': "{{where}}: عدد نیست.",
   'modm.ui.fixCells': "برای دیدن راه‌حل، خانه‌های مشخص‌شده را اصلاح کنید.",
   'modm.ui.goTo': "رفتن به {{tab}}",
+  'app.title.modm': "تصمیم‌گیری چندهدفه، گام‌به‌گام",
+  'app.subtitle.modm': "حل تشریحی مسائل MODM، از مدل تا جدول‌های سیمپلکس",
+  'app.docTitle.modm': "تصمیم‌گیری چندهدفه، گام‌به‌گام | حل تشریحی محدودیت اپسیلون، وزن‌دهی، لکسیکوگراف، معیار جامع و برنامه‌ریزی آرمانی",
+  'modm.ui.targetShort': "مقدار آرمانی",
+  'modm.ui.weightShort': "وزن",
   'modm.ui.steps': "گام‌های حل",
 } as const satisfies Record<MessageKey, string>;

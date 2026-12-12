@@ -49,7 +49,7 @@ export function App() {
   const [modmIn, setModmIn] = useState<Incoming<ModmProblem> | null>(null);
   const seq = useRef(0);
   useEffect(() => {
-    localStorage.setItem('side', side);
+    try { localStorage.setItem('side', side); } catch { /* storage unavailable: the hash still names the side */ }
     if (side === 'modm') setModmSeen(true);
   }, [side]);
 

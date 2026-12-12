@@ -982,6 +982,11 @@ export const en = {
   'modm.ui.badCell': "{{where}}: not a number.",
   'modm.ui.fixCells': "Fix the marked cells to see the solution.",
   'modm.ui.goTo': "Go to {{tab}}",
+  'app.title.modm': "MODM Stepwise",
+  'app.subtitle.modm': "Multi-objective decision making, worked out step by step",
+  'app.docTitle.modm': "MODM Stepwise | Step-by-step ε-constraint, weighting, lexicographic, global criterion and goal programming",
+  'modm.ui.targetShort': "Target",
+  'modm.ui.weightShort': "weight",
   'modm.ui.steps': "Solution steps",
 } as const;
 

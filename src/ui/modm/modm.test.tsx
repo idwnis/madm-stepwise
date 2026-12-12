@@ -104,10 +104,68 @@ describe('MADM | MODM switch', () => {
     expect(screen.queryByRole('textbox', { name: /وزن.*G1/ })).toBeNull();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
     expect(screen.getAllByRole('textbox', { name: /وزن/ }).length).toBeGreaterThan(0);
-    await act(async () => { fireEvent.change(screen.getByRole('spinbutton', { name: /اولویت G2/ }), { target: { value: '2' } }); });
+    // priority is typed text: Persian digits work, and a whole number ≥ 1 applies at once
+    const prio = screen.getByRole('textbox', { name: /اولویت G2/ }) as HTMLInputElement;
+    await act(async () => { fireEvent.change(prio, { target: { value: '۲' } }); });
     expect(screen.queryAllByRole('textbox', { name: /وزن/ }).length).toBe(0);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'وزن‌ها' })); });
     expect(screen.getAllByRole('textbox', { name: /وزن/ }).length).toBeGreaterThan(0);
+    await wait(300);
+    expect(JSON.parse(localStorage.getItem('modm-problem-v1')!).goals.map((g: { priority: number }) => g.priority)).toEqual([1, 2]);
+  });
+
+  it('priority: clearing does not snap back while typing; leaving the field clamps to a whole number ≥ 1', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(tab(/آرمان‌ها/)); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    const prio = screen.getByRole('textbox', { name: /اولویت G1/ }) as HTMLInputElement;
+    expect(prio.value).toBe('۱');
+    await act(async () => { fireEvent.change(prio, { target: { value: '' } }); });
+    expect(prio.value).toBe('');
+    expect(prio.getAttribute('aria-invalid')).toBe('true');
+    await act(async () => { fireEvent.change(prio, { target: { value: '۳' } }); });
+    await act(async () => { fireEvent.blur(prio); });
+    expect(prio.value).toBe('۳');
+    await act(async () => { fireEvent.change(prio, { target: { value: '0' } }); });
+    await act(async () => { fireEvent.blur(prio); });
+    expect(prio.value).toBe('۱');
+    await act(async () => { fireEvent.change(prio, { target: { value: '2.7' } }); });
+    await act(async () => { fireEvent.blur(prio); });
+    expect(prio.value).toBe('۲');
+  });
+
+  it('a bad goal weight stays visible even when the weights are closed', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(tab(/آرمان‌ها/)); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'وزن‌ها' })); });
+    const w = screen.getByRole('textbox', { name: /وزن d⁻ در G1/ });
+    await act(async () => { fireEvent.change(w, { target: { value: 'x' } }); });
+    // the toggle is gone while a weight is bad, and the bad weight is still on screen
+    expect(screen.queryByRole('button', { name: 'وزن‌ها' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: /وزن d⁻ در G1/ }).getAttribute('aria-invalid')).toBe('true');
+    await act(async () => { fireEvent.change(screen.getByRole('textbox', { name: /وزن d⁻ در G1/ }), { target: { value: '2' } }); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'وزن‌ها' })); });
+    expect(screen.queryByRole('textbox', { name: /وزن d⁻ در G1/ })).toBeNull();
+  });
+
+  it('the header title and the document title follow the side', async () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('تصمیم‌گیری چندشاخصه، گام‌به‌گام');
+    await toModm();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('تصمیم‌گیری چندهدفه، گام‌به‌گام');
+    expect(document.title).toMatch(/^تصمیم‌گیری چندهدفه/);
+    await toMadm();
+    expect(document.title).toMatch(/^تصمیم‌گیری چندشاخصه/);
+  });
+
+  it('the model tab lists the decision variables first', async () => {
+    render(<App />);
+    await toModm();
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titles.slice(0, 3)).toEqual(['متغیرهای تصمیم', 'توابع هدف', 'محدودیت‌ها']);
   });
 
   it('method: picking a method shows its settings; solution shows steps', async () => {
