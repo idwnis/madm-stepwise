@@ -859,13 +859,19 @@ export const en = {
   'modm.explain.goalLP': "Each goal gets an under-achievement d⁻ and an over-achievement d⁺; the unwanted ones are minimised level by level over {{levels}} priority levels.",
   'modm.explain.goalAchievement': "No column can improve a level without hurting a higher one. Achievement: {{achievement}}.",
   'modm.explain.goalAgree': "The multi-priority tableau and the level-by-level LPs reach the same achievement at every level.",
-  'modm.explain.goalDisagree': "The multi-priority tableau and the level-by-level LPs reach different achievements.",
+  'modm.explain.goalDisagree': "The multi-priority tableau and the level-by-level LPs reach different achievements: {{achievementA}} vs {{achievementB}}.",
   'modm.explain.goalResult': "Unwanted deviation left at each priority level: {{achievement}}.",
   'modm.goal.altOptima': "Both methods reach the same achievement but at different points: the goals have alternative optimal solutions.",
   'modm.goal.unreachable': "The goals of priority P{{level}} cannot be fully met; {{value}} of unwanted deviation remains.",
   'modm.table.deviations': "Deviations from the goals",
   'modm.col.dMinus': "d⁻ (under)",
   'modm.col.dPlus': "d⁺ (over)",
+  'modm.goal.badCoeffs': "Goal {{goal}} must have one coefficient per variable ({{expected}}).",
+  'modm.goal.badPriority': "The priority of goal {{goal}} must be a whole number, 1 or more.",
+  'modm.goal.badWeight': "The weights of goal {{goal}} cannot be negative.",
+  'modm.table.agreement': "Multi-priority tableau vs level-by-level LPs",
+  'modm.col.modeA': "Multi-priority tableau",
+  'modm.col.modeB': "Level by level",
 } as const;
 
 export type MessageKey = keyof typeof en;

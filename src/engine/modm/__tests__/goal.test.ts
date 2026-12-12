@@ -144,6 +144,33 @@ describe('goal programming errors and agreement', () => {
       expect(o.steps.some((s) => (s.tableaux?.length ?? 0) > 0)).toBe(true)
     }
   })
+  const bad = (patch: Partial<Goal>): ModmModel => ({ ...ex2_12.model, goals: ex2_12.model.goals.map((x, i) => (i === 1 ? { ...x, ...patch } : x)) })
+  const cases: [string, Partial<Goal>, string][] = [
+    ['negative weight d⁻', { weightMinus: q(-1) }, 'modm.goal.badWeight'],
+    ['negative weight d⁺', { weightPlus: q(-2) }, 'modm.goal.badWeight'],
+    ['priority 0', { priority: 0 }, 'modm.goal.badPriority'],
+    ['fractional priority', { priority: 1.5 }, 'modm.goal.badPriority'],
+    ['short coefficients', { coeffs: [q(1)] }, 'modm.goal.badCoeffs'],
+    ['long coefficients', { coeffs: [q(1), q(0), q(2)] }, 'modm.goal.badCoeffs'],
+  ]
+  for (const [label, patch, code] of cases) {
+    it(`${label} → ${code} in every mode, no throw`, () => {
+      for (const mode of MODES) {
+        const o = solveModm(bad(patch), { id: 'goal', mode }, precise)
+        expect(o.ok).toBe(false)
+        expect(o.issues).toEqual([expect.objectContaining({ code, severity: 'error', params: expect.objectContaining({ goal: 'demand1' }) })])
+      }
+    })
+  }
+  it('mode both: the agreement step tables A and B side by side', () => {
+    const o = solveGoal(ex2_12.model, 'both', precise)
+    const st = o.steps.find((s) => s.id === 'agreement')!
+    const t = st.tables![0]!
+    expect(t.colLabels).toEqual([{ kind: 'key', key: 'modm.col.modeA' }, { kind: 'key', key: 'modm.col.modeB' }])
+    expect(t.rowLabels).toHaveLength(2 + 4)
+    expect(t.values[0]).toEqual(['5/2', '5/2'])
+    expect(t.values[5]).toEqual(['11/2', '11/2'])
+  })
   it('agreement: same iff achievement vectors are equal; altOptima note when x differs', () => {
     const r = (x: number[], ach: number[]): ModmResult => ({ x: x.map(fromNumber), objectives: [], achievement: ach.map(fromNumber) })
     expect(goalAgreement(r([1, 2], [0, 3]), r([1, 2], [0, 3]))).toEqual({ same: true })

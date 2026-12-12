@@ -1,4 +1,4 @@
-import type { LabelRef, Outcome, Step } from '../../core/types';
+import type { Issue, LabelRef, Outcome, Step } from '../../core/types';
 import { err, fail, keyLabel, succeed } from '../../core/outcome';
 import { cmp, isZero, q, sign, sub, type Q } from '../rational';
 import { linearLatex, qLatex, varLatex } from '../latex';
@@ -78,6 +78,7 @@ type Run = { ok: true; x: Q[]; achievement: Q[]; steps: Step[] } | { ok: false; 
 
 /** Mode A: one multi-priority tableau (Lee). */
 function runPriority(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[]): Run {
+  // with non-negative weights (checked in solveGoal) every level is bounded below by 0: never unbounded
   const sol = solvePriorityLP(p);
   const optimal = sol.status === 'optimal';
   const step: Step = {
@@ -118,8 +119,21 @@ const achievementText = (a: Q[], priorities: number[], o: ModmOptions) => a.map(
  * 'both' runs A then B, reports A's solution and compares the two.
  * Integer variables are not handled yet.
  */
+/** First problem in the goals' data (user input), or null. */
+function goalIssue(m: ModmModel): Issue | null {
+  const n = m.varNames.length;
+  for (const g of m.goals) {
+    if (g.coeffs.length !== n) return err('modm.goal.badCoeffs', { goal: g.name, expected: n });
+    if (!Number.isInteger(g.priority) || g.priority < 1) return err('modm.goal.badPriority', { goal: g.name });
+    if (sign(g.weightMinus) < 0 || sign(g.weightPlus) < 0) return err('modm.goal.badWeight', { goal: g.name });
+  }
+  return null;
+}
+
 export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome<ModmResult> {
   if (m.goals.length === 0) return fail([err('modm.noGoals')]);
+  const issue = goalIssue(m);
+  if (issue) return fail([issue]);
   if (mode !== 'priorityTableau' && mode !== 'sequential' && mode !== 'both') return fail([err('modm.invalidMethod', { field: 'mode' })]);
   const n = m.varNames.length;
   const p = buildGoalLP(m);
@@ -148,7 +162,22 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
     steps.push({
       id: 'agreement',
       titleKey: 'modm.step.goalAgreement',
-      explanation: { key: r.agreement.same ? 'modm.explain.goalAgree' : 'modm.explain.goalDisagree', params: {} },
+      explanation: {
+        key: r.agreement.same ? 'modm.explain.goalAgree' : 'modm.explain.goalDisagree',
+        params: { achievementA: achievementText(results[0]!.achievement!, priorities, o), achievementB: achievementText(results[1]!.achievement!, priorities, o) },
+      },
+      tables: [
+        {
+          id: 'agreement',
+          titleKey: 'modm.table.agreement',
+          rowLabels: [
+            ...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })),
+            ...priorities.map((pr) => keyLabel(`P${pr}`)),
+          ],
+          colLabels: [keyLabel('modm.col.modeA'), keyLabel('modm.col.modeB')],
+          values: [...m.varNames.map((_, j) => results.map((x) => fmt(x.x[j]!, o))), ...priorities.map((_, k) => results.map((x) => fmt(x.achievement![k]!, o)))],
+        },
+      ],
       ...(r.agreement.note ? { notes: [{ key: r.agreement.note }] } : {}),
     });
   }
