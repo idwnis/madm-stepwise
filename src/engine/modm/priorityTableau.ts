@@ -92,8 +92,11 @@ const isUnitCol = (body: Q[][], j: number, i: number): boolean =>
 
 function initialWork(p: PriorityLP): Work {
   const n = p.varNames.length;
-  for (const level of p.levels)
+  p.levels.forEach((level, k) => {
+    if (level.length !== n)
+      throw new RangeError(`levels[${k}] has ${level.length} weights; expected ${n} (one per varNames column)`);
     if (level.some((w) => sign(w) < 0)) throw new RangeError('Priority weights must be non-negative');
+  });
   const rows = p.rows.map(nonNegativeRhs);
   const m = rows.length;
   const colNames = [...p.varNames];
@@ -118,21 +121,26 @@ function initialWork(p: PriorityLP): Work {
       throw new RangeError(`initialBasis[${i}] is not a unit column of row ${i + 1}`);
     take(i, j);
   });
+  // Inequality rows always get their slack / surplus column, even when an
+  // explicit initial basis names another basic variable for the row.
   rows.forEach((row, i) => {
-    if (basis[i]! >= 0) return;
-    if (row.rel === '<=') take(i, addCol(`s${i + 1}`, false, i, ONE));
-    else {
-      if (row.rel === '>=') addCol(`e${i + 1}`, false, i, q(-1));
-      // a ready +1 unit column of this row (the d⁻ of a goal row)
-      const j = Array.from({ length: n }, (_, c) => c).find((c) => !used.has(c) && isUnitCol(body, c, i));
-      if (j !== undefined) take(i, j);
+    const given = basis[i]! >= 0;
+    if (row.rel === '<=') {
+      const s = addCol(`s${i + 1}`, false, i, ONE);
+      if (!given) take(i, s);
+      return;
     }
+    if (row.rel === '>=') addCol(`e${i + 1}`, false, i, q(-1));
+    if (given) return;
+    // a ready +1 unit column of this row (the d⁻ of a goal row)
+    const j = Array.from({ length: n }, (_, c) => c).find((c) => !used.has(c) && isUnitCol(body, c, i));
+    if (j !== undefined) take(i, j);
   });
   rows.forEach((_, i) => {
     if (basis[i]! < 0) take(i, addCol(`a${i + 1}`, true, i, ONE));
   });
   const N = colNames.length;
-  const userLevels = p.levels.map((level) => Array.from({ length: N }, (_, j) => (j < n ? (level[j] ?? ZERO) : ZERO)));
+  const userLevels = p.levels.map((level) => Array.from({ length: N }, (_, j) => (j < n ? level[j]! : ZERO)));
   const hasArt = isArt.some(Boolean);
   const cj = hasArt ? [isArt.map((a) => (a ? ONE : ZERO)), ...userLevels] : userLevels;
   const priorities = [...(hasArt ? [0] : []), ...p.levels.map((_, k) => k + 1)];

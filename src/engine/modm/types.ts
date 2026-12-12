@@ -67,12 +67,14 @@ export interface PriorityLP {
   rows: LinRow[];
   /** One name per column of `coeffs` (x…, d…). */
   varNames: string[];
-  /** levels[k][col] = weight (≥ 0) of column `col` at priority P(k+1). */
+  /** levels[k][col] = weight (≥ 0) of column `col` at priority P(k+1); each row has varNames.length entries. */
   levels: Q[][];
   /**
    * Optional starting basic column (an index into `varNames`) per row; it must
    * be a +1 unit column of that row. Missing or −1 = default: a +1 unit column
    * of the row (the d⁻ of a goal row), the slack of a ≤ row, else an artificial.
+   * A row with a negative rhs is first multiplied by −1, so its d⁺ becomes the
+   * +1 unit column. Inequality rows keep their slack / surplus column either way.
    */
   initialBasis?: number[];
 }

@@ -169,6 +169,13 @@ describe('solvePriorityLP', () => {
     const sol = solvePriorityLP(ex212)
     expect(sol.status).toBe('optimal')
     const last = checkLog(sol)
+    // entering sequence: x1 at P0, x2 at P1, d1⁺ at P4; leaving a1, d1⁻, d3⁻
+    const pivots = sol.iterations.filter((t) => t.entering !== undefined)
+    expect(pivots.map((t) => [at(t.colNames, t.entering!), at(t.priorities, t.enteringLevel!), at(t.colNames, at(t.basis, t.leaving!))])).toEqual([
+      ['x1', 0, 'a1'],
+      ['x2', 1, 'd1-'],
+      ['d1+', 4, 'd3-'],
+    ])
     const x = sol.x!
     expect(nums(x.slice(0, 2))).toEqual([5 / 2, 21 / 2])
     expect(sol.achievement).toEqual([q(0), q(0), q(0), q(11, 2)])
@@ -221,6 +228,29 @@ describe('solvePriorityLP', () => {
     const last = checkLog(sol)
     expect(at(last.priorities, 0)).toBe(0)
     expect(sign(at(last.zb, 0))).toBe(1)
+  })
+
+  it('an explicit initial basis on a ≤ row keeps the row an inequality (its slack is still added)', () => {
+    // x3 ≤ 10 with x3 as the starting basic variable; P1 minimises x3 → x3 = 0
+    const sol = solvePriorityLP({ rows: [{ coeffs: [q(1)], rel: '<=', rhs: q(10) }], varNames: ['x3'], levels: [[q(1)]], initialBasis: [0] })
+    const t0 = at(sol.iterations, 0)
+    expect(t0.colNames).toEqual(['x3', 's1'])
+    expect(t0.basis).toEqual([0])
+    expect(sol.status).toBe('optimal')
+    checkLog(sol)
+    expect(sol.x).toEqual([q(0)])
+    expect(sol.achievement).toEqual([q(0)])
+  })
+
+  it('an explicit initial basis on a ≥ row keeps its surplus column', () => {
+    const sol = solvePriorityLP({ rows: [{ coeffs: [q(1)], rel: '>=', rhs: q(4) }], varNames: ['x3'], levels: [[q(1)]], initialBasis: [0] })
+    expect(at(sol.iterations, 0).colNames).toEqual(['x3', 'e1'])
+    expect(sol.x).toEqual([q(4)])
+    checkLog(sol)
+  })
+
+  it('rejects a level whose length differs from varNames', () => {
+    expect(() => solvePriorityLP({ ...ex212, levels: [Qs([0, 0, 1])] })).toThrow(RangeError)
   })
 
   it('honours an explicit initial basis', () => {
