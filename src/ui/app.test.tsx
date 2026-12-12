@@ -188,6 +188,19 @@ describe('app', () => {
     expect(document.getElementById('study')).toBeNull();
   });
 
+  it('a #modm/goals link from the glossary, opened on the MADM side, lands on the MODM goals tab', async () => {
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const group = await screen.findByRole('radiogroup', { name: 'فیلتر فصل' });
+    await act(async () => { fireEvent.click(within(group).getByRole('radio', { name: 'فصل ۲' })); });
+    const link = document.querySelector('#term-goal a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#modm/goals');
+    await act(async () => { fireEvent.click(link); });
+    await act(async () => { dispatchEvent(new PopStateEvent('popstate')); });
+    expect(await screen.findByRole('heading', { name: 'آرمان‌ها' }, { timeout: 4000 })).toBeTruthy();
+    expect(location.hash).toBe('#modm/goals');
+  });
+
   it('opens the decision report, with robustness and no accessibility violations, and goes back', async () => {
     const { container } = render(<App />);
     await loadSample(CARS);

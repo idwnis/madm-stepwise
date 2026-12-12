@@ -203,7 +203,7 @@ const CH2: Q0[] = [
   MC(40, 'در نمونه‌ی مثال ۲-۱۲ برنامه (P1 سود ≥ ۴۲۰، P2 تقاضای ۱ ≤ ۱۲، P3 بودجه ≤ ۶۰۰۰، P4 تقاضای ۲ ≥ ۱۶)، بالاترین سطحی که نمی‌توان کاملاً برآورده کرد کدام است؟',
     'In the app’s Example 2-12 sample (P1 profit ≥ 420, P2 demand 1 ≤ 12, P3 budget ≤ 6000, P4 demand 2 ≥ 16), which is the highest level that cannot be fully met?',
     [['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3'], ['P4', 'P4']], 3,
-    'جواب x₁ = 2.5 و x₂ = 10.5 است. سه آرمان اول برقرارند، اما x₂ فقط ۱۰٫۵ است و آرمان P4 به اندازه‌ی d⁻ = 5.5 کم می‌آورد.',
+    'جواب x₁ = 2.5 و x₂ = 10.5 است. سه آرمان اول برقرارند، اما x₂ فقط ۱۰٫۵ است و آرمان P4 به اندازه‌ی ۵٫۵ کم می‌آورد (d⁻ = 5.5).',
     'The solution is x₁ = 2.5, x₂ = 10.5. The first three goals hold, but x₂ is only 10.5, so the P4 goal falls short by d⁻ = 5.5.', 'underachievement'),
   TF(41, 'در مثال ۲-۱۳ (مثال ۲-۱۲ به‌علاوه‌ی آرمان پنجم و کم‌اولویت x₁ = x₂)، افزودن آرمان جدید مقدار x را تغییر نمی‌دهد.',
     'In Example 2-13 (Example 2-12 plus a fifth, lowest-priority goal x₁ = x₂), adding the new goal does not change x.', true,
@@ -216,7 +216,7 @@ const CH2: Q0[] = [
     'Risk is minimized first: x₁ drops to its smallest allowed value, 200. Then profit is maximized with that kept, so x₂ rises to 700. The order of the priorities changes the answer.', 'absolutePriority'),
   TF(43, 'در نمونه‌ی مثال ۲-۵ برنامه (سود 4000x₁ + 3000x₂)، با رفتن از p = 1 به p = 2 سود جواب بیشتر می‌شود.',
     'In the app’s Example 2-5 sample (profit 4000x₁ + 3000x₂), going from p = 1 to p = 2 raises the profit of the solution.', true,
-    'با p = 1 جواب (۲۵۰، ۰) و سود ۱٬۰۰۰٬۰۰۰ است؛ با p = 2 جواب نزدیک (230.7، 38.6) و سود حدود ۱٬۰۳۸٬۶۰۰ می‌شود. توان ۲ فاصله‌ی بزرگ‌تر را بیشتر جریمه می‌کند و جواب را از حالت افراطی دور می‌کند.',
+    'با p = 1 جواب (۲۵۰، ۰) و سود ۱٬۰۰۰٬۰۰۰ است؛ با p = 2 جواب نزدیک (۲۳۰٫۷ ، ۳۸٫۶) و سود حدود ۱٬۰۳۸٬۶۰۰ می‌شود. توان ۲ فاصله‌ی بزرگ‌تر را بیشتر جریمه می‌کند و جواب را از حالت افراطی دور می‌کند.',
     'With p = 1 the solution is (250, 0) with profit 1,000,000; with p = 2 it is near (230.7, 38.6) with profit about 1,038,600. The power 2 punishes the larger distance more and moves the solution away from the extreme.', 'globalCriterion'),
 ];
 

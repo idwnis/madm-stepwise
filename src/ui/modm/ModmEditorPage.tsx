@@ -60,9 +60,12 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
     addEventListener('popstate', on);
     return () => removeEventListener('popstate', on);
   }, []);
-  // on becoming the shown side, the address names this editor's tab
+  // On becoming the shown side: a link such as #modm/goals names the tab to open (adopt it, whatever order the
+  // App's and this editor's popstate handlers ran in); the bare placeholder #modm gets this editor's current tab.
   useEffect(() => {
-    if (active && location.hash !== `#modm/${tab}`) history.replaceState(null, '', `#modm/${tab}`);
+    if (!active) return;
+    const named = tabFromHash();
+    if (named) { if (named !== tab) setTabState(named); } else history.replaceState(null, '', `#modm/${tab}`);
   }, [active]);
   useEffect(() => {
     if (!active) return;
