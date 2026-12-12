@@ -152,6 +152,8 @@ export interface ModmOptions extends EngineOptions {
 export interface ModmResult {
   x: Q[];
   objectives: Q[];
+  /** Optimum of the single LP solved last (weighting Z, global criterion value, ε-constraint kept objective). */
+  value?: Q;
   deviations?: { minus: Q; plus: Q }[];
   achievement?: Q[];
   agreement?: { same: boolean; note?: string };
