@@ -5,10 +5,14 @@
  *
  * Rules: Max enters the most positive Cj − Zj, Min the most negative, ties to
  * the lowest column index. Leaving row: smallest ratio over positive
- * pivot-column entries, ties to the lowest basic-variable column index. Right
- * after a degenerate pivot (ratio 0) the entering choice switches to Bland's
- * rule (lowest improving column) until the objective moves again; plain
- * tie-breaking does not prevent cycling (Chvátal's example cycles under it).
+ * pivot-column entries, ties to the lowest basic-variable column index.
+ *
+ * Deviations from that convention are labelled on the snapshot (`rule`):
+ * - 'bland': once a basis repeats (a cycle; plain tie-breaking does not prevent
+ *   it, e.g. Chvátal's example), the rest of that phase enters the lowest
+ *   improving column (Bland's rule), which always terminates.
+ * - 'driveOut': after phase 1, an artificial still basic at zero is pivoted out
+ *   on a non-zero non-artificial entry, whatever its Cj − Zj.
  */
 import { type Q, add, cmp, div, isZero, mul, neg, q, sign, sub } from './rational';
 import { type BM, bm, cmpBM, mulBMQ, subBM, addBM } from './bigm';
@@ -82,12 +86,17 @@ function pivot(w: Work, r: number, e: number): void {
 
 /** Runs simplex iterations on `w`, logging each tableau. */
 function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 'optimal' | 'unbounded' {
-  let degenerate = false;
+  let bland = false;
+  const seen = new Set<string>();
   for (let k = 0; k < MAX_PIVOTS; k++) {
     const snap = snapshot(w, phase);
     log.push(snap);
-    const e = chooseEntering(snap.cjMinusZj, sense, degenerate);
+    const key = [...w.basis].sort((a, b) => a - b).join(',');
+    if (seen.has(key)) bland = true;
+    seen.add(key);
+    const e = chooseEntering(snap.cjMinusZj, sense, bland);
     if (e < 0) return 'optimal';
+    if (bland) snap.rule = 'bland';
     const ratios = w.body.map((row, i) => (sign(row[e]!) > 0 ? div(w.b[i]!, row[e]!) : null));
     snap.entering = e;
     snap.ratios = ratios;
@@ -104,7 +113,6 @@ function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 
     }
     if (r < 0) return 'unbounded';
     snap.leaving = r;
-    degenerate = isZero(ratios[r]!);
     pivot(w, r, e);
   }
   throw new Error('Simplex did not terminate');
@@ -211,6 +219,8 @@ export function solveLPLogged(lp: LP, mode: ArtificialMode): LPSolution {
     const last = log[log.length - 1]!;
     last.entering = e;
     last.leaving = r;
+    last.ratios = w.b.map((bi, i) => (i === r ? div(bi, w.body[r]![e]!) : null));
+    last.rule = 'driveOut';
     pivot(w, r, e);
     log.push(snapshot(w, 1));
   }

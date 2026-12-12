@@ -43,6 +43,12 @@ export interface TableauSnapshot {
   leaving?: number;
   /** Per row: b / pivot-column entry, or null when that entry is not positive. */
   ratios?: (Q | null)[];
+  /**
+   * Set when this pivot does not follow the usual entering rule (message key
+   * for a labelled note): 'bland' = anti-cycling after a repeated basis,
+   * 'driveOut' = pivoting a zero-level artificial out after phase 1.
+   */
+  rule?: 'bland' | 'driveOut';
 }
 
 export interface LPSolution {
