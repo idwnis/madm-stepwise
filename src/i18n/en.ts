@@ -875,6 +875,19 @@ export const en = {
   'modm.table.agreement': "Multi-priority tableau vs level-by-level LPs",
   'modm.col.modeA': "Multi-priority tableau",
   'modm.col.modeB': "Level by level",
+  'modm.bb.nodeLimit': "Branch-and-bound stopped after {{limit}} nodes; the best integer solution found so far is shown, and it may not be optimal.",
+  'modm.bb.qpInteger': "The global criterion with p = 2 cannot be used with integer variables: branch-and-bound is only available for linear models.",
+  'modm.explain.bbOptimal': "Branch-and-bound over {{nodes}} nodes; best integer value: {{value}}.",
+  'modm.explain.bbInfeasible': "Branch-and-bound explored {{nodes}} nodes and found no integer solution.",
+  'modm.explain.goalBB': "Branch-and-bound over {{nodes}} nodes, each solved with the multi-priority tableau. Best integer achievement: {{achievement}}.",
+  'modm.note.bbNodeLimit': "The search stopped at the limit of {{limit}} nodes.",
+  'modm.step.qpStart': "Starting vertex (simplex)",
+  'modm.explain.qpStart': "The simplex method finds a corner of the feasible region to start from: ({{x}}).",
+  'modm.step.qp': "Minimising the squared criterion (active set)",
+  'modm.qp.notSimplex': "With p = 2 the criterion is quadratic, so these are not simplex tables: each row is one iterate of the active-set method, with the constraints held as equalities and their multipliers ({{iterations}} iterations). All multipliers ≥ 0 in the last row means the point is optimal.",
+  'modm.table.activeSet': "Active-set iterations",
+  'modm.col.activeSet': "Active constraints",
+  'modm.col.multipliers': "Multipliers",
 } as const;
 
 export type MessageKey = keyof typeof en;

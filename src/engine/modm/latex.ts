@@ -46,9 +46,12 @@ function nonNeg(names: string[], integer?: boolean[]): string[] {
   return out;
 }
 
-/** A single-objective LP in the book layout. `objective` is the objective's LaTeX name (default `z`). */
-export function lpLatex(lp: LP, objective = 'z'): string {
-  const lines = [`& \\${lp.sense === 'max' ? 'max' : 'min'} ${objective} = ${linearLatex(lp.c, lp.varNames)}`];
+/**
+ * A single-objective LP in the book layout. `objective` is the objective's
+ * LaTeX name (default `z`); `body` replaces the linear form `c·x` (e.g. a quadratic criterion).
+ */
+export function lpLatex(lp: LP, objective = 'z', body?: string): string {
+  const lines = [`& \\${lp.sense === 'max' ? 'max' : 'min'} ${objective} = ${body ?? linearLatex(lp.c, lp.varNames)}`];
   if (lp.rows.length) {
     lines.push('& \\text{s.t.}');
     for (const r of lp.rows) lines.push(`& \\quad ${rowLatex(r, lp.varNames)}`);

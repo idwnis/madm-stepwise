@@ -117,10 +117,9 @@ describe('global criterion p = 1 (Ex 2-5)', () => {
     expect(nums(r.objectives)).toEqual([1000000, 250])
     checkShape(o)
   })
-  it('p = 2 is not implemented yet', () => {
-    const o = solveModm(ex2_5.model, { id: 'globalCriterion', p: 2 }, precise)
-    expect(o.ok).toBe(false)
-    expect(o.issues[0]!.code).toBe('modm.notImplemented')
+  it('criterion value at (250, 0) is exactly 3/13', () => {
+    const r = value(solveModm(ex2_5.model, ex2_5.method!, precise))
+    expect(eqQ(r.value, q(3, 13))).toBe(true)
   })
   it('Review Focus 5: f* = 0 → modm.zeroIdeal naming the objective', () => {
     const m: ModmModel = { ...ex2_5.model, objectives: [ex2_5.model.objectives[0]!, { ...both('min', [1, 0]), name: 'low' }] }

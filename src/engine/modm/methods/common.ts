@@ -5,6 +5,7 @@ import { add, formatQ, mul, q, toNumber, type Q } from '../rational';
 import { lpLatex, modelLatex } from '../latex';
 import { regionPlot } from '../geometry2d';
 import { solveLPLogged } from '../tableau';
+import { BB_NODE_LIMIT, branchAndBound, lpRelaxation } from '../branchAndBound';
 import type { LP, LPSolution, ModmModel, ModmOptions, ModmResult } from '../types';
 
 export const fmt = (x: Q, o: ModmOptions): string => formatQ(x, displayDecimals(o));
@@ -45,13 +46,21 @@ export function statusIssue(sol: LPSolution): Issue | null {
 export interface SolvedLP {
   sol: LPSolution;
   step: Step;
+  /** Warnings from the solve (B&B node limit). */
+  issues: Issue[];
 }
+
+export const anyInteger = (integer: boolean[] = []): boolean => integer.some(Boolean);
 
 /**
  * Solves `lp` and returns its step (tableaux; formula when `withFormula`).
  * Explanation: `modm.explain.lpOptimal` (+ `value`) or `modm.explain.lpInfeasible|lpUnbounded`.
+ * When any `integer[j]` is set (a prefix of the LP's columns), the LP is solved
+ * by branch-and-bound: the step carries the tree (node tableaux on each node),
+ * the root relaxation's tableaux, and `sol` is the best integer solution.
  */
-export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params = {}, withFormula = false): SolvedLP {
+export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params = {}, withFormula = false, integer: boolean[] = []): SolvedLP {
+  if (anyInteger(integer)) return solveIntegerStep(id, titleKey, lp, o, params, withFormula, integer);
   const sol = solveLPLogged(lp, o.artificial);
   const key = sol.status === 'optimal' ? 'modm.explain.lpOptimal' : sol.status === 'infeasible' ? 'modm.explain.lpInfeasible' : 'modm.explain.lpUnbounded';
   const step: Step = {
@@ -62,12 +71,34 @@ export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, 
     explanation: { key, params: { ...params, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
     ...(sol.alternativeOptima ? { notes: [{ key: 'modm.note.alternativeOptima' }] } : {}),
   };
-  return { sol, step };
+  return { sol, step, issues: [] };
 }
 
-/** Fails with the LP's status issue, keeping every step so far (tableaux included). */
+function solveIntegerStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params, withFormula: boolean, integer: boolean[]): SolvedLP {
+  const bb = branchAndBound(lpRelaxation(lp, o.artificial), integer, lp.sense);
+  const best = bb.best?.sol;
+  const sol: LPSolution = best
+    ? { status: 'optimal', x: best.x!, value: best.value!, iterations: best.iterations }
+    : { status: bb.rootStatus === 'unbounded' ? 'unbounded' : 'infeasible', iterations: bb.tree.iterations as LPSolution['iterations'] };
+  const key = best ? 'modm.explain.bbOptimal' : sol.status === 'unbounded' ? 'modm.explain.lpUnbounded' : 'modm.explain.bbInfeasible';
+  const step: Step = {
+    id,
+    titleKey,
+    ...(withFormula ? { formula: lpLatex(lp) } : {}),
+    tableaux: bb.tree.iterations,
+    tree: bb.tree,
+    explanation: { key, params: { ...params, nodes: bb.nodes, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
+    ...(bb.issues.length ? { notes: [{ key: 'modm.note.bbNodeLimit', params: { limit: BB_NODE_LIMIT } }] } : {}),
+  };
+  // the node cap stopped the search before any integer point: that is the failure, not infeasibility
+  const issues = bb.issues.length && !best ? [err('modm.bb.nodeLimit', { limit: BB_NODE_LIMIT })] : bb.issues;
+  return { sol, step, issues };
+}
+
+/** Fails with the LP's status issue (unless an error is already given), keeping every step so far (tableaux included). */
 export function failLP(sol: LPSolution, steps: Step[], issues: Issue[] = []): Outcome<ModmResult> {
-  return fail([...issues, statusIssue(sol)!], steps);
+  const hasError = issues.some((i) => i.severity === 'error');
+  return fail(hasError ? issues : [...issues, statusIssue(sol)!], steps);
 }
 
 export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, o: ModmOptions, params: Params = {}): Step {

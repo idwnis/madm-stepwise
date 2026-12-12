@@ -28,12 +28,12 @@ export function epsConstraint(m: ModmModel, method: Eps, o: ModmOptions): Outcom
       bounds: method.bounds.map((b) => `${m.objectives[b.objective]!.name} ${b.rel} ${fmt(b.value, o)}`).join('; '),
     }),
   ];
-  const { sol, step } = solveStep('lp', 'modm.step.solveLP', lp, o);
+  const { sol, step, issues } = solveStep('lp', 'modm.step.solveLP', lp, o, {}, false, m.integer);
   steps.push(step);
-  if (sol.status !== 'optimal') return failLP(sol, steps);
+  if (sol.status !== 'optimal') return failLP(sol, steps, issues);
 
   const r = finalResult(m, sol.x!, sol.value);
   pushPlot(steps, m, r.x);
   steps.push(resultStep(m, r, 'modm.explain.epsConstraintResult', o, { objective: kept.name }));
-  return succeed(r, steps);
+  return succeed(r, steps, issues);
 }

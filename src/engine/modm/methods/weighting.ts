@@ -54,8 +54,9 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
 
   const lp: LP = { sense: 'max', c, varNames: m.varNames, rows: m.system };
   const steps = [modelStep(m), transformedStep(lp, 'modm.explain.weighting', { weights: weights.map((w) => fmt(w, o)).join(', ') }, notes)];
-  const { sol, step } = solveStep('lp', 'modm.step.solveLP', lp, o);
+  const { sol, step, issues: solveIssues } = solveStep('lp', 'modm.step.solveLP', lp, o, {}, false, m.integer);
   steps.push(step);
+  issues.push(...solveIssues);
   if (sol.status !== 'optimal') return failLP(sol, steps, issues);
 
   const r = finalResult(m, sol.x!, sol.value);
