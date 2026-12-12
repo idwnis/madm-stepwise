@@ -2,18 +2,6 @@
 import type { ModmProblem, ModmProblemGoal } from './model';
 
 const without = <T>(a: T[], k: number) => a.filter((_, i) => i !== k);
-const fitTo = (m: ModmProblem['method'], nObj: number): ModmProblem['method'] => {
-  switch (m.id) {
-    case 'weighting': return { ...m, weights: Array.from({ length: nObj }, (_, i) => m.weights[i] ?? '1') };
-    case 'lexicographic': return { ...m, order: Array.from({ length: nObj }, (_, i) => i) };
-    case 'epsConstraint': {
-      const keep = Math.min(m.keep, Math.max(0, nObj - 1));
-      return { ...m, keep, bounds: m.bounds.filter((b) => b.objective < nObj && b.objective !== keep) };
-    }
-    default: return m;
-  }
-};
-
 export function addVariable(p: ModmProblem, name: string): ModmProblem {
   return {
     ...p,
@@ -35,13 +23,23 @@ export function removeVariable(p: ModmProblem, k: number): ModmProblem {
 }
 
 export function addObjective(p: ModmProblem, name: string): ModmProblem {
-  const next = { ...p, objectives: [...p.objectives, { name, sense: 'max' as const, coeffs: p.variables.map(() => '0') }] };
-  return { ...next, method: fitTo(next.method, next.objectives.length) };
+  const n = p.objectives.length;
+  const m = p.method;
+  const method: ModmProblem['method'] = m.id === 'weighting' ? { ...m, weights: [...m.weights, '1'] }
+    : m.id === 'lexicographic' ? { ...m, order: [...m.order, n] } : m;
+  return { ...p, objectives: [...p.objectives, { name, sense: 'max' as const, coeffs: p.variables.map(() => '0') }], method };
 }
 
 export function removeObjective(p: ModmProblem, k: number): ModmProblem {
-  const next = { ...p, objectives: without(p.objectives, k) };
-  return { ...next, method: fitTo(next.method, next.objectives.length) };
+  const m = p.method;
+  const shift = (i: number) => (i > k ? i - 1 : i);
+  let method: ModmProblem['method'] = m;
+  if (m.id === 'weighting') method = { ...m, weights: without(m.weights, k) };
+  else if (m.id === 'lexicographic') method = { ...m, order: m.order.filter((i) => i !== k).map(shift) };
+  else if (m.id === 'epsConstraint') {
+    method = { ...m, keep: m.keep === k ? 0 : shift(m.keep), bounds: m.bounds.filter((b) => b.objective !== k).map((b) => ({ ...b, objective: shift(b.objective) })) };
+  }
+  return { ...p, objectives: without(p.objectives, k), method };
 }
 
 export function addConstraint(p: ModmProblem): ModmProblem {

@@ -7,6 +7,8 @@
  * `row` = row within that table (for 'method': the bound index), `field` ∈ 'coeff' | 'rhs' | 'target' |
  * 'weightMinus' | 'weightPlus' | 'weight' | 'bound', and `col` = variable index for 'coeff' cells
  * (objective index for method 'weight' cells; omitted otherwise).
+ * Cross-field mismatches give `modm.problem.inconsistent` {field, row?} and also skip the engine.
+ * The problem's own `artificial` setting overrides `o.artificial`.
  */
 import type { Issue, Outcome } from '../../engine/core/types';
 import { parseQ, type Q } from '../../engine/modm/rational';
@@ -16,7 +18,27 @@ import type { ModmProblem } from './model';
 
 export interface ModmRun { issues: Issue[]; outcome?: Outcome<ModmResult> }
 
+/** Cross-field checks: arrays whose length or indices must agree with the objectives / variables. */
+function inconsistencies(p: ModmProblem): Issue[] {
+  const out: Issue[] = [];
+  const bad = (field: string, row?: number) => out.push({ code: 'modm.problem.inconsistent', severity: 'error', params: { field, ...(row === undefined ? {} : { row }) } });
+  const nv = p.variables.length, no = p.objectives.length;
+  p.objectives.forEach((r, i) => { if (r.coeffs.length > nv) bad('objectives', i); });
+  p.system.forEach((r, i) => { if (r.coeffs.length > nv) bad('system', i); });
+  p.goals.forEach((r, i) => { if (r.coeffs.length > nv) bad('goals', i); });
+  const m = p.method;
+  if (m.id === 'weighting' && m.weights.length !== no) bad('method.weights');
+  if (m.id === 'lexicographic' && (m.order.length !== no || new Set(m.order).size !== no || m.order.some((i) => i < 0 || i >= no))) bad('method.order');
+  if (m.id === 'epsConstraint') {
+    if (m.keep >= no) bad('method.keep');
+    m.bounds.forEach((b, i) => { if (b.objective >= no) bad('method.bounds', i); });
+  }
+  return out;
+}
+
 export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
+  const shape = inconsistencies(p);
+  if (shape.length) return { issues: shape };
   const issues: Issue[] = [];
   const num = (text: string | undefined, table: string, row: number, field: string, col?: number): Q => {
     const v = parseQ(text ?? '');
@@ -38,8 +60,9 @@ export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
     target: num(g.target, 'goals', i, 'target'),
     unwanted: { minus: g.unwantedMinus, plus: g.unwantedPlus },
     priority: g.priority,
-    weightMinus: num(g.weightMinus, 'goals', i, 'weightMinus'),
-    weightPlus: num(g.weightPlus, 'goals', i, 'weightPlus'),
+    // a side that is not unwanted has no deviation weight: a blank or bad entry there is ignored
+    weightMinus: g.unwantedMinus ? num(g.weightMinus, 'goals', i, 'weightMinus') : (parseQ(g.weightMinus) ?? { n: 1n, d: 1n }),
+    weightPlus: g.unwantedPlus ? num(g.weightPlus, 'goals', i, 'weightPlus') : (parseQ(g.weightPlus) ?? { n: 1n, d: 1n }),
   }));
 
   const m = p.method;
@@ -57,6 +80,6 @@ export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
 
   if (issues.length) return { issues };
   const model: ModmModel = { varNames: p.variables.map((v) => v.name), integer: p.variables.map((v) => v.integer), objectives, system, goals };
-  const outcome = solveModm(model, method, o);
+  const outcome = solveModm(model, method, { ...o, artificial: p.artificial });
   return { issues: [], outcome };
 }

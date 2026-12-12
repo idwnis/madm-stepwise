@@ -91,3 +91,81 @@ describe('runModm cell parsing', () => {
     ]);
   });
 });
+
+describe('removeObjective keeps method data aligned', () => {
+  const three = () => {
+    let p = emptyModm();
+    p = addObjective(addObjective(p, 'f2'), 'f3');
+    return p;
+  };
+  it.each([0, 1])('weighting: removing objective %i splices its weight', (k) => {
+    const p = three();
+    p.method = { id: 'weighting', weights: ['a', 'b', 'c'], normalize: false };
+    const r = removeObjective(p, k).method;
+    expect(r.id === 'weighting' && r.weights).toEqual(k === 0 ? ['b', 'c'] : ['a', 'c']);
+  });
+  it.each([0, 1])('lexicographic: removing objective %i remaps the order', (k) => {
+    const p = three();
+    p.method = { id: 'lexicographic', order: [2, 0, 1] };
+    const r = removeObjective(p, k).method;
+    expect(r.id === 'lexicographic' && r.order).toEqual(k === 0 ? [1, 0] : [1, 0]);
+  });
+  it('lexicographic: remove middle keeps relative order', () => {
+    const p = three();
+    p.method = { id: 'lexicographic', order: [1, 2, 0] };
+    const r = removeObjective(p, 0).method;
+    expect(r.id === 'lexicographic' && r.order).toEqual([0, 1]);
+  });
+  it.each([0, 1])('epsConstraint: removing objective %i shifts keep and bounds', (k) => {
+    const p = three();
+    p.method = { id: 'epsConstraint', keep: 2, bounds: [{ objective: 0, rel: '>=', value: '1' }, { objective: 1, rel: '>=', value: '2' }] };
+    const r = removeObjective(p, k).method;
+    if (r.id !== 'epsConstraint') throw new Error();
+    expect(r.keep).toBe(1);
+    expect(r.bounds).toEqual(k === 0 ? [{ objective: 0, rel: '>=', value: '2' }] : [{ objective: 0, rel: '>=', value: '1' }]);
+  });
+  it('epsConstraint: removing the kept objective falls back to 0', () => {
+    const p = three();
+    p.method = { id: 'epsConstraint', keep: 1, bounds: [{ objective: 0, rel: '>=', value: '1' }] };
+    const r = removeObjective(p, 1).method;
+    expect(r.id === 'epsConstraint' && r.keep).toBe(0);
+  });
+});
+
+describe('runModm cross-field validation', () => {
+  const inconsistent = (mut: (p: ReturnType<typeof emptyModm>) => void, field: string) => {
+    const p = addObjective(emptyModm(), 'f2');
+    mut(p);
+    const r = runModm(p, opts);
+    expect(r.outcome).toBeUndefined();
+    expect(engine.solveModm).not.toHaveBeenCalled();
+    expect(r.issues[0]).toMatchObject({ code: 'modm.problem.inconsistent', params: { field } });
+  };
+  it('weights length', () => inconsistent((p) => { p.method = { id: 'weighting', weights: ['1'], normalize: false }; }, 'method.weights'));
+  it('lexicographic not a permutation', () => inconsistent((p) => { p.method = { id: 'lexicographic', order: [0, 0] }; }, 'method.order'));
+  it('lexicographic out of range', () => inconsistent((p) => { p.method = { id: 'lexicographic', order: [0, 5] }; }, 'method.order'));
+  it('eps keep out of range', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: 2, bounds: [] }; }, 'method.keep'));
+  it('eps bound out of range', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: 0, bounds: [{ objective: 9, rel: '>=', value: '1' }] }; }, 'method.bounds'));
+  it('over-long coefficients', () => inconsistent((p) => { p.system[0]!.coeffs.push('1'); }, 'system'));
+});
+
+describe('runModm settings', () => {
+  it('uses the problem artificial setting over the option', () => {
+    const p = emptyModm();
+    p.artificial = 'twoPhase';
+    runModm(p, { ...opts, artificial: 'bigM' });
+    expect(vi.mocked(engine.solveModm).mock.calls[0]![2].artificial).toBe('twoPhase');
+  });
+  it('ignores a blank weight on a side that is not unwanted', () => {
+    const p = addGoal(emptyModm(), 'g');
+    p.goals[0]!.weightPlus = '';
+    const r = runModm(p, opts);
+    expect(r.issues).toEqual([]);
+    expect(engine.solveModm).toHaveBeenCalledTimes(1);
+  });
+  it('still requires the weight of an unwanted side', () => {
+    const p = addGoal(emptyModm(), 'g');
+    p.goals[0]!.weightMinus = '';
+    expect(runModm(p, opts).issues[0]!.params).toMatchObject({ field: 'weightMinus' });
+  });
+});

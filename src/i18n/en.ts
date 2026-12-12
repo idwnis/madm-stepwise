@@ -631,6 +631,7 @@ export const en = {
   'share.copied': "Link copied. Anyone with this link sees this problem.",
   'share.badFile': "This file isn’t a problem saved from this app.",
   'share.wrongSide': "This file is a multi-objective (MODM) problem; open it from the MODM side.",
+  'modm.problem.inconsistent': "This problem’s settings don’t match its objectives or variables.",
   'modm.cell.notANumber': "This cell is not a number.",
   'share.loadedLink': "Problem loaded from the link.",
   'share.more': "More",
