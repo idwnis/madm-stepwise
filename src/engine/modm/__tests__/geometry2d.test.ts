@@ -62,6 +62,55 @@ describe('goalRegions (Ex 2-12, Fig 2-3)', () => {
   })
 })
 
+describe('equality rows with large coefficients', () => {
+  const base: ModmModel = { varNames: ['x1', 'x2'], integer: [false, false], objectives: [], system: [], goals: [] }
+  it('an = system row gives a non-empty segment with the right endpoints', () => {
+    const rows = [
+      { coeffs: [q(300), q(500)], rel: '=' as const, rhs: q(6000) },
+      { coeffs: [q(1), q(0)], rel: '<=' as const, rhs: q(12) },
+    ]
+    const p = feasiblePolygon(rows)
+    expect(p).toHaveLength(2)
+    const has = (x: number, y: number) => p.some(([a, b]) => Math.abs(a - x) < 1e-6 && Math.abs(b - y) < 1e-6)
+    expect(has(0, 12)).toBe(true)
+    expect(has(12, 4.8)).toBe(true)
+  })
+  it('an = goal keeps a non-empty region', () => {
+    const m: ModmModel = {
+      ...base,
+      system: [{ coeffs: [q(1), q(0)], rel: '<=', rhs: q(12) }],
+      goals: [{ name: 'g', coeffs: [q(300), q(500)], rel: '=', target: q(6000), unwanted: { minus: true, plus: true }, priority: 1, weightMinus: q(1), weightPlus: q(1) }],
+    }
+    const r = goalRegions(m)
+    expect(r[1]!.points.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('corners of an unbounded region', () => {
+  it('labels none optimal when a Max objective improves without limit', () => {
+    const m: ModmModel = {
+      varNames: ['x1', 'x2'],
+      integer: [false, false],
+      objectives: [{ name: 'f', sense: 'max', coeffs: [q(1), q(1)] }],
+      system: [{ coeffs: [q(1), q(1)], rel: '>=', rhs: q(2) }],
+      goals: [],
+    }
+    const c = cornerTable(m)
+    expect(c.length).toBeGreaterThan(0)
+    expect(c.some((k) => k.status === 'optimal')).toBe(false)
+  })
+  it('still finds the optimum when no ray improves', () => {
+    const m: ModmModel = {
+      varNames: ['x1', 'x2'],
+      integer: [false, false],
+      objectives: [{ name: 'f', sense: 'min', coeffs: [q(1), q(1)] }],
+      system: [{ coeffs: [q(1), q(1)], rel: '>=', rhs: q(2) }],
+      goals: [],
+    }
+    expect(cornerTable(m).some((k) => k.status === 'optimal')).toBe(true)
+  })
+})
+
 describe('regionPlot', () => {
   it('clips an unbounded region to the box and flags it', () => {
     const m: ModmModel = {

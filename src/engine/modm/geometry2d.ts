@@ -28,14 +28,16 @@ function dedupe(p: Pt[]): Pt[] {
 /** Sutherland–Hodgman clip of a convex polygon by one half-plane. */
 function clip(poly: Pt[], h: Half): Pt[] {
   const val = (p: Pt) => h.a * p[0] + h.b * p[1] - h.c;
+  // tolerance scales with the row, so large coefficients do not turn rounding error into a violation
+  const tol = EPS * Math.max(1, Math.abs(h.a) + Math.abs(h.b) + Math.abs(h.c));
   const out: Pt[] = [];
   for (let i = 0; i < poly.length; i++) {
     const p = poly[i]!;
     const n = poly[(i + 1) % poly.length]!;
     const vp = val(p);
     const vn = val(n);
-    if (vp <= EPS) out.push(p);
-    if ((vp < -EPS && vn > EPS) || (vp > EPS && vn < -EPS)) {
+    if (vp <= tol) out.push(p);
+    if ((vp < -tol && vn > tol) || (vp > tol && vn < -tol)) {
       const t = vp / (vp - vn);
       out.push([p[0] + t * (n[0] - p[0]), p[1] + t * (n[1] - p[1])]);
     }
@@ -63,13 +65,27 @@ export function feasiblePolygon(rows: LinRow[]): Pt[] {
 
 const isFar = (p: Pt) => p[0] >= BIG * 0.999 || p[1] >= BIG * 0.999;
 
+/** Unit directions d ≥ 0 along which the region of `hs` is unbounded (its recession cone's extreme rays). */
+function recessionRays(hs: Half[]): Pt[] {
+  const cand: Pt[] = [[1, 0], [0, 1]];
+  for (const h of hs) {
+    const len = Math.hypot(h.a, h.b);
+    if (len < EPS) continue;
+    cand.push([-h.b / len, h.a / len], [h.b / len, -h.a / len]);
+  }
+  return cand.filter((d) => d[0] >= -EPS && d[1] >= -EPS && hs.every((h) => h.a * d[0] + h.b * d[1] <= EPS * Math.max(1, Math.abs(h.a) + Math.abs(h.b))));
+}
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const cornerName = (i: number) => (i < 26 ? LETTERS[i]! : `${LETTERS[i % 26]}${Math.floor(i / 26)}`);
 
 /** Corners of the system region, named A, B, … counter-clockwise from the largest x₁ (ties: largest x₂). */
 export function cornerTable(m: ModmModel): RegionPlot['corners'] {
-  const poly = feasiblePolygon(m.system).filter((p) => !isFar(p));
+  const full = feasiblePolygon(m.system);
+  const poly = full.filter((p) => !isFar(p));
   if (poly.length === 0) return [];
+  const rays = full.some(isFar) ? recessionRays(rowHalves(m.system)) : [];
+  const rayGain = rays.map((d) => m.objectives.map((o, i) => (o.sense === 'max' ? 1 : -1) * (toNumber(o.coeffs[0]!) * d[0] + toNumber(o.coeffs[1]!) * d[1])));
   let start = 0;
   poly.forEach((p, i) => {
     const s = poly[start]!;
@@ -81,8 +97,12 @@ export function cornerTable(m: ModmModel): RegionPlot['corners'] {
   const gain = f.map((v) => v.map((x, i) => (m.objectives[i]!.sense === 'max' ? x : -x)));
   return ordered.map((x, i) => {
     const mine = gain[i]!;
-    const best = mine.length > 0 && mine.every((v, k) => gain.every((g) => g[k]! <= v + EPS));
-    const dominated = gain.some((g, j) => j !== i && g.every((v, k) => v >= mine[k]! - EPS) && g.some((v, k) => v > mine[k]! + EPS));
+    // an unbounded edge that improves an objective, without hurting any, beats every corner; any improvement rules out `optimal`
+    const rayImproves = rayGain.some((g) => g.some((v) => v > EPS));
+    const best = mine.length > 0 && !rayImproves && mine.every((v, k) => gain.every((g) => g[k]! <= v + EPS));
+    const dominated =
+      gain.some((g, j) => j !== i && g.every((v, k) => v >= mine[k]! - EPS) && g.some((v, k) => v > mine[k]! + EPS)) ||
+      rayGain.some((g) => g.every((v) => v >= -EPS) && g.some((v) => v > EPS));
     return { name: cornerName(i), x, f: f[i]!, status: best ? 'optimal' : dominated ? 'dominated' : 'nondominated' };
   });
 }
