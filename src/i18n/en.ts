@@ -851,6 +851,21 @@ export const en = {
   'modm.note.weightsRounded': "As in the book, the combined coefficients are rounded to {{decimals}} decimals before solving.",
   'modm.table.solution': "Solution",
   'modm.col.value': "Value",
+  'modm.noGoals': "The model has no goals to program.",
+  'modm.step.goalLP': "The goal programming model",
+  'modm.step.goalPriority': "Multi-priority simplex tableaux",
+  'modm.step.goalLevel': "Priority P{{level}}: minimise its unwanted deviations",
+  'modm.step.goalAgreement': "Comparing the two solve methods",
+  'modm.explain.goalLP': "Each goal gets an under-achievement d⁻ and an over-achievement d⁺; the unwanted ones are minimised level by level over {{levels}} priority levels.",
+  'modm.explain.goalAchievement': "No column can improve a level without hurting a higher one. Achievement: {{achievement}}.",
+  'modm.explain.goalAgree': "The multi-priority tableau and the level-by-level LPs reach the same achievement at every level.",
+  'modm.explain.goalDisagree': "The multi-priority tableau and the level-by-level LPs reach different achievements.",
+  'modm.explain.goalResult': "Unwanted deviation left at each priority level: {{achievement}}.",
+  'modm.goal.altOptima': "Both methods reach the same achievement but at different points: the goals have alternative optimal solutions.",
+  'modm.goal.unreachable': "The goals of priority P{{level}} cannot be fully met; {{value}} of unwanted deviation remains.",
+  'modm.table.deviations': "Deviations from the goals",
+  'modm.col.dMinus': "d⁻ (under)",
+  'modm.col.dPlus': "d⁺ (over)",
 } as const;
 
 export type MessageKey = keyof typeof en;

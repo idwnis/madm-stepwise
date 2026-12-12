@@ -162,10 +162,6 @@ describe('other issues', () => {
     expect(o.ok).toBe(false)
     expect(o.issues[0]!.code).toBe('modm.noObjectives')
   })
-  it('goal programming is not implemented yet', () => {
-    const o = solveModm(ex2_5.model, { id: 'goal', mode: 'both' }, precise)
-    expect(o.issues[0]!.code).toBe('modm.notImplemented')
-  })
   it('invalid method parameters → modm.invalidMethod', () => {
     expect(solveModm(ex2_3.model, { id: 'weighting', weights: [q(1)], normalize: false }, precise).issues[0]!.code).toBe('modm.invalidMethod')
     expect(solveModm(ex2_4.model, { id: 'lexicographic', order: [0, 0] }, precise).issues[0]!.code).toBe('modm.invalidMethod')
