@@ -8,11 +8,21 @@ import { rich } from '../components/RichText';
 import { Badge, Button, Card, Segmented, TextInput, cx } from '../components/ui';
 
 export type StudyView = 'glossary' | 'quiz';
+type ChapterFilter = 'all' | '1' | '2';
+const inFilter = (chapter: 1 | 2, f: ChapterFilter) => f === 'all' || String(chapter) === f;
 const QUIZ_KEY = 'madm.quiz.v1';
 
 /** Glossary and self-check quiz. `onBack` returns to the problem editor. */
 export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (v: StudyView) => void; onBack: () => void }) {
   const { t } = useTranslation();
+  const [chapter, setChapter] = useState<ChapterFilter>('all');
+  /** Jump from a quiz question to its glossary entry, widening the chapter filter if the entry would be hidden. */
+  const toTerm = (id: string) => {
+    const term = GLOSSARY.find((x) => x.id === id);
+    if (term && !inFilter(term.chapter, chapter)) setChapter('all');
+    onView('glossary');
+    setTimeout(() => document.getElementById(`term-${id}`)?.scrollIntoView({ block: 'center' }), 50);
+  };
   return (
     <main id="study" className="mx-auto max-w-3xl px-4 pb-16 pt-4 md:pt-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -20,7 +30,9 @@ export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (
         <Segmented className="ms-auto" label={t('study.title')} value={view} onChange={onView}
           options={[{ value: 'glossary', text: t('study.glossary') }, { value: 'quiz', text: t('study.quiz') }]} />
       </div>
-      {view === 'glossary' ? <Glossary onQuiz={() => onView('quiz')} /> : <Quiz onTerm={(id) => { onView('glossary'); setTimeout(() => document.getElementById(`term-${id}`)?.scrollIntoView({ block: 'center' }), 50); }} />}
+      <Segmented size="sm" className="mb-4" label={t('study.chapter')} value={chapter} onChange={setChapter}
+        options={[{ value: 'all', text: t('study.chapter.all') }, { value: '1', text: t('study.chapter.1') }, { value: '2', text: t('study.chapter.2') }]} />
+      {view === 'glossary' ? <Glossary chapter={chapter} onQuiz={() => onView('quiz')} /> : <Quiz chapter={chapter} onTerm={toTerm} />}
     </main>
   );
 }
@@ -28,15 +40,16 @@ export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (
 // ── glossary ────────────────────────────────────────────────────────────
 const fold = (s: string) => s.toLowerCase().replace(/[ً-ْ‌]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
 
-function Glossary({ onQuiz }: { onQuiz: () => void }) {
+function Glossary({ chapter, onQuiz }: { chapter: ChapterFilter; onQuiz: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const f = fold(q.trim());
-    const items = f ? GLOSSARY.filter((x) => [x.en, x.fa, x.defEn, x.defFa].some((s) => fold(s).includes(f))) : GLOSSARY;
+    const chosen = GLOSSARY.filter((x) => inFilter(x.chapter, chapter));
+    const items = f ? chosen.filter((x) => [x.en, x.fa, x.defEn, x.defFa].some((s) => fold(s).includes(f))) : chosen;
     return [...items].sort((a, b) => (lang === 'fa' ? a.fa.localeCompare(b.fa, 'fa') : a.en.localeCompare(b.en, 'en')));
-  }, [q, lang]);
+  }, [q, lang, chapter]);
   return (
     <Card title={t('study.glossary')}>
       <p className="mb-3 text-sm leading-6 text-stone-600">{t('study.glossary.help')}</p>
@@ -66,7 +79,7 @@ function TermRow({ term, lang }: { term: Term; lang: Lang }) {
         {!term.book && <span className="text-xs text-stone-400">{t('study.added')}</span>}
       </dt>
       <dd className="mt-1 text-sm leading-6 text-stone-700">{rich(lang === 'fa' ? term.defFa : term.defEn)}</dd>
-      {term.tab && <dd className="mt-1"><a href={`#${term.tab}`} className="text-xs font-medium text-primary-strong underline-offset-2 hover:underline">{t('study.openTab', { tab: t(`editor.tab.${term.tab}`) })}</a></dd>}
+      {term.tab && <dd className="mt-1"><a href={`#${term.tab}`} className="text-xs font-medium text-primary-strong underline-offset-2 hover:underline">{t('study.openTab', { tab: term.tab.startsWith('modm/') ? t(`modm.tab.${term.tab.slice(5)}`) : t(`editor.tab.${term.tab}`) })}</a></dd>}
     </div>
   );
 }
@@ -75,31 +88,32 @@ function TermRow({ term, lang }: { term: Term; lang: Lang }) {
 type Answers = Record<number, number>;
 const loadAnswers = (): Answers => { try { return JSON.parse(localStorage.getItem(QUIZ_KEY) ?? '{}') as Answers; } catch { return {}; } };
 
-function Quiz({ onTerm }: { onTerm: (id: string) => void }) {
+function Quiz({ chapter, onTerm }: { chapter: ChapterFilter; onTerm: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const [answers, setAnswers] = useState<Answers>(loadAnswers);
   useEffect(() => { try { localStorage.setItem(QUIZ_KEY, JSON.stringify(answers)); } catch { /* private mode */ } }, [answers]);
-  const done = Object.keys(answers).length;
-  const right = QUIZ.filter((q) => answers[q.id] === q.answer).length;
+  const list = useMemo(() => QUIZ.filter((q) => inFilter(q.chapter, chapter)), [chapter]);
+  const done = list.filter((q) => answers[q.id] !== undefined).length;
+  const right = list.filter((q) => answers[q.id] === q.answer).length;
   const n = (x: number) => toLocaleDigits(String(x), lang);
   return (
     <div className="space-y-3">
       <div className="sticky top-0 z-20 -mx-4 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{t('study.progress', { done: n(done), total: n(QUIZ.length), right: n(right) })}</p>
+            <p className="text-sm font-medium">{t('study.progress', { done: n(done), total: n(list.length), right: n(right) })}</p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-200" aria-hidden>
-              <div className="h-full bg-primary" style={{ width: `${(done / QUIZ.length) * 100}%` }} />
+              <div className="h-full bg-primary" style={{ width: `${(done / list.length) * 100}%` }} />
             </div>
           </div>
-          <Button size="sm" variant="ghost" disabled={done === 0} onClick={() => setAnswers({})}><RotateCcw size={16} />{t('study.reset')}</Button>
+          <Button size="sm" variant="ghost" disabled={done === 0} onClick={() => setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([id]) => !list.some((q) => q.id === Number(id)))))}><RotateCcw size={16} />{t('study.reset')}</Button>
         </div>
       </div>
       <p className="text-sm leading-6 text-stone-600">{t('study.quiz.help')}</p>
-      {QUIZ.map((q) => <QuestionCard key={q.id} q={q} lang={lang} chosen={answers[q.id]} onChoose={(k) => setAnswers((a) => ({ ...a, [q.id]: k }))} onTerm={onTerm} />)}
-      {done === QUIZ.length && (
-        <Card><p className="text-center font-medium">{t('study.finished', { right: n(right), total: n(QUIZ.length) })}</p></Card>
+      {list.map((q) => <QuestionCard key={q.id} q={q} lang={lang} chosen={answers[q.id]} onChoose={(k) => setAnswers((a) => ({ ...a, [q.id]: k }))} onTerm={onTerm} />)}
+      {done === list.length && (
+        <Card><p className="text-center font-medium">{t('study.finished', { right: n(right), total: n(list.length) })}</p></Card>
       )}
     </div>
   );

@@ -1,9 +1,12 @@
 /**
- * Self-check questions on Chapter 1. They cover the topics of the book's test questions (T §1-13)
- * in this app's own wording, each with an explanation. Numeric questions use new numbers.
+ * Self-check questions on Chapter 1 and Chapter 2. They cover the topics of the book's review questions
+ * (T §1-13 and §2-18) in this app's own wording, each with an explanation. Chapter 1 numeric questions use
+ * new numbers; chapter 2 numeric questions use the app's own samples and are checked against the engine
+ * in quizModm.test.ts.
  */
 export interface Question {
   id: number;
+  chapter: 1 | 2;
   fa: string;
   en: string;
   /** omitted = true/false question */
@@ -16,12 +19,13 @@ export interface Question {
   term?: string;
 }
 
-const TF = (id: number, fa: string, en: string, truth: boolean, whyFa: string, whyEn: string, term?: string): Question =>
+type Q0 = Omit<Question, 'chapter'>;
+const TF = (id: number, fa: string, en: string, truth: boolean, whyFa: string, whyEn: string, term?: string): Q0 =>
   ({ id, fa, en, answer: truth ? 0 : 1, whyFa, whyEn, ...(term ? { term } : {}) });
-const MC = (id: number, fa: string, en: string, options: [string, string][], answer: number, whyFa: string, whyEn: string, term?: string): Question =>
+const MC = (id: number, fa: string, en: string, options: [string, string][], answer: number, whyFa: string, whyEn: string, term?: string): Q0 =>
   ({ id, fa, en, options: options.map(([f, e]) => ({ fa: f, en: e })), answer, whyFa, whyEn, ...(term ? { term } : {}) });
 
-export const QUIZ: Question[] = [
+const CH1: Q0[] = [
   TF(1, 'مدل‌های تصمیم‌گیری چندمعیاره به دو دسته‌ی چندشاخصه (MADM) و چندهدفه (MODM) تقسیم می‌شوند.',
     'Multi-criteria decision models are divided into multi-attribute (MADM) and multi-objective (MODM) models.', true,
     'MADM برای انتخاب از میان تعداد محدودی گزینه و MODM برای طراحی بهترین گزینه با متغیرهای پیوسته است.',
@@ -131,4 +135,92 @@ export const QUIZ: Question[] = [
     [['سوپرماتریس', 'The supermatrix'], ['ماتریس مقایسه‌ی زوجی', 'A pairwise comparison matrix'], ['ماتریس احتمال', 'A probability matrix'], ['هیچ‌کدام', 'None of these']], 0,
     'اوزان نهایی از حد توان‌های سوپرماتریس به دست می‌آیند.',
     'The final weights are the limit of the powers of the supermatrix.', 'anp'),
+];
+
+// Chapter 2. Ids 26–39 are conceptual; 40–43 are numeric and rest on the app's samples.
+const CH2: Q0[] = [
+  TF(26, 'برنامه‌ریزی آرمانی تنها روش کمّی برای مسائلی است که چند هدف دارند.',
+    'Goal programming is the only quantitative method for problems with several objectives.', false,
+    'روش‌های وزن‌دهی، محدودیت ε، اولویت مطلق و معیار جامع هم برای چند هدف به کار می‌روند؛ برنامه‌ریزی آرمانی یکی از آن‌هاست.',
+    'The weighting, ε-constraint, absolute-priorities and global-criterion methods also handle several objectives; goal programming is one of them.', 'gp'),
+  TF(27, 'در حل ترسیمی یک مدل آرمانی، ناحیه‌ی شدنی اشتراک همه‌ی محدودیت‌هاست، چه سیستمی و چه آرمانی.',
+    'In the graphical solution of a goal model, the feasible region is the common area of all constraints, system and goal alike.', false,
+    'فقط محدودیت‌های سیستمی ناحیه‌ی شدنی را می‌سازند. خط آرمان‌ها ممکن است از ناحیه کنار بماند و آرمان تا نزدیک‌ترین حد ممکن برآورده می‌شود.',
+    'Only the system constraints form the feasible region. A goal line may miss it, and the goal is then met as closely as possible.', 'systemConstraints'),
+  TF(28, 'آرمانی با اولویت پایین‌تر فقط در حالتی بررسی می‌شود که نتیجه‌ی آرمان‌های با اولویت بالاتر حفظ شده باشد.',
+    'A lower-priority goal is examined only while the results already reached for the higher-priority goals are kept.', true,
+    'سطح‌ها به ترتیب حل می‌شوند و هر سطح، مقدار انحراف سطح‌های بالاتر را ثابت نگه می‌دارد.',
+    'The levels are solved in order, and each level keeps the deviations of the levels above it fixed.', 'priority'),
+  MC(29, 'در یک آرمان از نوع «≥» (مثلاً سود دست‌کم ۴۲۰)، کدام انحراف نامطلوب است؟',
+    'In a “≥” goal (for example, profit of at least 420), which deviation is unwanted?',
+    [['d⁻', 'd⁻'], ['d⁺', 'd⁺'], ['هر دو', 'Both'], ['هیچ‌کدام', 'Neither']], 0,
+    'سود کمتر از ۴۲۰ یعنی کمبود، که با d⁻ اندازه گرفته می‌شود. سود بیشتر از ۴۲۰ زیانی ندارد. (در آرمان «≤» برعکس است.)',
+    'Profit below 420 is a shortfall, measured by d⁻. Profit above 420 does no harm. (For a “≤” goal it is the other way round.)', 'unwantedDeviation'),
+  TF(30, 'اگر آرمانی برآورده نشود، انحراف نامطلوب آن مقداری مثبت می‌گیرد.',
+    'If a goal cannot be satisfied, its unwanted deviation takes a positive value.', true,
+    'انحراف نامطلوب دقیقاً اندازه‌ی ناکامی است؛ صفر بودن آن یعنی آرمان کاملاً برآورده شده است.',
+    'The unwanted deviation is exactly the size of the miss; zero means the goal is fully met.', 'unwantedDeviation'),
+  TF(31, 'یک مدل آرمانی بدون محدودیت سیستمی ممکن است جواب شدنی نداشته باشد.',
+    'A goal model with no system constraints may have no feasible solution.', false,
+    'محدودیت‌های آرمانی با متغیرهای انحرافی همیشه برقرار می‌شوند؛ پس بدون محدودیت سیستمی همیشه دست‌کم یک جواب شدنی هست.',
+    'The goal constraints always hold thanks to the deviation variables, so with no system constraints there is always at least one feasible solution.', 'goalConstraints'),
+  TF(32, 'اگر آرمانی بسیار مهم باشد، می‌توان یک محدودیت سیستمی را نقض کرد.',
+    'If a goal is important enough, a system constraint may be violated.', false,
+    'محدودیت سیستمی متغیر انحرافی ندارد و باید همیشه برقرار باشد. اهمیت بیشتر فقط به آرمان‌ها اولویت بالاتر می‌دهد.',
+    'A system constraint has no deviation variables and must always hold. Importance only gives goals a higher priority.', 'systemConstraints'),
+  TF(33, 'از دو متغیر انحرافی یک آرمان، همیشه یکی صفر و دیگری مثبت است.',
+    'Of the two deviation variables of a goal, one is always zero and the other positive.', false,
+    'یکی از آن‌ها همیشه صفر است، اما اگر آرمان دقیقاً برآورده شود هر دو صفر می‌شوند.',
+    'At least one of them is always zero, but when the goal is met exactly both are zero.', 'deviation'),
+  TF(34, 'جواب غیرمسلط جوابی است که همه‌ی هدف‌ها را هم‌زمان بهینه می‌کند.',
+    'A nondominated solution is one that optimizes all objectives at the same time.', false,
+    'جواب غیرمسلط یعنی بهبود یک هدف فقط با بدتر شدن هدفی دیگر ممکن است. جوابی که همه‌ی هدف‌ها را هم‌زمان بهینه کند (جواب ایده‌آل) معمولاً وجود ندارد.',
+    'Nondominated means one objective can only be improved by making another worse. A solution that optimizes every objective at once usually does not exist.', 'nondominated'),
+  TF(35, 'در روش معیار جامع نیازی به اولویت‌بندی یا وزن‌دهی هدف‌ها نیست.',
+    'The global criterion method needs neither priorities nor weights for the objectives.', true,
+    'این روش فقط فاصله‌ی نسبی هر هدف تا مقدار ایده‌آلش را کمینه می‌کند.',
+    'It just minimizes the relative distance of each objective from its own ideal value.', 'globalCriterion'),
+  MC(36, 'در کدام روش لازم است هدف‌ها پیش از حل بر اساس اهمیت مرتب شوند؟',
+    'In which method must the objectives be ranked by importance before solving?',
+    [['معیار جامع', 'Global criterion'], ['وزن‌دهی', 'Weighting'], ['اولویت مطلق', 'Absolute priorities'], ['تبدیل هدف به محدودیت', 'Turning an objective into a constraint']], 2,
+    'در اولویت مطلق، ترتیب هدف‌ها تعیین می‌کند کدام اول بهینه شود. وزن‌دهی به‌جای ترتیب از وزن عددی استفاده می‌کند.',
+    'Absolute priorities optimizes the objectives in the order you give. Weighting uses numbers instead of an order.', 'absolutePriority'),
+  MC(37, 'کمبود یک آرمان سه برابر بیشی آن زیان دارد و هر دو در سطح P1 نامطلوب‌اند. تابع هدف کدام است؟',
+    'Falling short of a goal costs three times as much as exceeding it, and both deviations are unwanted at level P1. Which objective is right?',
+    [['Z = P1(d⁻ + 3d⁺)', 'Z = P1(d⁻ + 3d⁺)'], ['Z = P1(3d⁻ + d⁺)', 'Z = P1(3d⁻ + d⁺)'], ['Z = 3P1(d⁻ + d⁺)', 'Z = 3P1(d⁻ + d⁺)'], ['Z = P1(d⁻ + d⁺)', 'Z = P1(d⁻ + d⁺)']], 1,
+    'وزن بزرگ‌تر را باید پشت انحرافی گذاشت که زیانش بیشتر است؛ اینجا d⁻ سه برابر شمرده می‌شود.',
+    'The larger weight goes in front of the deviation that costs more; here d⁻ counts three times.', 'cardinalRanking'),
+  MC(38, 'می‌خواهیم نسبت x₁ به x₂ برابر ۳ به ۴ باشد و آن را با 4x₁ − 3x₂ + d⁻ − d⁺ = 0 می‌نویسیم. کدام انحراف نامطلوب است؟',
+    'We want x₁ : x₂ to be 3 : 4 and write it as 4x₁ − 3x₂ + d⁻ − d⁺ = 0. Which deviation is unwanted?',
+    [['فقط d⁻', 'Only d⁻'], ['فقط d⁺', 'Only d⁺'], ['هر دو', 'Both'], ['اطلاعات کافی نیست', 'Not enough information']], 2,
+    'آرمان تساوی را هر دو سو می‌توان نقض کرد، پس هر دو انحراف نامطلوب‌اند.',
+    'An equality goal can be missed in either direction, so both deviations are unwanted.', 'unwantedDeviation'),
+  MC(39, 'در Z = P1·d₁⁻ + P2(2d₂⁻ + d₂⁺) + P3·d₃⁺ چند آرمان و چه نوع رتبه‌بندی‌ای دیده می‌شود؟',
+    'What do you see in Z = P1·d₁⁻ + P2(2d₂⁻ + d₂⁺) + P3·d₃⁺: how many goals, and which kinds of ranking?',
+    [['دو آرمان، فقط رتبه‌بندی اصلی', 'Two goals, cardinal ranking only'], ['سه آرمان، فقط رتبه‌بندی اصلی', 'Three goals, cardinal ranking only'], ['سه آرمان، فقط رتبه‌بندی ترتیبی', 'Three goals, ordinal ranking only'], ['سه آرمان، رتبه‌بندی ترتیبی و اصلی', 'Three goals, ordinal and cardinal ranking']], 3,
+    'سه سطح P1 تا P3 سه آرمان (با شاخص ۱ تا ۳) و رتبه‌بندی ترتیبی را نشان می‌دهند؛ وزن‌های ۲ و ۱ در سطح P2 رتبه‌بندی اصلی‌اند.',
+    'The levels P1 to P3 show three goals (indexed 1 to 3) and an ordinal ranking; the weights 2 and 1 inside P2 are a cardinal ranking.', 'ordinalRanking'),
+  MC(40, 'در نمونه‌ی مثال ۲-۱۲ برنامه (P1 سود ≥ ۴۲۰، P2 تقاضای ۱ ≤ ۱۲، P3 بودجه ≤ ۶۰۰۰، P4 تقاضای ۲ ≥ ۱۶)، بالاترین سطحی که نمی‌توان کاملاً برآورده کرد کدام است؟',
+    'In the app’s Example 2-12 sample (P1 profit ≥ 420, P2 demand 1 ≤ 12, P3 budget ≤ 6000, P4 demand 2 ≥ 16), which is the highest level that cannot be fully met?',
+    [['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3'], ['P4', 'P4']], 3,
+    'جواب x₁ = 2.5 و x₂ = 10.5 است. سه آرمان اول برقرارند، اما x₂ فقط ۱۰٫۵ است و آرمان P4 به اندازه‌ی d⁻ = 5.5 کم می‌آورد.',
+    'The solution is x₁ = 2.5, x₂ = 10.5. The first three goals hold, but x₂ is only 10.5, so the P4 goal falls short by d⁻ = 5.5.', 'underachievement'),
+  TF(41, 'در مثال ۲-۱۳ (مثال ۲-۱۲ به‌علاوه‌ی آرمان پنجم و کم‌اولویت x₁ = x₂)، افزودن آرمان جدید مقدار x را تغییر نمی‌دهد.',
+    'In Example 2-13 (Example 2-12 plus a fifth, lowest-priority goal x₁ = x₂), adding the new goal does not change x.', true,
+    'سطح‌های P1 تا P4 پیش از آن حل شده و x را ثابت کرده‌اند. آرمان جدید فقط می‌تواند ناکام بماند: x₁ − x₂ = −8، یعنی ۸ واحد انحراف.',
+    'Levels P1 to P4 are solved first and already fix x. The new goal can only be missed: x₁ − x₂ = −8, a deviation of 8.', 'priority'),
+  MC(42, 'در نمونه‌ی مثال ۲-۴ برنامه، با اولویت «سود، سپس ریسک» جواب (۷۰۰، ۳۰۰) است. اگر ریسک (کمینه‌سازی 4x₁) اول و سود دوم باشد، جواب کدام است؟',
+    'In the app’s Example 2-4 sample, ranking “profit, then risk” gives (700, 300). If risk (minimize 4x₁) comes first and profit second, what is the solution?',
+    [['(700, 300)', '(700, 300)'], ['(200, 200)', '(200, 200)'], ['(200, 700)', '(200, 700)'], ['(300, 700)', '(300, 700)']], 2,
+    'ابتدا ریسک کمینه می‌شود: x₁ برابر کمترین مقدار مجاز یعنی ۲۰۰ می‌شود. سپس با حفظ آن، سود بیشینه می‌شود و x₂ تا ۷۰۰ بالا می‌رود. ترتیب اولویت‌ها جواب را عوض می‌کند.',
+    'Risk is minimized first: x₁ drops to its smallest allowed value, 200. Then profit is maximized with that kept, so x₂ rises to 700. The order of the priorities changes the answer.', 'absolutePriority'),
+  TF(43, 'در نمونه‌ی مثال ۲-۵ برنامه (سود 4000x₁ + 3000x₂)، با رفتن از p = 1 به p = 2 سود جواب بیشتر می‌شود.',
+    'In the app’s Example 2-5 sample (profit 4000x₁ + 3000x₂), going from p = 1 to p = 2 raises the profit of the solution.', true,
+    'با p = 1 جواب (۲۵۰، ۰) و سود ۱٬۰۰۰٬۰۰۰ است؛ با p = 2 جواب نزدیک (230.7، 38.6) و سود حدود ۱٬۰۳۸٬۶۰۰ می‌شود. توان ۲ فاصله‌ی بزرگ‌تر را بیشتر جریمه می‌کند و جواب را از حالت افراطی دور می‌کند.',
+    'With p = 1 the solution is (250, 0) with profit 1,000,000; with p = 2 it is near (230.7, 38.6) with profit about 1,038,600. The power 2 punishes the larger distance more and moves the solution away from the extreme.', 'globalCriterion'),
+];
+
+export const QUIZ: Question[] = [
+  ...CH1.map((q): Question => ({ ...q, chapter: 1 })),
+  ...CH2.map((q): Question => ({ ...q, chapter: 2 })),
 ];
