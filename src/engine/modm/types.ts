@@ -159,23 +159,24 @@ export interface ModmResult {
 
 // ── view payloads ────────────────────────────────────────────────────────
 
-/** A 2-variable region plot: feasible polygon, labelled points, constraint lines. */
+/** A 2-variable region plot. */
 export interface RegionPlot {
-  /** Feasible polygon vertices in order. */
-  polygon: { x: Q; y: Q }[];
-  points: { label: LabelRef; x: Q; y: Q; tag?: 'nonDominated' | 'dominated' | 'chosen' | 'ideal' }[];
-  lines: { label: LabelRef; a: Q; b: Q; c: Q; rel: Rel }[];
-  /** Goal-programming regions per priority level (vertex lists). */
-  regions?: { priority: number; polygon: { x: Q; y: Q }[] }[];
+  lines: { label: string; a: number; b: number; c: number; kind: 'system' | 'goal'; arrows?: { minus: [number, number]; plus: [number, number] } }[];
+  /** level 0 = system region, k = after priority k. */
+  polygons: { level: number; points: [number, number][] }[];
+  corners: { name: string; x: [number, number]; f: number[]; status: 'optimal' | 'nondominated' | 'dominated' }[];
+  chosen?: [number, number];
+  box: { xMax: number; yMax: number };
 }
 
 /** One node of a branch-and-bound tree. */
 export interface BBNode {
-  id: number;
-  /** Branch constraint that created this node: x_var ≤ / ≥ value. */
-  branch?: { variable: number; rel: '<=' | '>='; value: Q };
-  status: 'optimal' | 'infeasible' | 'unbounded' | 'pruned' | 'integer';
-  x?: Q[];
-  value?: Q;
+  id: string;
+  bounds: { var: number; rel: '<=' | '>='; value: number }[];
+  relaxation: { status: string; x?: number[]; value?: number[] };
+  branchVar?: number;
+  pruned?: 'infeasible' | 'bound' | 'integer';
+  incumbent?: boolean;
   children: BBNode[];
+  iterations: (TableauSnapshot | PrioritySnapshot)[];
 }

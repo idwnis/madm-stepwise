@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lpLatex, modelLatex } from '../latex';
 import { q } from '../rational';
 import type { LP } from '../types';
-import { ex2_2, ex2_12 } from '../__fixtures__/ch2';
+import { ex2_2, ex2_10, ex2_12 } from '../__fixtures__/ch2';
 
 const lp: LP = {
   sense: 'max',
@@ -44,5 +44,14 @@ describe('modelLatex', () => {
   });
   it('negative leading coefficient', () => {
     expect(modelLatex({ ...ex2_2.model, objectives: [{ name: 'f', sense: 'max', coeffs: [q(-1), q(1)] }] })).toContain('\\max f_1 = - x_1 + x_2');
+  });
+  it('Ex 2-10 shows integer marker and a P5 goal row', () => {
+    const s = modelLatex(ex2_10.model);
+    expect(s).toContain('\\in \\mathbb{Z}');
+    expect(s).toContain('P_{5}: x_1 + d_5^- - d_5^+ = 6');
+  });
+  it('negative target', () => {
+    const m = { ...ex2_12.model, goals: [{ ...ex2_12.model.goals[0]!, target: q(-3) }] };
+    expect(modelLatex(m)).toContain('= - 3');
   });
 });
