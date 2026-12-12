@@ -1,7 +1,7 @@
 import type { Outcome } from '../../core/types';
 import { err, fail, succeed } from '../../core/outcome';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep } from './common';
+import { failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep, pushPlot } from './common';
 
 type Eps = Extract<ModmMethod, { id: 'epsConstraint' }>;
 
@@ -33,6 +33,7 @@ export function epsConstraint(m: ModmModel, method: Eps, o: ModmOptions): Outcom
   if (sol.status !== 'optimal') return failLP(sol, steps);
 
   const r = finalResult(m, sol.x!, sol.value);
+  pushPlot(steps, m, r.x);
   steps.push(resultStep(m, r, 'modm.explain.epsConstraintResult', o, { objective: kept.name }));
   return succeed(r, steps);
 }

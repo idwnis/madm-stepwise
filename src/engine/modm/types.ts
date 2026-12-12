@@ -169,6 +169,8 @@ export interface RegionPlot {
   corners: { name: string; x: [number, number]; f: number[]; status: 'optimal' | 'nondominated' | 'dominated' }[];
   chosen?: [number, number];
   box: { xMax: number; yMax: number };
+  /** The system region is unbounded and was cut by the box. */
+  clipped?: boolean;
 }
 
 /** One node of a branch-and-bound tree. */

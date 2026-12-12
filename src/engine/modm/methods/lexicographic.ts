@@ -2,7 +2,7 @@ import type { Outcome, Step } from '../../core/types';
 import { err, fail, succeed } from '../../core/outcome';
 import type { Q } from '../rational';
 import type { LP, LinRow, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, modelStep, resultStep, solveStep } from './common';
+import { failLP, finalResult, modelStep, resultStep, solveStep, pushPlot } from './common';
 
 type Lex = Extract<ModmMethod, { id: 'lexicographic' }>;
 
@@ -29,6 +29,7 @@ export function lexicographic(m: ModmModel, method: Lex, o: ModmOptions): Outcom
   }
 
   const r = finalResult(m, x);
+  pushPlot(steps, m, r.x);
   steps.push(resultStep(m, r, 'modm.explain.lexicographicResult', o, { order: order.map((i) => m.objectives[i]!.name).join(' > ') }));
   return succeed(r, steps);
 }

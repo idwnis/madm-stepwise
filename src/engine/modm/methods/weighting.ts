@@ -2,7 +2,7 @@ import type { Issue, Outcome, Step } from '../../core/types';
 import { err, fail, succeed, warn } from '../../core/outcome';
 import { add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, roundQ, solveStep, transformedStep } from './common';
+import { failLP, finalResult, fmt, modelStep, resultStep, roundQ, solveStep, transformedStep, pushPlot } from './common';
 
 type Weighting = Extract<ModmMethod, { id: 'weighting' }>;
 
@@ -59,6 +59,7 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
   if (sol.status !== 'optimal') return failLP(sol, steps, issues);
 
   const r = finalResult(m, sol.x!, sol.value);
+  pushPlot(steps, m, r.x);
   steps.push(resultStep(m, r, 'modm.explain.weightingResult', o));
   return succeed(r, steps, issues);
 }

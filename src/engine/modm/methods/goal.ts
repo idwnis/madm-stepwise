@@ -4,7 +4,7 @@ import { cmp, isZero, q, sign, sub, type Q } from '../rational';
 import { linearLatex, qLatex, varLatex } from '../latex';
 import { solvePriorityLP } from '../priorityTableau';
 import type { Goal, LinRow, LP, ModmMethod, ModmModel, ModmOptions, ModmResult, PriorityLP, Rel } from '../types';
-import { evalLin, failLP, finalResult, fmt, modelStep, resultStep, solveStep } from './common';
+import { evalLin, failLP, finalResult, fmt, modelStep, pushPlot, resultStep, solveStep } from './common';
 
 export type GoalMode = Extract<ModmMethod, { id: 'goal' }>['mode'];
 
@@ -182,6 +182,7 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
     });
   }
 
+  pushPlot(steps, m, r.x);
   const result = resultStep(m, r, 'modm.explain.goalResult', o, { achievement: achievementText(r.achievement!, priorities, o) });
   result.tables!.push({
     id: 'deviations',

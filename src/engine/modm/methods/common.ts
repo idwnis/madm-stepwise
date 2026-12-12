@@ -1,8 +1,9 @@
 import type { Issue, LabelRef, Outcome, Params, Step } from '../../core/types';
 import { err, fail, keyLabel } from '../../core/outcome';
 import { displayDecimals } from '../../core/rounding';
-import { add, formatQ, mul, q, type Q } from '../rational';
+import { add, formatQ, mul, q, toNumber, type Q } from '../rational';
 import { lpLatex, modelLatex } from '../latex';
+import { regionPlot } from '../geometry2d';
 import { solveLPLogged } from '../tableau';
 import type { LP, LPSolution, ModmModel, ModmOptions, ModmResult } from '../types';
 
@@ -92,4 +93,21 @@ export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, 
 
 export function finalResult(m: ModmModel, x: Q[], value?: Q): ModmResult {
   return { x, objectives: m.objectives.map((f) => evalLin(f.coeffs, x)), ...(value ? { value } : {}) };
+}
+
+/** The 2-variable plot step, or null for any other number of variables. `x` is the method's chosen point. */
+export function plotStep(m: ModmModel, x: Q[]): Step | null {
+  if (m.varNames.length !== 2) return null;
+  return {
+    id: 'plot',
+    titleKey: 'modm.step.plot',
+    plot: regionPlot(m, [toNumber(x[0]!), toNumber(x[1]!)]),
+    explanation: { key: m.goals.length > 0 ? 'modm.explain.plotGoal' : 'modm.explain.plot', params: {} },
+  };
+}
+
+/** `steps.push(plotStep)` when there is one. */
+export function pushPlot(steps: Step[], m: ModmModel, x: Q[]): void {
+  const s = plotStep(m, x);
+  if (s) steps.push(s);
 }

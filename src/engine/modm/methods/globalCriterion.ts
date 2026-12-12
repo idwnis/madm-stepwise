@@ -2,7 +2,7 @@ import type { Outcome, Step } from '../../core/types';
 import { err, fail, succeed } from '../../core/outcome';
 import { add, div, isZero, mul, neg, q, sign, type Q } from '../rational';
 import type { LP, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep } from './common';
+import { failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep, pushPlot } from './common';
 
 /**
  * Global criterion, p = 1: find each ideal fᵢ* (one LP each), then
@@ -47,6 +47,7 @@ export function globalCriterion(m: ModmModel, o: ModmOptions): Outcome<ModmResul
   if (sol.status !== 'optimal') return failLP(sol, steps);
 
   const r = finalResult(m, sol.x!, add(constant, sol.value!));
+  pushPlot(steps, m, r.x);
   steps.push(resultStep(m, r, 'modm.explain.globalCriterionResult', o, { p: 1 }));
   return succeed(r, steps);
 }
