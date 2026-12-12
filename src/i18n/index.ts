@@ -50,10 +50,14 @@ export const toLocaleDigits = (s: string, lang: Lang) => (lang === 'fa' ? s.repl
 export interface Names { alternatives: string[]; criteria: string[]; /** sub-criteria names per criterion (AHP) */ sub?: string[][] }
 
 type T = (key: string) => string;
+const SUB = (n: number) => String(n).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[Number(c)]!);
 
 export function labelText(l: LabelRef, names: Names, t: T, lang: Lang): string {
   if (l.kind === 'alt') return names.alternatives[l.index] ?? toLocaleDigits(`A${l.index + 1}`, 'en');
   if (l.kind === 'crit') return names.criteria[l.index] ?? `C${l.index + 1}`;
+  if (l.kind === 'var') return `x${SUB(l.index + 1)}`;
+  if (l.kind === 'obj') return `f${SUB(l.index + 1)}`;
+  if (l.kind === 'goal') return `G${SUB(l.index + 1)}`;
   const pair = /^pair\.(\d+)\.(\d+)$/.exec(l.key);
   if (pair) return toLocaleDigits(`(${pair[1]}, ${pair[2]})`, lang);
   const sub = /^sub\.(\d+)\.(\d+)$/.exec(l.key);

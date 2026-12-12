@@ -1,3 +1,5 @@
+import type { TableauSnapshot, PrioritySnapshot, RegionPlot, BBNode } from '../modm/types';
+
 /** Shared engine types. The engine is pure: no UI, no i18n strings — only keys and numbers. */
 
 export type Direction = 'positive' | 'negative';
@@ -27,6 +29,9 @@ export interface EngineOptions {
 export type LabelRef =
   | { kind: 'alt'; index: number }
   | { kind: 'crit'; index: number }
+  | { kind: 'var'; index: number }
+  | { kind: 'obj'; index: number }
+  | { kind: 'goal'; index: number }
   | { kind: 'key'; key: string };
 
 export type HighlightTag = 'max' | 'min' | 'ideal' | 'antiIdeal' | 'chosen' | 'tie' | 'changed' | 'zero';
@@ -67,6 +72,12 @@ export interface Step {
   notes?: { key: string; params?: Params }[];
   /** Nested trace of a sub-procedure (e.g. TOPSIS embeds its normalization). */
   children?: Step[];
+  /** MODM: simplex tableaux of this step (one per iteration). */
+  tableaux?: (TableauSnapshot | PrioritySnapshot)[];
+  /** MODM: 2-variable region plot. */
+  plot?: RegionPlot;
+  /** MODM: branch-and-bound tree. */
+  tree?: BBNode;
 }
 
 export interface Issue {

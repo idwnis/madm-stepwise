@@ -1,5 +1,6 @@
 import type { Q } from './rational';
 import type { BM } from './bigm';
+import type { EngineOptions, LabelRef } from '../core/types';
 
 export type Sense = 'max' | 'min';
 export type Rel = '<=' | '>=' | '=';
@@ -105,4 +106,76 @@ export interface PrioritySolution {
   /** Achievement per user priority P1…Pk (P0 excluded). */
   achievement?: Q[];
   iterations: PrioritySnapshot[];
+}
+
+// ── MODM model ───────────────────────────────────────────────────────────
+
+export interface Objective {
+  name: string;
+  sense: Sense;
+  coeffs: Q[];
+}
+
+export interface Goal {
+  name: string;
+  coeffs: Q[];
+  rel: Rel;
+  target: Q;
+  /** Default from rel: >= → minus, <= → plus, = → both. */
+  unwanted: { minus: boolean; plus: boolean };
+  /** 1 = most important. */
+  priority: number;
+  /** Cardinal weights inside the level, default 1. */
+  weightMinus: Q;
+  weightPlus: Q;
+}
+
+export interface ModmModel {
+  varNames: string[];
+  integer: boolean[];
+  objectives: Objective[];
+  system: LinRow[];
+  goals: Goal[];
+}
+
+export type ModmMethod =
+  | { id: 'epsConstraint'; keep: number; bounds: { objective: number; rel: '>=' | '<='; value: Q }[] }
+  | { id: 'weighting'; weights: Q[]; normalize: boolean }
+  | { id: 'lexicographic'; order: number[] }
+  | { id: 'globalCriterion'; p: 1 | 2 }
+  | { id: 'goal'; mode: 'priorityTableau' | 'sequential' | 'both' };
+
+export interface ModmOptions extends EngineOptions {
+  artificial: ArtificialMode;
+}
+
+export interface ModmResult {
+  x: Q[];
+  objectives: Q[];
+  deviations?: { minus: Q; plus: Q }[];
+  achievement?: Q[];
+  agreement?: { same: boolean; note?: string };
+}
+
+// ── view payloads ────────────────────────────────────────────────────────
+
+/** A 2-variable region plot: feasible polygon, labelled points, constraint lines. */
+export interface RegionPlot {
+  /** Feasible polygon vertices in order. */
+  polygon: { x: Q; y: Q }[];
+  points: { label: LabelRef; x: Q; y: Q; tag?: 'nonDominated' | 'dominated' | 'chosen' | 'ideal' }[];
+  lines: { label: LabelRef; a: Q; b: Q; c: Q; rel: Rel }[];
+  /** Goal-programming regions per priority level (vertex lists). */
+  regions?: { priority: number; polygon: { x: Q; y: Q }[] }[];
+}
+
+/** One node of a branch-and-bound tree. */
+export interface BBNode {
+  id: number;
+  /** Branch constraint that created this node: x_var ≤ / ≥ value. */
+  branch?: { variable: number; rel: '<=' | '>='; value: Q };
+  status: 'optimal' | 'infeasible' | 'unbounded' | 'pruned' | 'integer';
+  x?: Q[];
+  value?: Q;
+  children: BBNode[];
 }
