@@ -631,6 +631,8 @@ export const fa = {
   'share.link': "کپی پیوند اشتراک",
   'share.copied': "پیوند کپی شد. هر کسی که این پیوند را داشته باشد، همین مسئله را می‌بیند.",
   'share.badFile': "این فایل، مسئله‌ای ذخیره‌شده از این برنامه نیست.",
+  'share.wrongSide': "این فایل یک مسئله چندهدفه (MODM) است؛ آن را از بخش MODM باز کنید.",
+  'modm.cell.notANumber': "این خانه عدد نیست.",
   'share.loadedLink': "مسئله از پیوند بارگذاری شد.",
   'share.more': "بیشتر",
   'sens.rangeValue': '{{lo}} تا {{hi}}',

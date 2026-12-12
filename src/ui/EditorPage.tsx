@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Lightbulb, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2, X } from 'lucide-react';
-import { decodeProblem, encodeProblem, fromJSON, toJSON } from '../problem/share';
+import { decodeProblem, encodeProblem, fromJSON, isModm, toJSON } from '../problem/share';
 import { SAMPLES } from '../samples';
 import { blankProblem } from '../problem/model';
 import { needsMatrix, runProblem } from '../problem/run';
@@ -67,7 +67,8 @@ export function EditorPage() {
     const code = new URLSearchParams(location.search).get('p');
     if (!code) return;
     void decodeProblem(code).then((q) => {
-      if (q) { update(() => q); setToast(t('share.loadedLink')); }
+      if (q && isModm(q)) setToast(t('share.wrongSide'));
+      else if (q) { update(() => q); setToast(t('share.loadedLink')); }
       history.replaceState(null, '', location.pathname + location.hash);
     });
   }, [update, t]);
@@ -98,7 +99,8 @@ export function EditorPage() {
     if (!file) return;
     void file.text().then((text) => {
       const q = fromJSON(text);
-      if (q) { update(() => q); setToast(t('editor.loaded', { title: file.name })); } else setToast(t('share.badFile'));
+      if (q && isModm(q)) setToast(t('share.wrongSide'));
+      else if (q) { update(() => q); setToast(t('editor.loaded', { title: file.name })); } else setToast(t('share.badFile'));
     });
   };
   const copyLink = async () => {

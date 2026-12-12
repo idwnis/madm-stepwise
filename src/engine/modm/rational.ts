@@ -79,8 +79,16 @@ function normalize(text: string): string {
 }
 
 /** Accepts `12`, `-0.074`, `4/7`, Persian/Arabic digits. Null when unusable (incl. zero denominator). */
+/** Typed text may not ask for a huge power of ten (|exponent| > MAX_EXP) — it would build a giant bigint. */
+const MAX_EXP = 30;
+const expOk = (s: string): boolean => {
+  const m = /[eE]([+-]?\d+)$/.exec(s);
+  return !m || Math.abs(Number(m[1])) <= MAX_EXP;
+};
+
 export function parseQ(text: string): Q | null {
   const t = normalize(text);
+  if (!expOk(t.includes('/') ? t.slice(0, t.indexOf('/')).trim() : t) || !expOk(t.slice(t.indexOf('/') + 1).trim())) return null;
   if (t === '') return null;
   const slash = t.indexOf('/');
   if (slash < 0) return fromDecimal(t);

@@ -33,6 +33,14 @@ describe('parseQ', () => {
     expect(parseQ('1/0')).toBeNull()
     expect(parseQ('abc')).toBeNull()
   })
+  it('caps the exponent at 30', () => {
+    expect(parseQ('1e30')).toEqual(q(10n ** 30n))
+    expect(parseQ('1e-30')).toEqual(q(1n, 10n ** 30n))
+    expect(parseQ('1e31')).toBeNull()
+    expect(parseQ('1e999999')).toBeNull()
+    expect(parseQ('1e-999999')).toBeNull()
+    expect(parseQ('1/1e999999')).toBeNull()
+  })
 })
 
 describe('fromNumber', () => {
