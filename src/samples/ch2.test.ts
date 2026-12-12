@@ -79,4 +79,9 @@ describe('chapter 2 samples', () => {
     keys.push(fx.ex2_8.erratum);
     for (const k of keys) { expect(dict(en)[k], `en ${k}`).toBeTruthy(); expect(dict(fa)[k], `fa ${k}`).toBeTruthy(); }
   });
+
+  it('the Ex 2-10 goal 4 note does not claim the book uses the first form', () => {
+    expect(dict(en)['modm.note.ex2_10_p4Form']).not.toContain('as the book does');
+    expect(dict(en)['modm.note.ex2_10_p4Form']).toContain('book solves with the second');
+  });
 });
