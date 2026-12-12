@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Heart } from 'lucide-react';
 import { SettingsProvider } from './settings';
@@ -6,8 +6,13 @@ import { Header } from './components/Header';
 import { EditorPage } from './EditorPage';
 import { OfflineNotice } from './offline';
 import type { StudyView } from './study/StudyPage';
+import { decodeProblem, isModm } from '../problem/share';
+import type { Problem } from '../problem/model';
+import type { ModmProblem } from '../problem/modm/model';
+import { sideFromHash, storedSide, type Incoming, type Side } from './side';
 
 const StudyPage = lazy(() => import('./study/StudyPage').then((m) => ({ default: m.StudyPage })));
+const ModmEditorPage = lazy(() => import('./modm/ModmEditorPage').then((m) => ({ default: m.ModmEditorPage })));
 
 function Footer() {
   const { t } = useTranslation();
@@ -33,11 +38,51 @@ const studyFromHash = (): StudyView | null => {
 };
 
 export function App() {
-  // the editor stays mounted while the study pages are open, so its undo history survives
+  const { t } = useTranslation();
+  // both editors stay mounted (hidden) while the other side or the study pages are open, so their undo history survives
   const [study, setStudy] = useState<StudyView | null>(studyFromHash);
   const [cameFromEditor, setCameFromEditor] = useState(false);
+  const [side, setSide] = useState<Side>(() => sideFromHash() ?? storedSide());
+  // the MODM editor is loaded on its first visit, then kept
+  const [modmSeen, setModmSeen] = useState(side === 'modm');
+  const [madmIn, setMadmIn] = useState<Incoming<Problem> | null>(null);
+  const [modmIn, setModmIn] = useState<Incoming<ModmProblem> | null>(null);
+  const seq = useRef(0);
   useEffect(() => {
-    const on = () => setStudy(studyFromHash());
+    localStorage.setItem('side', side);
+    if (side === 'modm') setModmSeen(true);
+  }, [side]);
+
+  const sideNow = useRef(side);
+  sideNow.current = side;
+  /** Show a side. The hash gets a placeholder ("#madm" / "#modm") that the editor replaces with its current tab. */
+  const showSide = useCallback((s: Side, how: 'push' | 'replace' = 'push') => {
+    if (sideNow.current !== s || studyFromHash()) history[how === 'push' ? 'pushState' : 'replaceState'](null, '', `#${s}`);
+    sideNow.current = s;
+    setStudy(null);
+    setCameFromEditor(false);
+    setSide(s);
+  }, []);
+  /** A problem from a link or file goes to the editor of its own side, which is then shown. */
+  const deliver = useCallback((q: Problem | ModmProblem, message: string, how: 'push' | 'replace' = 'push') => {
+    seq.current += 1;
+    if (isModm(q)) { setModmIn({ problem: q, message, seq: seq.current }); showSide('modm', how); } else { setMadmIn({ problem: q, message, seq: seq.current }); showSide('madm', how); }
+  }, [showSide]);
+
+  // a shared link (?p=…) loads its problem once, on its own side, then the address is cleaned
+  useEffect(() => {
+    const code = new URLSearchParams(location.search).get('p');
+    if (!code) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    void decodeProblem(code).then((q) => { if (q) deliver(q, t('share.loadedLink'), 'replace'); });
+  }, [deliver, t]);
+
+  useEffect(() => {
+    const on = () => {
+      setStudy(studyFromHash());
+      const s = sideFromHash();
+      if (s) setSide(s);
+    };
     addEventListener('hashchange', on);
     addEventListener('popstate', on);
     return () => { removeEventListener('hashchange', on); removeEventListener('popstate', on); };
@@ -50,13 +95,22 @@ export function App() {
   };
   const back = () => {
     if (cameFromEditor) history.back();
-    else { history.pushState(null, '', '#data'); dispatchEvent(new PopStateEvent('popstate')); }
+    else { history.pushState(null, '', side === 'modm' ? '#modm' : '#data'); dispatchEvent(new PopStateEvent('popstate')); }
     setCameFromEditor(false);
   };
   return (
     <SettingsProvider>
-      <Header onStudy={() => openStudy('glossary')} studyOpen={!!study} />
-      <div hidden={!!study}><EditorPage /></div>
+      <Header onStudy={() => openStudy('glossary')} studyOpen={!!study} side={side} onSide={(s) => showSide(s)} />
+      <div hidden={!!study || side !== 'madm'}>
+        <EditorPage active={!study && side === 'madm'} incoming={madmIn} onOpenElsewhere={(q, m) => deliver(q, m)} />
+      </div>
+      {modmSeen && (
+        <div hidden={!!study || side !== 'modm'}>
+          <Suspense fallback={null}>
+            <ModmEditorPage active={!study && side === 'modm'} incoming={modmIn} onOpenElsewhere={(q, m) => deliver(q, m)} />
+          </Suspense>
+        </div>
+      )}
       {study && <Suspense fallback={null}><StudyPage view={study} onView={openStudy} onBack={back} /></Suspense>}
       <Footer />
       <OfflineNotice />

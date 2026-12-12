@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import axe from 'axe-core';
+import '../../i18n';
+import { App } from '../App';
+import { emptyModm } from '../../problem/modm/model';
+import { toJSON } from '../../problem/share';
+import { blankProblem } from '../../problem/model';
+
+beforeEach(() => {
+  cleanup();
+  localStorage.clear();
+  history.replaceState(null, '', '/#data');
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal('confirm', () => true);
+});
+
+const AXE = { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } };
+const violations = async (el: Element) => (await axe.run(el, AXE)).violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+const tab = (name: RegExp) => screen.getAllByRole('button', { name }).find((b) => b.closest('nav'))!;
+const toModm = async () => {
+  await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'چندهدفه' })); });
+  await screen.findByRole('heading', { name: 'توابع هدف' });
+};
+const toMadm = async () => { await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'چندشاخصه' })); }); };
+/** A share code without compression (jsdom has no Blob streams), as browsers without CompressionStream make. */
+const encodeProblem = async (p: object) => `j.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+
+describe('MADM | MODM switch', () => {
+  it('the header has a labelled MADM | MODM switch, MADM first', () => {
+    render(<App />);
+    const group = screen.getByRole('radiogroup', { name: 'نوع مسئله' });
+    const radios = [...group.querySelectorAll('[role="radio"]')].map((r) => r.textContent);
+    expect(radios).toEqual(['چندشاخصه', 'چندهدفه']);
+    expect(screen.getByRole('radio', { name: 'چندشاخصه' }).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('switching to MODM shows the model tab and remembers the side', async () => {
+    render(<App />);
+    await toModm();
+    expect(location.hash).toBe('#modm/model');
+    expect(localStorage.getItem('side')).toBe('modm');
+    expect(screen.getByRole('textbox', { name: 'ضریب x1 در f1' })).toBeTruthy();
+    // a reload stays on the MODM side
+    cleanup();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'توابع هدف' })).toBeTruthy();
+  });
+
+  it('typing a coefficient updates autosave; half-typed input is flagged in its cell', async () => {
+    render(<App />);
+    await toModm();
+    const cell = screen.getByRole('textbox', { name: 'ضریب x1 در f1' });
+    await act(async () => { fireEvent.change(cell, { target: { value: '1/' } }); });
+    expect(cell.getAttribute('aria-invalid')).toBe('true');
+    await act(async () => { fireEvent.change(cell, { target: { value: '۳/۲' } }); });
+    expect(cell.getAttribute('aria-invalid')).toBe('false');
+    await wait(350);
+    const saved = JSON.parse(localStorage.getItem('modm-problem-v1')!);
+    expect(saved.objectives[0].coeffs[0]).toBe('۳/۲');
+  });
+
+  it('switching back keeps the MADM matrix and its undo history', async () => {
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های کتاب/ })); });
+    await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: /خرید خودرو با سه روش/ })); });
+    await toModm();
+    expect(screen.queryAllByRole('textbox', { name: /پراید/ }).length).toBe(0);
+    await toMadm();
+    expect(location.hash).toBe('#data');
+    expect(screen.getAllByRole('textbox', { name: /پراید/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'بازگشت' }).hasAttribute('disabled') || screen.getByRole('button', { name: 'بازگشت' }).getAttribute('aria-disabled') === 'true').toBe(false);
+  });
+
+  it('MODM undo history survives a trip to MADM', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.change(screen.getByRole('textbox', { name: 'ضریب x1 در f1' }), { target: { value: '7' } }); });
+    await toMadm();
+    await toModm();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'بازگشت' })); });
+    expect((screen.getByRole('textbox', { name: 'ضریب x1 در f1' }) as HTMLInputElement).value).toBe('1');
+  });
+
+  it('goals: the unwanted deviation follows the relation and stays editable; weights show for a shared priority', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(tab(/آرمان‌ها/)); });
+    expect(location.hash).toBe('#modm/goals');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    const minus = screen.getByRole('checkbox', { name: /d⁻ در G1/ }) as HTMLInputElement;
+    const plus = screen.getByRole('checkbox', { name: /d⁺ در G1/ }) as HTMLInputElement;
+    expect([minus.checked, plus.checked]).toEqual([true, false]);
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: /رابطه‌ی G1/ }), { target: { value: '<=' } }); });
+    expect([minus.checked, plus.checked]).toEqual([false, true]);
+    await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: /رابطه‌ی G1/ }), { target: { value: '=' } }); });
+    expect([minus.checked, plus.checked]).toEqual([true, true]);
+    await act(async () => { fireEvent.click(minus); });
+    expect(minus.checked).toBe(false);
+    // one goal per priority: no weights until asked for, or until two goals share a priority
+    expect(screen.queryByRole('textbox', { name: /وزن.*G1/ })).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    expect(screen.getAllByRole('textbox', { name: /وزن/ }).length).toBeGreaterThan(0);
+    await act(async () => { fireEvent.change(screen.getByRole('spinbutton', { name: /اولویت G2/ }), { target: { value: '2' } }); });
+    expect(screen.queryAllByRole('textbox', { name: /وزن/ }).length).toBe(0);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'وزن‌ها' })); });
+    expect(screen.getAllByRole('textbox', { name: /وزن/ }).length).toBeGreaterThan(0);
+  });
+
+  it('method: picking a method shows its settings; solution shows steps', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(tab(/روش/)); });
+    expect(screen.getByRole('textbox', { name: /وزن f1/ })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /معیار جامع/ })); });
+    expect(screen.getByRole('radiogroup', { name: /توان p/ })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /برنامه‌ریزی آرمانی/ })); });
+    expect(screen.getByRole('radio', { name: /^A:/ }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radiogroup', { name: /متغیرهای مصنوعی/ })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /وزن‌دهی/ })); });
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    expect(await screen.findByText('مدل چندهدفه')).toBeTruthy();
+  });
+
+  it('a bad cell is listed on the solution tab and the engine is not run', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.change(screen.getByRole('textbox', { name: 'ضریب x2 در f1' }), { target: { value: 'abc' } }); });
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    expect((await screen.findAllByRole('alert')).length).toBe(1);
+    expect(screen.getByRole('alert').textContent).toMatch(/x2 در f1.*عدد نیست/);
+    expect(screen.queryByText('مدل چندهدفه')).toBeNull();
+  });
+
+  it('has no accessibility violations (axe) on each MODM tab', async () => {
+    const { container } = render(<App />);
+    await toModm();
+    expect(await violations(container)).toEqual([]);
+    await act(async () => { fireEvent.click(tab(/آرمان‌ها/)); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن آرمان' })); });
+    expect(await violations(container)).toEqual([]);
+    await act(async () => { fireEvent.click(tab(/روش/)); });
+    expect(await violations(container)).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /محدودیت اپسیلون/ })); });
+    expect(await violations(container)).toEqual([]);
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    await screen.findByText('مدل چندهدفه');
+    expect(await violations(container)).toEqual([]);
+  }, 15000);
+});
+
+describe('opening the other side’s problem', () => {
+  it('a MODM share link opens on the MODM side', async () => {
+    const p = emptyModm('fa');
+    p.objectives[0]!.coeffs = ['5', '4'];
+    history.replaceState(null, '', `/?p=${await encodeProblem(p)}#data`);
+    render(<App />);
+    expect(await screen.findByText('مسئله از پیوند بارگذاری شد.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'چندهدفه' }).getAttribute('aria-checked')).toBe('true');
+    expect((await screen.findByRole('textbox', { name: 'ضریب x1 در f1' }) as HTMLInputElement).value).toBe('5');
+    expect(location.search).toBe('');
+    expect(location.hash).toBe('#modm/model');
+  });
+
+  it('an old MADM link (no kind) still opens on the MADM side', async () => {
+    const q = blankProblem({ alt: (i) => `گزینه ${i}`, crit: (j) => `شاخص ${j}` });
+    q.alternatives[0] = 'پیکان';
+    history.replaceState(null, '', `/?p=${await encodeProblem(q)}#data`);
+    localStorage.setItem('side', 'modm');
+    render(<App />);
+    expect(await screen.findByText('مسئله از پیوند بارگذاری شد.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'چندشاخصه' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByRole('textbox', { name: /پیکان/ }).length).toBeGreaterThan(0);
+  });
+
+  it('a MODM file opened on the MADM side switches to MODM; a MADM file on the MODM side switches back', async () => {
+    const { container } = render(<App />);
+    const p = emptyModm('fa');
+    p.objectives[0]!.coeffs = ['9', '4'];
+    const open = async (text: string) => {
+      const input = [...container.querySelectorAll<HTMLInputElement>('input[type="file"]')].find((i) => !i.closest('[hidden]'))!;
+      await act(async () => { fireEvent.change(input, { target: { files: [new File([text], 'p.json', { type: 'application/json' })] } }); });
+      await wait(10);
+    };
+    await open(toJSON(p));
+    expect(screen.getByRole('radio', { name: 'چندهدفه' }).getAttribute('aria-checked')).toBe('true');
+    expect((await screen.findByRole('textbox', { name: 'ضریب x1 در f1' }) as HTMLInputElement).value).toBe('9');
+    const q = blankProblem({ alt: (i) => `گزینه ${i}`, crit: (j) => `شاخص ${j}` });
+    q.alternatives[0] = 'سمند';
+    await open(toJSON(q));
+    expect(screen.getByRole('radio', { name: 'چندشاخصه' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByRole('textbox', { name: /سمند/ }).length).toBeGreaterThan(0);
+  });
+});

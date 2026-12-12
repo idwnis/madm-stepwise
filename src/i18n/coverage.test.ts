@@ -61,6 +61,21 @@ describe('i18n coverage', () => {
     expect(missing).toEqual([]);
   });
 
+  it('every literal key in the MODM editor UI has a translation', () => {
+    const dir = join(import.meta.dirname, '../ui/modm');
+    const files = readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f)).map((f) => join(dir, f));
+    const missing: string[] = [];
+    let found = 0;
+    for (const file of files) {
+      for (const match of readFileSync(file, 'utf8').matchAll(/\bt\('([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g)) {
+        found += 1;
+        if (!(match[1]! in en)) missing.push(`${match[1]} (${file.split('/src/')[1]})`);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(found).toBeGreaterThan(30);
+  });
+
   it('every key produced while solving the textbook examples (and error cases) has a translation', () => {
     const keys = new Set<string>();
     const ex16 = { matrix: m(ex1_6.matrix), directions: ex1_6.directions as unknown as Direction[], weights: [...ex1_6.w] };
