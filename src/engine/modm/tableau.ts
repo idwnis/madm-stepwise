@@ -16,7 +16,7 @@
  */
 import { type Q, add, cmp, div, isZero, mul, neg, q, sign, sub } from './rational';
 import { type BM, bm, cmpBM, mulBMQ, subBM, addBM } from './bigm';
-import type { ArtificialMode, LP, LPSolution, Sense, TableauSnapshot } from './types';
+import type { ArtificialMode, LinRow, LP, LPSolution, Sense, TableauSnapshot } from './types';
 
 const ZERO = q(0);
 const ONE = q(1);
@@ -68,7 +68,15 @@ function chooseEntering(d: BM[], sense: Sense, bland: boolean): number {
   return best;
 }
 
-function pivot(w: Work, r: number, e: number): void {
+/** The parts of a tableau a pivot changes. */
+export interface PivotTableau {
+  basis: number[];
+  b: Q[];
+  body: Q[][];
+}
+
+/** Pivots on (row r, column e): column e becomes basic in row r. */
+export function pivot(w: PivotTableau, r: number, e: number): void {
   const p = w.body[r]![e]!;
   const pr = w.body[r]!.map((x) => div(x, p));
   const pb = div(w.b[r]!, p);
@@ -84,6 +92,27 @@ function pivot(w: Work, r: number, e: number): void {
   w.basis[r] = e;
 }
 
+/**
+ * Ratio test for entering column e: b / entry over positive entries (null
+ * elsewhere). Leaving row = smallest ratio, ties to the lowest basic column
+ * index; −1 when no entry is positive.
+ */
+export function ratioTest(w: PivotTableau, e: number): { ratios: (Q | null)[]; row: number } {
+  const ratios = w.body.map((row, i) => (sign(row[e]!) > 0 ? div(w.b[i]!, row[e]!) : null));
+  let r = -1;
+  for (let i = 0; i < ratios.length; i++) {
+    const ri = ratios[i];
+    if (ri == null) continue;
+    if (r < 0) {
+      r = i;
+      continue;
+    }
+    const c = cmp(ri, ratios[r]!);
+    if (c < 0 || (c === 0 && w.basis[i]! < w.basis[r]!)) r = i;
+  }
+  return { ratios, row: r };
+}
+
 /** Runs simplex iterations on `w`, logging each tableau. */
 function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 'optimal' | 'unbounded' {
   let bland = false;
@@ -97,20 +126,9 @@ function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 
     const e = chooseEntering(snap.cjMinusZj, sense, bland);
     if (e < 0) return 'optimal';
     if (bland) snap.rule = 'bland';
-    const ratios = w.body.map((row, i) => (sign(row[e]!) > 0 ? div(w.b[i]!, row[e]!) : null));
+    const { ratios, row: r } = ratioTest(w, e);
     snap.entering = e;
     snap.ratios = ratios;
-    let r = -1;
-    for (let i = 0; i < ratios.length; i++) {
-      const ri = ratios[i];
-      if (ri == null) continue;
-      if (r < 0) {
-        r = i;
-        continue;
-      }
-      const c = cmp(ri, ratios[r]!);
-      if (c < 0 || (c === 0 && w.basis[i]! < w.basis[r]!)) r = i;
-    }
     if (r < 0) return 'unbounded';
     snap.leaving = r;
     pivot(w, r, e);
@@ -118,19 +136,18 @@ function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 
   throw new Error('Simplex did not terminate');
 }
 
+/** A row with a negative rhs multiplied by −1, its relation flipped. */
+export function nonNegativeRhs(row: LinRow): LinRow {
+  if (sign(row.rhs) >= 0) return row;
+  const rel = row.rel === '<=' ? '>=' : row.rel === '>=' ? '<=' : row.rel;
+  return { ...row, coeffs: row.coeffs.map(neg), rhs: neg(row.rhs), rel };
+}
+
 /** Builds the starting tableau: decision columns, slack/surplus per row, then artificials. */
 function initialWork(lp: LP, artCost: BM): Work {
   const n = lp.c.length;
   // rows with a negative rhs are multiplied by −1 and their relation flipped
-  const rows = lp.rows.map((row) =>
-    sign(row.rhs) < 0
-      ? {
-          coeffs: row.coeffs.map(neg),
-          rhs: neg(row.rhs),
-          rel: row.rel === '<=' ? ('>=' as const) : row.rel === '>=' ? ('<=' as const) : row.rel,
-        }
-      : row,
-  );
+  const rows = lp.rows.map(nonNegativeRhs);
   const m = rows.length;
   const colNames = lp.c.map((_, j) => lp.varNames[j] ?? `x${j + 1}`);
   const cj: BM[] = lp.c.map((c) => bm(c));

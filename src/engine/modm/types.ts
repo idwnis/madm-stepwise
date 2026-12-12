@@ -58,3 +58,49 @@ export interface LPSolution {
   alternativeOptima?: boolean;
   iterations: TableauSnapshot[];
 }
+
+/**
+ * Goal programming with pre-emptive priorities (Lee), always Min. Goal rows
+ * are '=' rows whose own d⁻ and d⁺ columns are already in `coeffs`.
+ */
+export interface PriorityLP {
+  rows: LinRow[];
+  /** One name per column of `coeffs` (x…, d…). */
+  varNames: string[];
+  /** levels[k][col] = weight (≥ 0) of column `col` at priority P(k+1). */
+  levels: Q[][];
+  /**
+   * Optional starting basic column (an index into `varNames`) per row; it must
+   * be a +1 unit column of that row. Missing or −1 = default: a +1 unit column
+   * of the row (the d⁻ of a goal row), the slack of a ≤ row, else an artificial.
+   */
+  initialBasis?: number[];
+}
+
+/**
+ * One multi-priority tableau: one Cj / CB / Zj / Cj − Zj row per priority
+ * level. When an artificial is needed, an internal level P0 (weight 1 on each
+ * artificial) comes first. A snapshot carrying `entering`/`leaving` is the
+ * tableau BEFORE that pivot, as in `TableauSnapshot`.
+ */
+export interface PrioritySnapshot extends Omit<TableauSnapshot, 'cj' | 'cb' | 'zj' | 'cjMinusZj'> {
+  /** Priority number of each level row: 0 for P0, then 1…k. */
+  priorities: number[];
+  cj: Q[][];
+  cb: Q[][];
+  zj: Q[][];
+  cjMinusZj: Q[][];
+  /** Zj of the b column per level: the level's current achievement (Σ CB·b). */
+  zb: Q[];
+  /** Index of the level row (into `cj`, `cjMinusZj`, …) that chose `entering`. */
+  enteringLevel?: number;
+}
+
+export interface PrioritySolution {
+  status: 'optimal' | 'infeasible';
+  /** Value of each column of `varNames` (x and d). */
+  x?: Q[];
+  /** Achievement per user priority P1…Pk (P0 excluded). */
+  achievement?: Q[];
+  iterations: PrioritySnapshot[];
+}
