@@ -16,10 +16,14 @@ export function cmpBM(x: BM, y: BM): -1 | 0 | 1 {
 
 const MINUS = '−';
 
-/** `3 − 2M`, `M`, `−4/7`, `0`. */
+/** `3 − 2M`, `M`, `−4/7`, `0`; a fractional M coefficient is bracketed: `(3/2)M`, `−(3/2)M`. */
 export function formatBM(x: BM, decimals: number): string {
   if (isZero(x.m)) return formatQ(x.a, decimals);
-  const mPart = (k: Q): string => (cmp(k, q(1)) === 0 ? 'M' : `${formatQ(k, decimals)}M`);
+  const mPart = (k: Q): string => {
+    if (cmp(k, q(1)) === 0) return 'M';
+    const s = formatQ(k, decimals);
+    return s.includes('/') ? `(${s})M` : `${s}M`;
+  };
   if (isZero(x.a)) return sign(x.m) < 0 ? MINUS + mPart(neg(x.m)) : mPart(x.m);
   const op = sign(x.m) < 0 ? MINUS : '+';
   return `${formatQ(x.a, decimals)} ${op} ${mPart(sign(x.m) < 0 ? neg(x.m) : x.m)}`;

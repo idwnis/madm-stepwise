@@ -7,6 +7,12 @@ import { App } from '../App';
 import { emptyModm } from '../../problem/modm/model';
 import { toJSON } from '../../problem/share';
 import { blankProblem } from '../../problem/model';
+import type { ModmProblem } from '../../problem/modm/model';
+import type { ModmModel } from '../../engine/modm/types';
+import { formatQ, type Q } from '../../engine/modm/rational';
+import { ex2_1a, ex2_10, ex2_12 } from '../../engine/modm/__fixtures__/ch2';
+import { plotFrame } from './RegionPlot';
+import { regionPlot } from '../../engine/modm/geometry2d';
 
 beforeEach(() => {
   cleanup();
@@ -253,4 +259,69 @@ describe('opening the other side’s problem', () => {
     expect(screen.getByRole('radio', { name: 'چندشاخصه' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getAllByRole('textbox', { name: /سمند/ }).length).toBeGreaterThan(0);
   });
+});
+
+// ── solution view (Task 11) ──────────────────────────────────────────────
+const qText = (x: Q) => formatQ(x, 10);
+/** A textbook ModmModel as the editor's ModmProblem (samples arrive in Task 12). */
+function problemOf(m: ModmModel, method: ModmProblem['method']): ModmProblem {
+  return {
+    kind: 'modm',
+    version: 1,
+    variables: m.varNames.map((name, j) => ({ name, integer: m.integer[j] ?? false })),
+    objectives: m.objectives.map((o) => ({ name: o.name, sense: o.sense, coeffs: o.coeffs.map(qText) })),
+    system: m.system.map((r) => ({ coeffs: r.coeffs.map(qText), rel: r.rel, rhs: qText(r.rhs) })),
+    goals: m.goals.map((g) => ({
+      name: g.name, coeffs: g.coeffs.map(qText), rel: g.rel, target: qText(g.target),
+      unwantedMinus: g.unwanted.minus, unwantedPlus: g.unwanted.plus, priority: g.priority,
+      weightMinus: qText(g.weightMinus), weightPlus: qText(g.weightPlus),
+    })),
+    method,
+    artificial: 'bigM',
+  };
+}
+const openSolution = async (p: ModmProblem) => {
+  localStorage.setItem('modm-problem-v1', JSON.stringify(p));
+  localStorage.setItem('side', 'modm');
+  history.replaceState(null, '', '/#modm/solution');
+  const r = render(<App />);
+  await screen.findByText('مدل چندهدفه');
+  return r;
+};
+
+describe('MODM solution view', () => {
+  it('Ex 2-12: highlighted pivot, P₄ row, the d₄⁻ = 5.5 sentence, region plot, agreement "same"', async () => {
+    const { container } = await openSolution(problemOf(ex2_12.model, { id: 'goal', mode: 'both' }));
+    const pivot = container.querySelector('table td.hl-chosen');
+    expect(pivot).toBeTruthy();
+    expect(pivot!.getAttribute('title')).toBe('عنصر محوری');
+    expect(screen.getAllByRole('rowheader', { name: 'P₄' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/وارد می‌شود.*خارج می‌شود.*عنصر محوری/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/آرمان ۴ \(demand2\) به اندازه‌ی ۵٫۵ از مقدار هدف کمتر است/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /ناحیه موجه/ })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: /سطح اولویت/ })).toBeTruthy();
+    expect(screen.getAllByText(/داوری: یکسان/).length).toBe(2); // agreement card and solution card
+    expect(await violations(container)).toEqual([]);
+  }, 20000);
+
+  it('Ex 2-10: the branch-and-bound tree has exactly one incumbent', async () => {
+    const { container } = await openSolution(problemOf(ex2_10.model, { id: 'goal', mode: 'priorityTableau' }));
+    const trees = screen.getAllByRole('list', { name: 'درخت شاخه و کران' });
+    expect(trees.length).toBe(1);
+    expect(trees[0]!.querySelectorAll('[data-incumbent]').length).toBe(1);
+    expect(trees[0]!.querySelector('[data-incumbent]')!.textContent).toMatch(/بهترین جواب صحیح/);
+    expect(await violations(container)).toEqual([]);
+  }, 20000);
+
+  it('Ex 2-1(a): clicking F(3, 2) reports f = (5, −1), dominated', async () => {
+    await openSolution(problemOf(ex2_1a.model, { id: 'weighting', weights: ['1', '1'], normalize: false }));
+    const svg = screen.getByRole('img', { name: /ناحیه موجه/ }).closest('svg') ?? screen.getByRole('img', { name: /ناحیه موجه/ });
+    const { box } = regionPlot(ex2_1a.model);
+    const f = plotFrame(box);
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: f.width, height: f.height, right: f.width, bottom: f.height, x: 0, y: 0, toJSON: () => ({}) });
+    await act(async () => { fireEvent.click(svg, { clientX: f.sx(3), clientY: f.sy(2) }); });
+    const out = screen.getByRole('status', { name: /نقطه‌ی انتخاب‌شده/ });
+    expect(out.textContent).toMatch(/f = \(5, −1\)/);
+    expect(out.textContent).toMatch(/این نقطه مغلوب است/);
+  }, 20000);
 });

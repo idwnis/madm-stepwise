@@ -87,14 +87,16 @@ function exactCorner(m: ModmModel, p: Pt): [Q, Q] {
   return [fromNumber(p[0]), fromNumber(p[1])];
 }
 
+type Status = RegionPlot['corners'][number]['status'];
+
 /**
- * Exact status of each corner. A corner v is dominated iff
+ * Exact status of each feasible point. A point v is dominated iff
  * max Σ sₖfₖ(x) over the system with sₖfₖ(x) ≥ sₖfₖ(v) is unbounded or beats Σ sₖfₖ(v);
  * `optimal` = nondominated and attaining every objective's LP optimum.
  */
-function cornerStatuses(m: ModmModel, corners: Pt[]): RegionPlot['corners'][number]['status'][] {
+function exactStatuses(m: ModmModel, points: [Q, Q][]): Status[] {
   const K = m.objectives.length;
-  if (K === 0) return corners.map(() => 'nondominated');
+  if (K === 0) return points.map(() => 'nondominated');
   const sg = (k: number) => (m.objectives[k]!.sense === 'max' ? q(1) : q(-1));
   const g = m.objectives.map((o, k) => o.coeffs.map((c) => mul(sg(k), c)));
   const varNames = m.varNames;
@@ -102,14 +104,31 @@ function cornerStatuses(m: ModmModel, corners: Pt[]): RegionPlot['corners'][numb
   const sum = g.reduce((acc, row) => acc.map((x, j) => add(x, row[j]!)), [q(0), q(0)]);
   const optima = g.map((c) => solve(c, []));
   const noOptimal = optima.some((s) => s.status !== 'optimal');
-  return corners.map((p) => {
-    const v = exactCorner(m, p);
+  return points.map((v) => {
     const at = g.map((c) => add(mul(c[0]!, v[0]), mul(c[1]!, v[1])));
     const sol = solve(sum, g.map((c, k) => ({ coeffs: c, rel: '>=' as const, rhs: at[k]! })));
     const base = at.reduce(add, q(0));
     if (sol.status === 'unbounded' || (sol.status === 'optimal' && cmp(sol.value!, base) > 0)) return 'dominated';
     return !noOptimal && at.every((a, k) => cmp(a, optima[k]!.value!) === 0) ? 'optimal' : 'nondominated';
   });
+}
+
+const cornerStatuses = (m: ModmModel, corners: Pt[]): Status[] => exactStatuses(m, corners.map((p) => exactCorner(m, p)));
+
+/**
+ * Objective values and status of any point of a two-variable model (a point
+ * clicked on the plot): `outside` when it breaks a constraint or x ≥ 0,
+ * otherwise dominated / nondominated / optimal, decided exactly as for corners.
+ */
+export function pointStatus(m: ModmModel, p: Pt): { f: number[]; status: Status | 'outside' } {
+  const v: [Q, Q] = [fromNumber(p[0]), fromNumber(p[1])];
+  const at = (coeffs: Q[]) => add(mul(coeffs[0] ?? q(0), v[0]), mul(coeffs[1] ?? q(0), v[1]));
+  const f = m.objectives.map((o) => toNumber(at(o.coeffs)));
+  const inside = v.every((x) => cmp(x, q(0)) >= 0) && m.system.every((r) => {
+    const c = cmp(at(r.coeffs), r.rhs);
+    return r.rel === '<=' ? c <= 0 : r.rel === '>=' ? c >= 0 : c === 0;
+  });
+  return { f, status: inside ? exactStatuses(m, [v])[0]! : 'outside' };
 }
 
 /** Corners of the system region, named A, B, … counter-clockwise from the largest x₁ (ties: largest x₂). */

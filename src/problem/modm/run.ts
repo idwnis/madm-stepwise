@@ -16,7 +16,8 @@ import { solveModm } from '../../engine/modm';
 import type { Goal, LinRow, ModmMethod, ModmModel, ModmOptions, ModmResult, Objective } from '../../engine/modm/types';
 import type { ModmProblem } from './model';
 
-export interface ModmRun { issues: Issue[]; outcome?: Outcome<ModmResult> }
+/** `model` is the parsed engine model (set whenever the engine ran), for views that need exact data (a clicked point). */
+export interface ModmRun { issues: Issue[]; outcome?: Outcome<ModmResult>; model?: ModmModel }
 
 /** Cross-field checks: arrays whose length or indices must agree with the objectives / variables. */
 function inconsistencies(p: ModmProblem): Issue[] {
@@ -81,5 +82,5 @@ export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
   if (issues.length) return { issues };
   const model: ModmModel = { varNames: p.variables.map((v) => v.name), integer: p.variables.map((v) => v.integer), objectives, system, goals };
   const outcome = solveModm(model, method, { ...o, artificial: p.artificial });
-  return { issues: [], outcome };
+  return { issues: [], outcome, model };
 }

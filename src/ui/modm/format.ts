@@ -1,0 +1,38 @@
+/** Small display helpers shared by the MODM solution views. */
+import { formatQ, type Q } from '../../engine/modm/rational';
+import { formatBM, type BM } from '../../engine/modm/bigm';
+import { SUB, toLocaleDigits, type Lang } from '../../i18n';
+
+const SUP: Record<string, string> = { '-': '⁻', '+': '⁺' };
+
+/**
+ * An engine column / variable name in display form: `x1` → x₁, `d_1^-` → d₁⁻, `d_{10}^+` → d₁₀⁺.
+ * Other names (typed by the user) are kept as they are.
+ */
+export function colLabel(name: string): string {
+  const d = /^([a-zA-Z]+)_\{?(\d+)\}?\^([-+])$/.exec(name);
+  if (d) return `${d[1]}${SUB(Number(d[2]))}${SUP[d[3]!]}`;
+  const s = /^([a-zA-Z]+)(\d+)$/.exec(name);
+  if (s) return `${s[1]}${SUB(Number(s[2]))}`;
+  return name;
+}
+
+/** Priority label P₀, P₁, … */
+export const pLabel = (k: number) => `P${SUB(k)}`;
+
+/** Digits and the decimal point of a formatted number in the current language (tables and prose). */
+export const loc = (s: string, lang: Lang) => (lang === 'fa' ? toLocaleDigits(s, lang).replace(/(\d)\.(\d)/g, '$1٫$2') : s);
+
+export const qText = (x: Q, decimals: number, lang: Lang) => loc(formatQ(x, decimals), lang);
+export const bmText = (x: BM, decimals: number, lang: Lang) => loc(formatBM(x, decimals), lang);
+
+/** A float as a short decimal for prose: at most `decimals` places, no trailing zeros, locale digits. */
+export function decText(x: number, decimals: number, lang: Lang): string {
+  const v = Number(x.toFixed(decimals));
+  return new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: decimals }).format(Object.is(v, -0) ? 0 : v).replace(/^-/, '−');
+}
+
+/** A vector written as a formula: Latin digits, "(5, −1)". */
+export function vecFormula(v: number[], decimals: number): string {
+  return `(${v.map((x) => String(Number(x.toFixed(decimals)))).join(', ').replace(/-/g, '−')})`;
+}

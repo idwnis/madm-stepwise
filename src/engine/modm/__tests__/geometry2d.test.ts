@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromNumber, q } from '../rational'
-import { cornerTable, feasiblePolygon, goalRegions, regionPlot } from '../geometry2d'
+import { cornerTable, feasiblePolygon, goalRegions, pointStatus, regionPlot } from '../geometry2d'
 import { solveModm } from '../index'
 import { ex2_1a, ex2_1b, ex2_12 } from '../__fixtures__/ch2'
 import type { ModmModel, ModmOptions } from '../types'
@@ -191,5 +191,21 @@ describe('regionPlot', () => {
     }
     const out = solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, precise)
     expect(out.steps.some((s) => s.plot)).toBe(false)
+  })
+})
+
+describe('pointStatus (a clicked point, Ex 2-1)', () => {
+  const m = ex2_1a.model
+  it('F(3, 2) is feasible but dominated: f = (5, −1)', () => {
+    expect(pointStatus(m, [3, 2])).toEqual({ f: [5, -1], status: 'dominated' })
+  })
+  it('E(1, 3) lies on the non-dominated edge: f = (4, 2)', () => {
+    expect(pointStatus(m, [1, 3])).toEqual({ f: [4, 2], status: 'nondominated' })
+  })
+  it('a point outside the region', () => {
+    expect(pointStatus(m, [4, 1]).status).toBe('outside')
+  })
+  it('Ex 2-1(b): B(0, 3) attains both optima', () => {
+    expect(pointStatus(ex2_1b.model, [0, 3])).toEqual({ f: [3, 3], status: 'optimal' })
   })
 })
