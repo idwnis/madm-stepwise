@@ -32,6 +32,8 @@ export const modmProblemSchema = z.object({
     z.object({ id: z.literal('goal'), mode: z.enum(['priorityTableau', 'sequential', 'both']) }),
   ]),
   artificial: z.enum(['bigM', 'twoPhase']),
+  /** Message keys of labelled notes (book errata) shown with the solution; set by the chapter 2 samples. */
+  notes: z.array(z.string()).optional(),
 });
 
 export type ModmProblem = z.infer<typeof modmProblemSchema>;

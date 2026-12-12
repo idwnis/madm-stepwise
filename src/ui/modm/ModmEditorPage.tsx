@@ -15,6 +15,8 @@ import { useModmProblem } from './useModmProblem';
 import { ModelPanel } from './ModelPanel';
 import { GoalsPanel } from './GoalsPanel';
 import { MethodPanel } from './MethodPanel';
+import { ModmSampleMenu } from './ModmSampleMenu';
+import { MODM_SAMPLES } from '../../samples/ch2';
 
 const ModmSolutionView = lazy(() => import('./ModmSolutionView').then((m) => ({ default: m.ModmSolutionView })));
 
@@ -110,11 +112,20 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
     setToast(t('editor.created'));
   };
 
+  const loadSample = (id: string) => {
+    const s = MODM_SAMPLES.find((x) => x.id === id);
+    if (!s) return;
+    update(() => s.problem(lang));
+    if (tab !== 'model') setTab('model');
+    setToast(t('editor.loaded', { title: `${t(s.titleKey)} · ${t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}` }));
+  };
+
   return (
     <div className="pb-8">
       <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-surface/80 p-1.5 shadow-card backdrop-blur">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
+          <ModmSampleMenu onPick={loadSample} />
           <span className="flex-1" />
           <div className="flex items-center gap-0.5">
             <IconButton label={t('share.save')} onClick={saveFile}><Download size={18} /></IconButton>

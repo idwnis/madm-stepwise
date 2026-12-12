@@ -8,8 +8,7 @@ import { emptyModm } from '../../problem/modm/model';
 import { toJSON } from '../../problem/share';
 import { blankProblem } from '../../problem/model';
 import type { ModmProblem } from '../../problem/modm/model';
-import type { ModmModel } from '../../engine/modm/types';
-import { formatQ, type Q } from '../../engine/modm/rational';
+import { problemOf } from '../../samples/ch2';
 import { ex2_1a, ex2_10, ex2_12 } from '../../engine/modm/__fixtures__/ch2';
 import { plotFrame } from './RegionPlot';
 import { regionPlot } from '../../engine/modm/geometry2d';
@@ -262,24 +261,6 @@ describe('opening the other side’s problem', () => {
 });
 
 // ── solution view (Task 11) ──────────────────────────────────────────────
-const qText = (x: Q) => formatQ(x, 10);
-/** A textbook ModmModel as the editor's ModmProblem (samples arrive in Task 12). */
-function problemOf(m: ModmModel, method: ModmProblem['method']): ModmProblem {
-  return {
-    kind: 'modm',
-    version: 1,
-    variables: m.varNames.map((name, j) => ({ name, integer: m.integer[j] ?? false })),
-    objectives: m.objectives.map((o) => ({ name: o.name, sense: o.sense, coeffs: o.coeffs.map(qText) })),
-    system: m.system.map((r) => ({ coeffs: r.coeffs.map(qText), rel: r.rel, rhs: qText(r.rhs) })),
-    goals: m.goals.map((g) => ({
-      name: g.name, coeffs: g.coeffs.map(qText), rel: g.rel, target: qText(g.target),
-      unwantedMinus: g.unwanted.minus, unwantedPlus: g.unwanted.plus, priority: g.priority,
-      weightMinus: qText(g.weightMinus), weightPlus: qText(g.weightPlus),
-    })),
-    method,
-    artificial: 'bigM',
-  };
-}
 const openSolution = async (p: ModmProblem) => {
   localStorage.setItem('modm-problem-v1', JSON.stringify(p));
   localStorage.setItem('side', 'modm');

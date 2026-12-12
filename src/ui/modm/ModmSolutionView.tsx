@@ -118,7 +118,11 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
   const cells = run.issues.filter((i) => i.code === 'modm.cell.notANumber');
   const other = run.issues.filter((i) => i.code !== 'modm.cell.notANumber');
   const o = run.outcome;
-  const steps = useMemo(() => o?.steps.map((s) => fixStep(s, lang)) ?? [], [o, lang]);
+  // the problem's own notes (book errata of a sample) join the result step, so the step, the result card and the report all show them
+  const steps = useMemo(() => {
+    const own = (problem.notes ?? []).map((key) => ({ key }));
+    return o?.steps.map((s) => fixStep(s.id === 'result' && own.length ? { ...s, notes: [...(s.notes ?? []), ...own.filter((n) => !s.notes?.some((m) => m.key === n.key))] } : s, lang)) ?? [];
+  }, [o, lang, problem.notes]);
   const issues = useMemo(() => o?.issues.map((i) => fixIssue(i, lang)) ?? [], [o, lang]);
   const agreementView = steps.find((s) => s.id === 'agreement')?.tables?.[0];
   const varNames = problem.variables.map((_, j) => varLabel(problem, j));
