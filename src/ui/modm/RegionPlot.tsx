@@ -66,7 +66,7 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
   const base = plot.polygons.find((p) => p.level === 0)?.points ?? [];
   // a level whose goals cannot all be met keeps the region of the last level that could
   const shown_ = plot.polygons.find((p) => p.level === level);
-  const region = [...plot.polygons].filter((p) => p.level <= level && p.points.length > 2).sort((a, b) => b.level - a.level)[0];
+  const region = [...plot.polygons].filter((p) => p.level <= level && p.points.length > 0).sort((a, b) => b.level - a.level)[0];
   const objectives = model?.objectives.length ?? 0;
 
   const pick = (x: [number, number]) => {
@@ -125,7 +125,13 @@ export function RegionPlot({ plot, model }: { plot: Plot; model?: ModmModel | un
           <g clipPath={`url(#${clipId})`}>
             {base.length > 2 && <polygon points={path(base)} className={goalMode && level > 0 ? 'fill-primary/10 stroke-primary/40' : 'fill-primary/20 stroke-primary'} strokeWidth={1} />}
             {goalMode && level > 0 && region && region.level > 0 && (
-              <polygon data-level={region.level} points={path(region.points)} className="fill-primary/35 stroke-primary-strong" strokeWidth={1.5} />
+              region.points.length > 2
+                ? <polygon data-level={region.level} points={path(region.points)} className="fill-primary/35 stroke-primary-strong" strokeWidth={1.5} />
+                : region.points.length === 2
+                  // an equality goal cuts the region to a segment
+                  ? <line data-level={region.level} x1={fr.sx(region.points[0]![0])} y1={fr.sy(region.points[0]![1])} x2={fr.sx(region.points[1]![0])} y2={fr.sy(region.points[1]![1])}
+                      className="stroke-primary-strong" strokeWidth={5} strokeLinecap="round" />
+                  : <circle data-level={region.level} cx={fr.sx(region.points[0]![0])} cy={fr.sy(region.points[0]![1])} r={5} className="fill-primary-strong" />
             )}
             {plot.lines.map((l, k) => {
               const s = segment(l.a, l.b, l.c, plot.box.xMax, plot.box.yMax);

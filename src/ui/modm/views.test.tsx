@@ -13,7 +13,7 @@ import { modmParams } from './ModmSolutionView';
 import { RegionPlot, plotFrame } from './RegionPlot';
 import { loc } from './format';
 import { cornerTable, regionPlot } from '../../engine/modm/geometry2d';
-import { ex2_1a, ex2_2, ex2_3 } from '../../engine/modm/__fixtures__/ch2';
+import { ex2_1a, ex2_2, ex2_3, ex2_13 } from '../../engine/modm/__fixtures__/ch2';
 import { act, fireEvent } from '@testing-library/react';
 
 beforeEach(() => { cleanup(); localStorage.clear(); });
@@ -96,6 +96,22 @@ describe('RegionPlot', () => {
     await act(async () => { fireEvent.change(screen.getByRole('slider'), { target: { value: '2' } }); });
     expect(container.querySelector('polygon[data-level="2"]')).toBeTruthy();
     expect(container.querySelector('polygon[data-level="3"]')).toBeNull();
+  });
+
+  it('Ex 2-13: the top level is a segment (equality goal) and is drawn as one', () => {
+    const plot = regionPlot(ex2_13.model);
+    expect(plot.polygons.map((p) => p.points.length)).toEqual([5, 6, 5, 4, 0, 2]);
+    const { container } = wrap(<RegionPlot plot={plot} model={ex2_13.model} />);
+    const seg = container.querySelector('[data-level="5"]');
+    expect(seg?.tagName).toBe('line');
+    expect(screen.queryByText(/ناحیه‌ی سطح قبل باقی می‌ماند/)).toBeNull();
+  });
+
+  it('Ex 2-13: the empty level 4 falls back to level 3 with the note', async () => {
+    const { container } = wrap(<RegionPlot plot={regionPlot(ex2_13.model)} model={ex2_13.model} />);
+    await act(async () => { fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } }); });
+    expect(container.querySelector('polygon[data-level="3"]')).toBeTruthy();
+    expect(screen.getByText(/ناحیه‌ی سطح قبل باقی می‌ماند/)).toBeTruthy();
   });
 
   it('a click left of the x₂ axis is outside, not clamped onto it', async () => {
