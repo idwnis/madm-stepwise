@@ -131,8 +131,11 @@ tableaux** at every step, and reproduces the book's numbers (or flags the book's
 | 2-12 | 126–130 | graphical GP | A(2.5, 10.5), d⁻₄ = 5.5, d⁺₁ = 390 — verified |
 | 2-13 | 130–131 | add P₅ | solution unchanged, d⁻₅ = 8 |
 
-For 2-9…2-11 the book gives no solved values; the fixture locks the app's result after a hand check of
-optimality (each priority's achievement cannot be improved without worsening a higher one).
+For 2-9…2-11 the book gives no solved values. Checked independently (brute force / HiGHS, 2026-12-12):
+- 2-9: every goal met (all unwanted deviations 0); alternative optima x ∈ {(9,5) … (10,6)}.
+- 2-10: unique x = (1, 0, 7, 12); P1–P4 met, P5 weighted shortfall 93.
+- 2-11: P1–P6 and P8 met; goal 7 (return ≥ 20,000 on 5,000 invested) is unreachable — best return 960,
+  shortfall 19,040. Shown with a note (likely a book typo).
 
 ### 5.5 Book errata (shown as labelled notes)
 - Ex 2-5 says "Example 2-3 again" but uses 2x₁ + x₂ ≤ 500 instead of 3x₁ + x₂ ≤ 500; the sample follows Ex 2-5's
