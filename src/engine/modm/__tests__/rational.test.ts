@@ -20,6 +20,15 @@ describe('q / reduction', () => {
 })
 
 describe('parseQ', () => {
+  it('caps the digits of a typed number (200 per side of a fraction)', () => {
+    const d200 = '9'.repeat(200)
+    expect(parseQ(d200)).toEqual(q(10n ** 200n - 1n))
+    expect(parseQ('0.' + '1'.repeat(199))).not.toBeNull()
+    expect(parseQ('9'.repeat(201))).toBeNull()
+    expect(parseQ('1.' + '0'.repeat(200))).toBeNull()
+    expect(parseQ(`1/${'7'.repeat(201)}`)).toBeNull()
+    expect(parseQ(`${d200}/${d200}`)).toEqual(q(1))
+  })
   it('parses fractions, decimals and Persian/Arabic digits', () => {
     expect(parseQ('12')).toEqual(q(12))
     expect(parseQ('4/7')).toEqual(q(4, 7))

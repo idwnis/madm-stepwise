@@ -60,12 +60,35 @@ export function lpLatex(lp: LP, objective = 'z', body?: string): string {
   return block(lines);
 }
 
+/**
+ * The goals' achievement function as the book prints it:
+ * `\min Z = P_{1}(d_1^-) + … + P_{5}(6d_5^- + 12d_6^-)`, each level's unwanted
+ * deviations with their weights (1 printed bare); null when no goal has one.
+ */
+function achievementLatex(m: ModmModel): string | null {
+  const priorities = [...new Set(m.goals.map((g) => g.priority))].sort((a, b) => a - b);
+  const levels = priorities.flatMap((p) => {
+    const coeffs: Q[] = [];
+    const names: string[] = [];
+    m.goals.forEach((g, i) => {
+      if (g.priority !== p) return;
+      if (g.unwanted.minus) (coeffs.push(g.weightMinus), names.push(`${dLatex(i + 1)}^-`));
+      if (g.unwanted.plus) (coeffs.push(g.weightPlus), names.push(`${dLatex(i + 1)}^+`));
+    });
+    const body = linearLatex(coeffs, names);
+    return body === '0' ? [] : [`P_{${p}}(${body})`];
+  });
+  return levels.length ? `& \\min Z = ${levels.join(' + ')}` : null;
+}
+
 /** The whole multi-objective / goal model in the book layout. */
 export function modelLatex(m: ModmModel): string {
   const lines: string[] = [];
   m.objectives.forEach((o, i) => {
     lines.push(`& \\${o.sense === 'max' ? 'max' : 'min'} f_${i + 1} = ${linearLatex(o.coeffs, m.varNames)}`);
   });
+  const achievement = achievementLatex(m);
+  if (achievement) lines.push(achievement);
   if (m.system.length || m.goals.length) lines.push('& \\text{s.t.}');
   for (const r of m.system) lines.push(`& \\quad ${rowLatex(r, m.varNames)}`);
   m.goals.forEach((g, i) => {

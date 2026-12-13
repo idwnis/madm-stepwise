@@ -37,7 +37,10 @@ export function removeObjective(p: ModmProblem, k: number): ModmProblem {
   if (m.id === 'weighting') method = { ...m, weights: without(m.weights, k) };
   else if (m.id === 'lexicographic') method = { ...m, order: m.order.filter((i) => i !== k).map(shift) };
   else if (m.id === 'epsConstraint') {
-    method = { ...m, keep: m.keep === k ? 0 : shift(m.keep), bounds: m.bounds.filter((b) => b.objective !== k).map((b) => ({ ...b, objective: shift(b.objective) })) };
+    const keep = m.keep === k ? 0 : shift(m.keep);
+    // drop the removed objective's bounds, and any bound on the (possibly new) kept objective
+    const bounds = m.bounds.filter((b) => b.objective !== k).map((b) => ({ ...b, objective: shift(b.objective) })).filter((b) => b.objective !== keep);
+    method = { ...m, keep, bounds };
   }
   return { ...p, objectives: without(p.objectives, k), method };
 }

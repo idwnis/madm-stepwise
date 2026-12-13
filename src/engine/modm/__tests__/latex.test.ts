@@ -50,6 +50,13 @@ describe('modelLatex', () => {
     expect(s).toContain('\\in \\mathbb{Z}');
     expect(s).toContain('P_{5}: x_1 + d_5^- - d_5^+ = 6');
   });
+  it('Ex 2-10 shows the achievement function with the P5 weights, as the book does', () => {
+    const s = modelLatex(ex2_10.model);
+    expect(s).toContain('\\min Z = P_{1}(d_1^-) + P_{2}(d_2^-) + P_{3}(d_3^+) + P_{4}(d_4^+) + P_{5}(6d_5^- + 12d_6^- + 5d_7^- + 10d_8^-)');
+  });
+  it('a goal-free model has no achievement function', () => {
+    expect(modelLatex(ex2_2.model)).not.toContain('Z =');
+  });
   it('negative target', () => {
     const m = { ...ex2_12.model, goals: [{ ...ex2_12.model.goals[0]!, target: q(-3) }] };
     expect(modelLatex(m)).toContain('= - 3');

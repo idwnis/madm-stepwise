@@ -56,6 +56,13 @@ export function globalCriterion(m: ModmModel, p: 1 | 2, o: ModmOptions): Outcome
 
 type Devs = ReturnType<typeof relativeDeviations>;
 
+const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
+/** `x1` → `x₁`, `x10` → `x₁₀`; other (typed) names are kept as they are. */
+const subscripted = (name: string): string => {
+  const m = /^([A-Za-z]+)(\d+)$/.exec(name);
+  return m ? m[1]! + [...m[2]!].map((d) => SUBSCRIPT[Number(d)]).join('') : name;
+};
+
 function linear(m: ModmModel, devs: Devs, idealsText: string, steps: Step[], issues: Issue[], o: ModmOptions, budget: BBBudget): Outcome<ModmResult> {
   const c = m.varNames.map((_, j) => devs.reduce((s, d) => add(s, d.u[j]!), q(0)));
   const constant = devs.reduce((s, d) => add(s, d.k), q(0));
@@ -104,8 +111,8 @@ function quadratic(m: ModmModel, ideals: Q[], devs: Devs, idealsText: string, st
   });
   if (qp.status === 'infeasible') return failLP(qp.start, steps);
 
-  // constraint names: the system rows, then xⱼ ≥ 0
-  const conName = (i: number) => (i < m.system.length ? (m.system[i]!.label ?? `(${i + 1})`) : `${m.varNames[i - m.system.length]} ≥ 0`);
+  // constraint names: the system rows, then xⱼ ≥ 0 (x1 → x₁, as variable labels are shown elsewhere)
+  const conName = (i: number) => (i < m.system.length ? (m.system[i]!.label ?? `(${i + 1})`) : `${subscripted(m.varNames[i - m.system.length]!)} ≥ 0`);
   steps.push({
     id: 'qp',
     titleKey: 'modm.step.qp',

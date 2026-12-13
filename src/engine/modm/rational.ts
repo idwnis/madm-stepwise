@@ -51,12 +51,16 @@ export const absQ = (a: Q): Q => (a.n < 0n ? neg(a) : a);
 export const sign = (a: Q): -1 | 0 | 1 => (a.n < 0n ? -1 : a.n > 0n ? 1 : 0);
 export const toNumber = (a: Q): number => Number(a.n) / Number(a.d);
 
+/** Most digits (before and after the point together) a typed number may have: more would only build giant bigints. */
+const MAX_DIGITS = 200;
+
 /** Exact value of a plain decimal literal: [-]digits[.digits][e[+-]exp]. */
-function fromDecimal(text: string): Q | null {
+function fromDecimal(text: string, maxDigits = Infinity): Q | null {
   const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
   if (!m) return null;
   const [, s, ip = '', fp = '', ex = '0'] = m;
   if (ip === '' && fp === '') return null;
+  if (ip.length + fp.length > maxDigits) return null;
   let n = BigInt(ip + fp);
   if (s === '-') n = -n;
   const e = Number(ex) - fp.length;
@@ -87,15 +91,18 @@ const expOk = (s: string): boolean => {
   return !m || Math.abs(Number(m[1])) <= MAX_EXP;
 };
 
-/** Accepts `12`, `-0.074`, `4/7`, Persian/Arabic digits. Null when unusable (incl. zero denominator). */
+/**
+ * Accepts `12`, `-0.074`, `4/7`, Persian/Arabic digits. Null when unusable (incl. zero denominator,
+ * and more than `MAX_DIGITS` digits in either part of a fraction).
+ */
 export function parseQ(text: string): Q | null {
   const t = normalize(text);
   if (!expOk(t.includes('/') ? t.slice(0, t.indexOf('/')).trim() : t) || !expOk(t.slice(t.indexOf('/') + 1).trim())) return null;
   if (t === '') return null;
   const slash = t.indexOf('/');
-  if (slash < 0) return fromDecimal(t);
-  const a = fromDecimal(t.slice(0, slash).trim());
-  const b = fromDecimal(t.slice(slash + 1).trim());
+  if (slash < 0) return fromDecimal(t, MAX_DIGITS);
+  const a = fromDecimal(t.slice(0, slash).trim(), MAX_DIGITS);
+  const b = fromDecimal(t.slice(slash + 1).trim(), MAX_DIGITS);
   if (!a || !b || isZero(b)) return null;
   return div(a, b);
 }

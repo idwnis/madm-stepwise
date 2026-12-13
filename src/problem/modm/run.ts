@@ -32,8 +32,8 @@ function inconsistencies(p: ModmProblem): Issue[] {
   if (m.id === 'weighting' && m.weights.length !== no) bad('method.weights');
   if (m.id === 'lexicographic' && (m.order.length !== no || new Set(m.order).size !== no || m.order.some((i) => i < 0 || i >= no))) bad('method.order');
   if (m.id === 'epsConstraint') {
-    if (m.keep >= no) bad('method.keep');
-    m.bounds.forEach((b, i) => { if (b.objective >= no) bad('method.bounds', i); });
+    if (m.keep < 0 || m.keep >= no) bad('method.keep');
+    m.bounds.forEach((b, i) => { if (b.objective < 0 || b.objective >= no) bad('method.bounds', i); });
   }
   return out;
 }

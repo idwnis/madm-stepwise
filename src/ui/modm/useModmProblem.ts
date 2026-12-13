@@ -5,7 +5,7 @@ const KEY = 'modm-problem-v1';
 const LIMIT = 100;
 
 /** The saved MODM problem, or the small starter model. */
-function load(lang: string): ModmProblem {
+function load(): ModmProblem {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -13,15 +13,15 @@ function load(lang: string): ModmProblem {
       if (p.success) return p.data;
     }
   } catch { /* fall through */ }
-  return emptyModm(lang);
+  return emptyModm();
 }
 
 /**
  * MODM editor state with undo / redo and automatic saving to localStorage (mirrors `useProblem`).
  * Typing in one field merges into a single undo entry (`coalesce` key).
  */
-export function useModmProblem(lang: string) {
-  const [state, setState] = useState(() => ({ past: [] as ModmProblem[], present: load(lang), future: [] as ModmProblem[] }));
+export function useModmProblem() {
+  const [state, setState] = useState(() => ({ past: [] as ModmProblem[], present: load(), future: [] as ModmProblem[] }));
   const lastKey = useRef<string | null>(null);
 
   useEffect(() => {

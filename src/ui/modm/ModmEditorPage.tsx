@@ -40,7 +40,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
 }) {
   const { t } = useTranslation();
   const { lang, opts, dir } = useSettings();
-  const { problem, update, undo, redo, canUndo, canRedo } = useModmProblem(lang);
+  const { problem, update, undo, redo, canUndo, canRedo } = useModmProblem();
   // A user edit drops the sample's book notes (errata): they describe the book's model, not an edited one.
   // Loading a sample, a file or a link uses `update` directly and keeps the notes it brings; undo restores them.
   const edit = useCallback<ModmUpdate>((f, coalesce) => update((p) => {
@@ -130,7 +130,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   };
   const newProblem = () => {
     if (!confirm(t('editor.confirmNew'))) return;
-    update(() => emptyModm(lang));
+    update(() => emptyModm());
     if (tab !== 'model') setTab('model');
     setToast(t('editor.created'));
   };

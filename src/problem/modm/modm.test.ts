@@ -16,7 +16,7 @@ const opts: ModmOptions = { rounding: { mode: 'precise' } as never, artificial: 
 beforeEach(() => { vi.mocked(engine.solveModm).mockClear(); });
 
 describe('save and share', () => {
-  const p = addGoal(addObjective(emptyModm('en'), 'f2'), 'g1');
+  const p = addGoal(addObjective(emptyModm(), 'f2'), 'g1');
   it('round-trips through JSON', () => {
     const back = fromJSON(toJSON(p));
     expect(back).toEqual(p);
@@ -130,6 +130,14 @@ describe('removeObjective keeps method data aligned', () => {
     const r = removeObjective(p, 1).method;
     expect(r.id === 'epsConstraint' && r.keep).toBe(0);
   });
+  it('epsConstraint: the fallback kept objective loses its own bound', () => {
+    const p = three();
+    p.method = { id: 'epsConstraint', keep: 1, bounds: [{ objective: 0, rel: '>=', value: '1' }, { objective: 2, rel: '<=', value: '5' }] };
+    const r = removeObjective(p, 1).method;
+    if (r.id !== 'epsConstraint') throw new Error();
+    expect(r.keep).toBe(0);
+    expect(r.bounds).toEqual([{ objective: 1, rel: '<=', value: '5' }]);
+  });
 });
 
 describe('runModm cross-field validation', () => {
@@ -146,6 +154,8 @@ describe('runModm cross-field validation', () => {
   it('lexicographic out of range', () => inconsistent((p) => { p.method = { id: 'lexicographic', order: [0, 5] }; }, 'method.order'));
   it('eps keep out of range', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: 2, bounds: [] }; }, 'method.keep'));
   it('eps bound out of range', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: 0, bounds: [{ objective: 9, rel: '>=', value: '1' }] }; }, 'method.bounds'));
+  it('eps keep negative', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: -1, bounds: [] }; }, 'method.keep'));
+  it('eps bound negative', () => inconsistent((p) => { p.method = { id: 'epsConstraint', keep: 0, bounds: [{ objective: -1, rel: '>=', value: '1' }] }; }, 'method.bounds'));
   it('over-long coefficients', () => inconsistent((p) => { p.system[0]!.coeffs.push('1'); }, 'system'));
 });
 
@@ -173,7 +183,7 @@ describe('runModm settings', () => {
 describe('engine exceptions', () => {
   it('a throwing solveModm becomes the error issue modm.engineError, not a crash', () => {
     vi.mocked(engine.solveModm).mockImplementationOnce(() => { throw new Error('Active-set QP did not terminate'); });
-    const r = runModm(emptyModm('en'), opts);
+    const r = runModm(emptyModm(), opts);
     expect(r.outcome).toBeUndefined();
     expect(r.issues).toEqual([{ code: 'modm.engineError', severity: 'error', params: { detail: 'Active-set QP did not terminate' } }]);
   });

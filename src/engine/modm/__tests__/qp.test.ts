@@ -65,6 +65,10 @@ describe('global criterion p = 2 (Ex 2-5)', () => {
     const qp = o.steps.find((s) => s.explanation.key === 'modm.qp.notSimplex')
     expect(qp).toBeDefined()
     expect(qp!.tables?.[0]?.values.length).toBeGreaterThan(0)
+    // bound constraints are named with subscripts, like every other variable label
+    const sets = qp!.tables![0]!.values.map((row) => String(row[row.length - 2]))
+    expect(sets.some((t) => /x[₁₂] ≥ 0/.test(t))).toBe(true)
+    expect(sets.some((t) => /x\d ≥ 0/.test(t))).toBe(false)
     expect(o.steps[o.steps.length - 1]!.titleKey).toBe('modm.step.result')
     expect(o.steps.some((s) => s.plot)).toBe(true)
   })

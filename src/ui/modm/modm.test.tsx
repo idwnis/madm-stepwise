@@ -218,7 +218,7 @@ describe('MADM | MODM switch', () => {
 
 describe('opening the other side’s problem', () => {
   it('a MODM share link opens on the MODM side', async () => {
-    const p = emptyModm('fa');
+    const p = emptyModm();
     p.objectives[0]!.coeffs = ['5', '4'];
     history.replaceState(null, '', `/?p=${await encodeProblem(p)}#data`);
     render(<App />);
@@ -242,7 +242,7 @@ describe('opening the other side’s problem', () => {
 
   it('a MODM file opened on the MADM side switches to MODM; a MADM file on the MODM side switches back', async () => {
     const { container } = render(<App />);
-    const p = emptyModm('fa');
+    const p = emptyModm();
     p.objectives[0]!.coeffs = ['9', '4'];
     const open = async (text: string) => {
       const input = [...container.querySelectorAll<HTMLInputElement>('input[type="file"]')].find((i) => !i.closest('[hidden]'))!;
