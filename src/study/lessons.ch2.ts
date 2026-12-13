@@ -26,7 +26,7 @@ export const CH2_LESSONS: LessonBody[] = [
       'The **pay-off table**: optimize each objective alone and write the other objectives’ values at that point. Its diagonal is the ideal.',
     ],
     formulas: [
-      F(L`\max\; F(x) = \big(f_1(x), \dots, f_k(x)\big) \quad \text{s.t.} \; x \in X = \{x \mid g_r(x) \le b_r,\; x \ge 0\}`,
+      F(L`\begin{gathered} \max\; F(x) = \big(f_1(x), \dots, f_k(x)\big) \\ \text{s.t.} \; x \in X = \{x \mid g_r(x) \le b_r,\; x \ge 0\} \end{gathered}`,
         ['مدل کلی MODM', 'General MODM model'],
         ['k تعداد اهداف، X ناحیه‌ی شدنی.', 'k objectives, X is the feasible region.'],
         ['مسئله را اول به همین شکل بنویسید: اهداف جدا، محدودیت‌ها جدا.', 'Write the problem this way first: objectives apart from constraints.']),
@@ -34,7 +34,7 @@ export const CH2_LESSONS: LessonBody[] = [
         ['جواب ایده‌آل', 'Ideal solution'],
         ['f_i* بهترین مقدار هدف i به تنهایی.', 'f_i* is the best value of objective i alone.'],
         ['برای هر هدف یک برنامه‌ریزی خطی جدا حل کنید.', 'Solve one LP per objective.']),
-      F(L`x^{0} \text{ efficient} \iff \nexists\, x \in X: \; f_i(x) \ge f_i(x^{0}) \;\forall i \;\text{ and }\; f_l(x) > f_l(x^{0}) \text{ for some } l`,
+      F(L`\begin{gathered} x^{0} \text{ efficient} \iff \nexists\, x \in X: \\ f_i(x) \ge f_i(x^{0}) \;\forall i \;\text{ and }\; f_l(x) > f_l(x^{0}) \text{ for some } l \end{gathered}`,
         ['جواب کارا (پارتو)', 'Efficient (Pareto) solution'],
         ['هیچ نقطه‌ی شدنی دیگری در همه‌ی اهداف دست‌کم به همان خوبی و در یکی بهتر نیست.', 'No other feasible point is at least as good on every objective and better on one.'],
         ['در حل ترسیمی، رأس‌ها را با هم مقایسه کنید و رأس‌های مغلوب را خط بزنید.', 'Graphically, compare the corners and cross out the dominated ones.']),
@@ -78,7 +78,7 @@ export const CH2_LESSONS: LessonBody[] = [
       'In the **Big-M** method an artificial variable enters the objective with a huge penalty M so it is driven to zero (if it is not, the problem is infeasible). If variables must be **integer**, **branch and bound** is used.',
     ],
     formulas: [
-      F(L`z_j = \sum_{i \in B} c_{B_i}\, a_{ij}, \qquad c_j - z_j`,
+      F(L`\begin{gathered} z_j = \sum_{i \in B} c_{B_i}\, a_{ij} \\ c_j - z_j \end{gathered}`,
         ['سطر ارزیابی سیمپلکس', 'Simplex evaluation row'],
         ['c_B ضرایب متغیرهای پایه، a_ij درایه‌های جدول.', 'c_B are the basic variables’ costs, a_ij the tableau entries.'],
         ['در Max، ستونی با بزرگ‌ترین c_j − z_j مثبت وارد پایه می‌شود؛ وقتی همه ≤ 0 شدند جدول بهینه است.', 'For Max, the column with the largest positive c_j − z_j enters; when all are ≤ 0 the tableau is optimal.']),
@@ -123,7 +123,7 @@ export const CH2_LESSONS: LessonBody[] = [
       'Changing the ε’s traces different efficient solutions. ε should lie between the worst and best value of that objective (from the pay-off table), or the problem may become infeasible.',
     ],
     formulas: [
-      F(L`\max\; f_l(x) \quad \text{s.t.} \;\; f_i(x) \ge \varepsilon_i \;\; (i \ne l), \;\; x \in X`,
+      F(L`\begin{gathered} \max\; f_l(x) \\ \text{s.t.} \;\; f_i(x) \ge \varepsilon_i \;\; (i \ne l), \;\; x \in X \end{gathered}`,
         ['مدل محدودیت ε', 'ε-constraint model'],
         ['f_l هدف نگه‌داشته‌شده، ε_i حداقل سطح قابل قبول هدف i.', 'f_l is the kept objective, ε_i the least acceptable level of objective i.'],
         ['برای هدف Min، محدودیت به شکل f_i(x) ≤ ε_i نوشته می‌شود.', 'For a Min objective the constraint is f_i(x) ≤ ε_i.']),
@@ -163,7 +163,7 @@ export const CH2_LESSONS: LessonBody[] = [
       'If the objectives have different units (money and counts, say) they must be **scaled** before adding; in the app each objective is divided by the sum of its absolute coefficients. With positive weights the solution is always efficient.',
     ],
     formulas: [
-      F(L`\max\; Z = \sum_{i=1}^{k} w_i\, \frac{f_i(x)}{s_i} \quad \text{s.t.} \;\; x \in X, \qquad \sum_i w_i = 1`,
+      F(L`\begin{gathered} \max\; Z = \sum_{i=1}^{k} w_i\, \frac{f_i(x)}{s_i} \quad \text{s.t.} \;\; x \in X \\ \sum_i w_i = 1 \end{gathered}`,
         ['مدل وزن‌دهی', 'Weighting model'],
         ['s_i مقیاس هدف i (مثلاً جمع قدرمطلق ضرایب؛ بدون بی‌مقیاس‌سازی s_i = 1).', 's_i is the scale of objective i (e.g. the sum of absolute coefficients; s_i = 1 without scaling).'],
         ['ضرایب هر متغیر را در همه‌ی اهداف با وزن جمع کنید تا یک تابع خطی به دست آید؛ سپس سیمپلکس.', 'Add each variable’s weighted coefficients over all objectives to get one linear function, then run the simplex.']),
@@ -206,7 +206,7 @@ export const CH2_LESSONS: LessonBody[] = [
       'A lower objective is never improved at the cost of even a little of a higher one. If a stage has a unique solution, the later objectives no longer matter.',
     ],
     formulas: [
-      F(L`\text{stage } r: \;\; \max\; f_r(x) \quad \text{s.t.} \;\; x \in X, \;\; f_i(x) = f_i^{*} \;\; (i < r)`,
+      F(L`\begin{gathered} \text{stage } r: \;\; \max\; f_r(x) \\ \text{s.t.} \;\; x \in X, \;\; f_i(x) = f_i^{*} \;\; (i < r) \end{gathered}`,
         ['مرحله‌ی r', 'Stage r'],
         ['f_i* مقدار بهینه‌ی هدف i در مرحله‌ی خودش.', 'f_i* is objective i’s optimum from its own stage.'],
         ['به ترتیب اولویت حل کنید و هر بار یک محدودیت (= یا ≥ برای Max) اضافه کنید.', 'Solve in priority order, adding one constraint (= or ≥ for Max) each time.']),
@@ -290,11 +290,11 @@ export const CH2_LESSONS: LessonBody[] = [
       'With **pre-emptive priorities** P1 ≫ P2 ≫ …, level P1 is minimized first; a lower level improves only without hurting a higher one. Inside a level the deviations can be **weighted**.',
     ],
     formulas: [
-      F(L`f_i(x) + d_i^{-} - d_i^{+} = b_i, \qquad d_i^{-}, d_i^{+} \ge 0, \;\; d_i^{-} \cdot d_i^{+} = 0`,
+      F(L`\begin{gathered} f_i(x) + d_i^{-} - d_i^{+} = b_i \\ d_i^{-}, d_i^{+} \ge 0, \;\; d_i^{-} \cdot d_i^{+} = 0 \end{gathered}`,
         ['محدودیت آرمانی', 'Goal constraint'],
         ['b_i مقدار آرمان؛ d⁻ کمبود و d⁺ بیشی.', 'b_i is the target; d⁻ is the shortfall and d⁺ the excess.'],
         ['هر آرمان را با این شکل بنویسید. هر دو انحراف با هم مثبت نمی‌شوند (ولی هر دو می‌توانند صفر باشند).', 'Write every goal this way. Both deviations are never positive together (but both can be zero).']),
-      F(L`\min\; Z = P_1 \Big(\sum w^{-} d^{-} + w^{+} d^{+}\Big)_{1} + P_2 \Big(\dots\Big)_{2} + \dots, \qquad P_1 \gg P_2 \gg \dots`,
+      F(L`\begin{gathered} \min\; Z = P_1 \Big(\sum w^{-} d^{-} + w^{+} d^{+}\Big)_{1} + P_2 \Big(\dots\Big)_{2} + \dots \\ P_1 \gg P_2 \gg \dots \end{gathered}`,
         ['تابع هدف آرمانی', 'Goal objective'],
         ['P_r سطح اولویت؛ w وزن انحراف در همان سطح.', 'P_r is a priority level; w is a deviation’s weight inside the level.'],
         ['فقط انحراف‌های نامطلوب را بنویسید. مثلاً اگر کمبود سه برابر بیشی زیان دارد: P1(3d⁻ + d⁺).', 'Write only the unwanted deviations. E.g. if a shortfall costs three times an excess: P1(3d⁻ + d⁺).']),

@@ -12,10 +12,28 @@ export type ChapterFilter = 'all' | '1' | '2';
 const inFilter = (chapter: 1 | 2, f: ChapterFilter) => f === 'all' || String(chapter) === f;
 const KEY = 'madm.lessons.v1';
 
-/** Text with **bold** spans and p_ij-style subscripts. */
+const RTL = /[؀-ۿ]/;
+/** A left-to-right run inside Persian text: starts and ends with a Latin letter, digit or bracket (math such as "d⁻ = (0.070, 0.045)"). */
+const LTR_RUN = /[A-Za-z0-9(√∛λαεθ][A-Za-z0-9()[\]√∛λαεθ−\-+×÷=*.,:;/<>≤≥≫⁺⁻₀-₉²³'’^|_ ]*[A-Za-z0-9)\]⁺⁻₀-₉²³*’]|[A-Za-z0-9]/g;
+
+/** In Persian text, isolate each math/number run so the bidi algorithm cannot reorder its parts. */
+function isolate(text: string): ReactNode {
+  if (!RTL.test(text)) return rich(text);
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LTR_RUN)) {
+    if (m.index > last) out.push(rich(text.slice(last, m.index)));
+    out.push(<bdi key={m.index} dir="ltr" className={m[0].length <= 40 ? 'whitespace-nowrap' : undefined}>{rich(m[0])}</bdi>);
+    last = m.index + m[0].length;
+  }
+  out.push(rich(text.slice(last)));
+  return out.map((x, i) => <Fragment key={i}>{x}</Fragment>);
+}
+
+/** Text with **bold** spans, p_ij-style subscripts and, in Persian, isolated math runs. */
 export function md(text: string): ReactNode {
-  if (!text.includes('**')) return rich(text);
-  return text.split('**').map((part, i) => <Fragment key={i}>{i % 2 ? <strong className="font-semibold text-stone-900">{rich(part)}</strong> : rich(part)}</Fragment>);
+  if (!text.includes('**')) return isolate(text);
+  return text.split('**').map((part, i) => <Fragment key={i}>{i % 2 ? <strong className="font-semibold text-stone-900">{isolate(part)}</strong> : isolate(part)}</Fragment>);
 }
 
 interface Saved { read: string[]; current?: string }
@@ -121,11 +139,11 @@ function LessonCard({ lesson: l, lang, read, onRead, onTerm, onQuestion }: {
         <ol className="space-y-3">
           {l.formulas.map((f, i) => (
             <li key={i} className="rounded-xl bg-stone-50 p-3">
-              <h4 className="text-sm font-medium text-stone-900">{pick(lang, f.nameFa, f.nameEn)}</h4>
+              <h4 className="text-sm font-medium text-stone-900">{rich(pick(lang, f.nameFa, f.nameEn))}</h4>
               <div className="my-2 overflow-x-auto rounded-lg bg-surface px-2 ring-1 ring-stone-200"><Formula latex={f.latex} block /></div>
               <dl className="space-y-1 text-sm leading-7 text-stone-700">
-                <div><dt className="inline font-medium text-stone-900">{t('study.lesson.symbols')}: </dt><dd className="inline">{rich(pick(lang, f.symbolsFa, f.symbolsEn))}</dd></div>
-                <div><dt className="inline font-medium text-stone-900">{t('study.lesson.use')}: </dt><dd className="inline">{rich(pick(lang, f.useFa, f.useEn))}</dd></div>
+                <div><dt className="inline font-medium text-stone-900">{t('study.lesson.symbols')}: </dt><dd className="inline">{md(pick(lang, f.symbolsFa, f.symbolsEn))}</dd></div>
+                <div><dt className="inline font-medium text-stone-900">{t('study.lesson.use')}: </dt><dd className="inline">{md(pick(lang, f.useFa, f.useEn))}</dd></div>
               </dl>
             </li>
           ))}
@@ -204,7 +222,7 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
                 <ul className="space-y-1">
                   {l.formulas.map((f, i) => (
                     <li key={i} className="grid gap-x-3 sm:grid-cols-[10rem_1fr] sm:items-center">
-                      <span className="text-xs text-stone-500">{pick(lang, f.nameFa, f.nameEn)}</span>
+                      <span className="text-xs text-stone-500">{rich(pick(lang, f.nameFa, f.nameEn))}</span>
                       <div className="overflow-x-auto"><Formula latex={f.latex} block /></div>
                     </li>
                   ))}
@@ -228,7 +246,7 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
                   <th scope="row" className="px-2 py-2 text-start font-medium text-stone-900">{pick(lang, r.fa, r.en)}</th>
                   <td className="px-2 py-2 text-stone-700">{pick(lang, r.kindFa, r.kindEn)}</td>
                   <td className="px-2 py-2 text-stone-700">{pick(lang, r.inputFa, r.inputEn)}</td>
-                  <td className="px-2 py-2 leading-6 text-stone-700">{rich(pick(lang, r.noteFa, r.noteEn))}</td>
+                  <td className="px-2 py-2 leading-6 text-stone-700">{md(pick(lang, r.noteFa, r.noteEn))}</td>
                 </tr>
               ))}
             </tbody>
