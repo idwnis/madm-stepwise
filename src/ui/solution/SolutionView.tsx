@@ -43,9 +43,9 @@ function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names;
   return (
     <Card>
       <div className="flex flex-wrap items-start gap-3">
-        <Trophy size={20} className="mt-1 shrink-0 text-stone-400" aria-hidden />
+        <Trophy size={20} className="mt-1 shrink-0 text-saffron" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm text-stone-500">{t(verdict.length > 1 ? 'solution.verdict.tie' : 'solution.best')}</h2>
+          <h2 className="text-sm font-medium text-oxblood">{t(verdict.length > 1 ? 'solution.verdict.tie' : 'solution.best')}</h2>
           <p className="mt-1 text-2xl font-medium leading-tight text-stone-900 sm:text-3xl">{verdict.map((i) => names.alternatives[i]).join('، ') || '—'}</p>
           <p className="mt-2 text-sm leading-6 text-stone-600">
             {!many ? t('solution.verdict.one', { method: t(`method.${run.results[0]!.method}`) })
@@ -235,8 +235,8 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
           </div>
           {run.sections.map((sec, k) => (
             <section key={`${k}-${mode.v}`} id={`sec-${k}`} className="scroll-mt-16 space-y-3">
-              <h3 className="flex items-center gap-2 text-base font-medium text-primary">
-                <span className="h-4 w-1 rounded-full bg-primary" />{t(sec.titleKey)}
+              <h3 className="flex items-center gap-2.5 text-base font-semibold text-oxblood">
+                <span className="size-[7px] shrink-0 rotate-45 bg-saffron" aria-hidden />{t(sec.titleKey)}
                 {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
               </h3>
               <details className="group rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm">

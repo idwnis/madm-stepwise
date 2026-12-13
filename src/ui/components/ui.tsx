@@ -29,8 +29,8 @@ type BtnProps = {
 } & Pick<AriaAttributes, 'aria-label' | 'aria-expanded' | 'aria-controls' | 'aria-pressed'> & { 'aria-current'?: 'page' | 'step' | 'true' | boolean };
 
 const VARIANT: Record<Variant, { variant: 'default' | 'ghost' | 'destructive'; appearance: 'default' | 'outline'; extra?: string }> = {
-  primary: { variant: 'default', appearance: 'default', extra: 'shadow-[inset_0_1px_0_oklch(1_0_0/0.18),0_6px_16px_-8px_var(--color-primary)] hover:bg-primary-strong' },
-  secondary: { variant: 'default', appearance: 'outline', extra: 'shadow-xs' },
+  primary: { variant: 'default', appearance: 'default', extra: 'hover:bg-primary-strong' },
+  secondary: { variant: 'default', appearance: 'outline', extra: 'border-stone-300 hover:border-stone-400' },
   ghost: { variant: 'ghost', appearance: 'default', extra: 'text-stone-700 hover:text-stone-900' },
   danger: { variant: 'ghost', appearance: 'default', extra: 'text-destructive hover:bg-destructive/10 hover:text-destructive' },
 };
@@ -41,7 +41,7 @@ export function Button({ variant = 'secondary', size = 'md', onClick, disabled, 
     <TgButton {...aria} variant={v.variant} appearance={v.appearance} size="sm" isDisabled={disabled}
       onPress={onClick ? () => onClick() : undefined}
       className={cn(
-        'rounded-xl py-0 font-medium data-[pressed]:scale-[0.98] [&_svg:not([class*=size-])]:size-4',
+        'rounded-xl py-0 font-medium [&_svg:not([class*=size-])]:size-4',
         size === 'sm' ? 'h-8 px-2.5 has-[>svg:first-child]:ps-2 has-[>svg:last-child]:pe-2' : 'h-10 px-4',
         v.extra, className,
       )}>
@@ -68,12 +68,12 @@ export function IconButton({ label, children, className, variant = 'ghost', ...p
 
 export function Card({ title, action, children, className, id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <TgCard id={id} className={cn('gap-4 border-stone-200/80 shadow-card md:min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]', !title && !action && 'pt-(--card-spacing)', className)}>
+    <TgCard id={id} className={cn('gap-4 border-stone-200 md:min-w-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]', !title && !action && 'pt-(--card-spacing)', className)}>
       {(title || action) && (
         <CardHeader className="flex items-center gap-2">
           {title && (
             <CardTitle className="text-[15px] leading-6 md:text-[15px]">
-              <h2 className="flex items-center gap-2 font-semibold tracking-tight text-title before:h-4 before:w-1 before:rounded-full before:bg-primary">{title}</h2>
+              <h2 className="flex items-center gap-2 font-semibold tracking-tight text-title before:size-[7px] before:shrink-0 before:rotate-45 before:bg-saffron">{title}</h2>
             </CardTitle>
           )}
           {action && <div className="ms-auto flex items-center gap-1">{action}</div>}
@@ -125,7 +125,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
           className={cx('flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium outline-none transition-all duration-150 focus-visible:ring-4 focus-visible:ring-ring/20',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
-            value === o.value ? 'bg-surface-raised text-title shadow-sm' : 'text-muted-foreground hover:text-title')}>
+            value === o.value ? 'bg-surface-raised text-title ring-1 ring-stone-300' : 'text-muted-foreground hover:text-title')}>
           {o.text}
         </button>
       ))}

@@ -126,7 +126,7 @@ function Quiz({ chapter, onTerm }: { chapter: ChapterFilter; onTerm: (id: string
   const n = (x: number) => toLocaleDigits(String(x), lang);
   return (
     <div className="space-y-3">
-      <div className="sticky top-0 z-20 -mx-4 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-4 border-b border-stone-200 bg-stone-50 px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{t('study.progress', { done: n(done), total: n(list.length), right: n(right) })}</p>

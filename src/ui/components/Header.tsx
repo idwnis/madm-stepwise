@@ -11,7 +11,7 @@ import { Button, IconButton, Segmented } from './ui';
 /** The brand mark: Σ, the sum every method builds on, with a gold diamond for the chosen answer (brand/kit). */
 function Logo() {
   return (
-    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[#14213D] shadow-[inset_0_1px_0_oklch(1_0_0/0.12),0_6px_16px_-8px_#14213D] dark:ring-1 dark:ring-white/15" aria-hidden>
+    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[#14213D] dark:ring-1 dark:ring-white/15" aria-hidden>
       <svg viewBox="36 36 216 184" width="24" height="21">
         <path fill="#F4EFE6" d="M52 44H197L202 94H194Q189 62 170 56H98L150 128L78 200H174Q192 194 196 164H204L200 212H52V200L124 128L52 56Z" />
         <path fill="#B08D57" d="M228 56L244 72L228 88L212 72Z" />
@@ -80,7 +80,7 @@ export function Header({ onStudy, studyOpen, side, onSide }: { onStudy: () => vo
         <Logo />
         <div className="me-auto min-w-0">
           <h1 className="truncate text-base font-bold leading-tight tracking-tight text-stone-900 sm:text-lg">{t(modm ? 'app.title.modm' : 'app.title')}</h1>
-          <p className="hidden truncate text-[13px] text-stone-500 sm:block">{t(modm ? 'app.subtitle.modm' : 'app.subtitle')}</p>
+          <p className="hidden truncate text-[13px] text-stone-600 sm:block">{t(modm ? 'app.subtitle.modm' : 'app.subtitle')}</p>
         </div>
         {/* MADM | MODM: its own full-width row on phones, beside the title from sm up */}
         <Segmented size="sm" label={t('side.label')} value={side} onChange={onSide} className="order-last w-full shrink-0 sm:order-none sm:w-auto print:hidden"

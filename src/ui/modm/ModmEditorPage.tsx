@@ -152,7 +152,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   return (
     <div className="pb-8">
       <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-surface/80 p-1.5 shadow-card backdrop-blur">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200 bg-surface p-1.5">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
           <ModmSampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
           <span className="flex-1" />
@@ -170,13 +170,13 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
       </div>
 
       {/* desktop tabs */}
-      <nav aria-label={t('nav.tabs')} className="sticky top-0 z-30 mt-1 hidden bg-canvas/75 backdrop-blur-xl backdrop-saturate-150 print:!hidden md:block">
+      <nav aria-label={t('nav.tabs')} className="sticky top-0 z-30 mt-1 hidden border-b border-stone-200 bg-canvas print:!hidden md:block">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <div className="flex items-center gap-1 rounded-2xl bg-stone-100 p-1 ring-1 ring-inset ring-stone-200/70">
             {TABS.map(({ id, icon: Icon }, k) => (
               <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
                 className={cx('relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-primary',
-                  tab === id ? 'bg-surface-raised text-stone-900 shadow-[0_1px_3px_oklch(0_0_0/0.12)]' : k < idx ? 'text-stone-700 hover:text-stone-900' : 'text-stone-500 hover:text-stone-900')}>
+                  tab === id ? 'bg-surface-raised text-stone-900 ring-1 ring-stone-300' : k < idx ? 'text-stone-700 hover:text-stone-900' : 'text-stone-500 hover:text-stone-900')}>
                 <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : k < idx ? 'bg-primary-soft text-primary' : 'bg-stone-200/70 text-stone-500')}>
                   {tab === id ? <Icon size={14} aria-hidden /> : toLocaleDigits(String(k + 1), lang)}
                 </span>
@@ -211,7 +211,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
       </main>
 
       {/* mobile bottom navigation */}
-      <nav aria-label={t('nav.tabsMobile')} className="fixed inset-x-0 bottom-0 z-40 print:hidden border-t border-stone-200/80 bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 md:hidden">
+      <nav aria-label={t('nav.tabsMobile')} className="fixed inset-x-0 bottom-0 z-40 print:hidden border-t border-stone-200 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-4">
           {TABS.map(({ id, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
