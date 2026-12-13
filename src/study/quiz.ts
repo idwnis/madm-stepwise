@@ -216,7 +216,7 @@ const CH2: Q0[] = [
     'Risk is minimized first: x₁ drops to its smallest allowed value, 200. Then profit is maximized with that kept, so x₂ rises to 700. The order of the priorities changes the answer.', 'absolutePriority'),
   TF(43, 'در نمونه‌ی مثال ۲-۵ برنامه (سود 4000x₁ + 3000x₂)، با رفتن از p = 1 به p = 2 سود جواب بیشتر می‌شود.',
     'In the app’s Example 2-5 sample (profit 4000x₁ + 3000x₂), going from p = 1 to p = 2 raises the profit of the solution.', true,
-    'با p = 1 جواب (۲۵۰، ۰) و سود ۱٬۰۰۰٬۰۰۰ است؛ با p = 2 جواب نزدیک (۲۳۰٫۷ ، ۳۸٫۶) و سود حدود ۱٬۰۳۸٬۶۰۰ می‌شود. توان ۲ فاصله‌ی بزرگ‌تر را بیشتر جریمه می‌کند و جواب را از حالت افراطی دور می‌کند.',
+    'با p = 1 جواب (۲۵۰، ۰) و سود ۱٬۰۰۰٬۰۰۰ است؛ با p = 2 جواب نزدیک (۲۳۰٫۷، ۳۸٫۶) و سود حدود ۱٬۰۳۸٬۶۰۰ می‌شود. توان ۲ فاصله‌ی بزرگ‌تر را بیشتر جریمه می‌کند و جواب را از حالت افراطی دور می‌کند.',
     'With p = 1 the solution is (250, 0) with profit 1,000,000; with p = 2 it is near (230.7, 38.6) with profit about 1,038,600. The power 2 punishes the larger distance more and moves the solution away from the extreme.', 'globalCriterion'),
 ];
 

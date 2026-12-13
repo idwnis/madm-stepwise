@@ -9,6 +9,7 @@
  * (objective index for method 'weight' cells; omitted otherwise).
  * Cross-field mismatches give `modm.problem.inconsistent` {field, row?} and also skip the engine.
  * The problem's own `artificial` setting overrides `o.artificial`.
+ * An exception thrown by the engine becomes the issue `modm.engineError` {detail} (the raw message, English).
  */
 import type { Issue, Outcome } from '../../engine/core/types';
 import { parseQ, type Q } from '../../engine/modm/rational';
@@ -81,6 +82,11 @@ export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
 
   if (issues.length) return { issues };
   const model: ModmModel = { varNames: p.variables.map((v) => v.name), integer: p.variables.map((v) => v.integer), objectives, system, goals };
-  const outcome = solveModm(model, method, { ...o, artificial: p.artificial });
-  return { issues: [], outcome, model };
+  try {
+    const outcome = solveModm(model, method, { ...o, artificial: p.artificial });
+    return { issues: [], outcome, model };
+  } catch (e) {
+    // an engine invariant broke (e.g. a pivot loop that did not terminate): an error issue, never a crash
+    return { issues: [{ code: 'modm.engineError', severity: 'error', params: { detail: e instanceof Error ? e.message : String(e) } }], model };
+  }
 }

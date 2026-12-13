@@ -5,7 +5,7 @@ import { linearLatex, qLatex, varLatex } from '../latex';
 import { solvePriorityLP } from '../priorityTableau';
 import type { Goal, LinRow, LP, ModmMethod, ModmModel, ModmOptions, ModmResult, PriorityLP, Rel } from '../types';
 import { anyInteger, evalLin, failLP, finalResult, fmt, modelStep, pushPlot, resultStep, solveStep } from './common';
-import { BB_NODE_LIMIT, branchAndBound, type Relaxation } from '../branchAndBound';
+import { bbStopIssue, bbStopNote, branchAndBound, type Relaxation } from '../branchAndBound';
 
 export type GoalMode = Extract<ModmMethod, { id: 'goal' }>['mode'];
 
@@ -32,6 +32,8 @@ const priorityList = (m: ModmModel): number[] => [...new Set(m.goals.map((g) => 
  * The goal model as a multi-priority LP: columns x…, then dᵢ⁻, dᵢ⁺ per goal;
  * system rows first, then one `=` row per goal (`fᵢ(x) + dᵢ⁻ − dᵢ⁺ = target`);
  * one level per distinct priority, weighting that level's unwanted deviations.
+ * `initialBasis` names each goal row's d⁻ (d⁺ for a negative target), so mode A
+ * always starts from the book's basis.
  */
 export function buildGoalLP(m: ModmModel): PriorityLP {
   const n = m.varNames.length;
@@ -57,7 +59,11 @@ export function buildGoalLP(m: ModmModel): PriorityLP {
     });
     return w;
   });
-  return { rows, varNames, levels };
+  // Each goal row starts with its own deviation basic, as in the book (all d⁻ basic): d⁻, or d⁺ when a
+  // negative target flips the row. Without this, a decision column that is a unit column of the row
+  // (x in only that goal, coefficient 1) could be picked first. System rows keep the default (−1).
+  const initialBasis = [...m.system.map(() => -1), ...m.goals.map((g, i) => n + 2 * i + (sign(g.target) < 0 ? 1 : 0))];
+  return { rows, varNames, levels, initialBasis };
 }
 
 /** `same` iff the achievement vectors are equal; when they are but x differs, the altOptima note. */
@@ -116,10 +122,10 @@ function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions,
     explanation: best
       ? { key: 'modm.explain.goalBB', params: { nodes: bb.nodes, achievement: achievementText(best.value!, priorities, o) } }
       : { key: 'modm.explain.bbInfeasible', params: { nodes: bb.nodes } },
-    ...(bb.issues.length ? { notes: [{ key: 'modm.note.bbNodeLimit', params: { limit: BB_NODE_LIMIT } }] } : {}),
+    ...(bb.stop ? { notes: [bbStopNote(bb.stop)] } : {}),
   };
   if (!best) {
-    const issue = bb.issues.length ? err('modm.bb.nodeLimit', { limit: BB_NODE_LIMIT }) : err('modm.infeasible');
+    const issue = bb.stop ? bbStopIssue(bb.stop, 'error') : err('modm.infeasible');
     return { ok: false, fail: fail([issue], [...before, step]) };
   }
   return { ok: true, x: best.x!, achievement: best.value!, steps: [step], issues: bb.issues };

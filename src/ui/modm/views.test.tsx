@@ -15,6 +15,8 @@ import { loc } from './format';
 import { cornerTable, regionPlot } from '../../engine/modm/geometry2d';
 import { ex2_1a, ex2_2, ex2_3, ex2_13 } from '../../engine/modm/__fixtures__/ch2';
 import { act, fireEvent } from '@testing-library/react';
+import { MODM_SAMPLES } from '../../samples/ch2';
+import { runModm } from '../../problem/modm/run';
 
 beforeEach(() => { cleanup(); localStorage.clear(); });
 const wrap = (el: React.ReactNode) => render(<SettingsProvider>{el}</SettingsProvider>);
@@ -44,12 +46,17 @@ describe('branch-and-bound tree at the node cap', () => {
   const tree = node('0', { branchVar: 0, children: [node('1', { bounds: [{ var: 0, rel: '<=', value: 0 }], relaxation: { status: 'optimal', x: [0, 1], value: [2] }, pruned: 'integer', incumbent: true })] });
   it('says the search stopped early and marks the node whose branches were not all explored', () => {
     wrap(<BBTree tree={tree} varNames={['x1', 'x2']} stopped />);
-    expect(screen.getByText(/سقف تعداد گره‌ها/).textContent).toMatch(/حذف نشده‌اند/);
+    expect(screen.getByText(/در یکی از سقف‌هایش متوقف شد/).textContent).toMatch(/حذف نشده‌اند/);
     expect(screen.getAllByText(/همه‌ی شاخه‌های این گره بررسی نشدند/).length).toBe(1);
   });
   it('without the cap there is no such note', () => {
     wrap(<BBTree tree={tree} varNames={['x1', 'x2']} stopped={false} />);
-    expect(screen.queryByText(/سقف تعداد گره‌ها/)).toBeNull();
+    expect(screen.queryByText(/در یکی از سقف‌هایش متوقف شد/)).toBeNull();
+  });
+  it('a node whose tableaux were dropped says so instead of offering them', () => {
+    wrap(<BBTree tree={node('0', { tableauxDropped: true })} varNames={['x1', 'x2']} stopped={false} />);
+    expect(screen.getByText(/برای صرفه‌جویی در حافظه/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /جدول/ })).toBeNull();
   });
 });
 
@@ -122,5 +129,30 @@ describe('RegionPlot', () => {
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: f.width, height: f.height, right: f.width, bottom: f.height, x: 0, y: 0, toJSON: () => ({}) });
     await act(async () => { fireEvent.click(svg, { clientX: f.sx(-0.5), clientY: f.sy(1) }); });
     expect(status()).toContain(i18n.t('modm.plot.status.outside'));
+  });
+});
+
+describe('list params in Persian prose (bounds, weights, ideals)', () => {
+  const LRI = '⁦', FSI = '⁨', PDI = '⁩';
+  const explain = (id: string) => {
+    const s = MODM_SAMPLES.find((x) => x.id === id)!;
+    const r = runModm(s.problem('fa'), { rounding: { mode: 'precise' }, artificial: 'bigM' });
+    const steps = r.outcome!.steps;
+    return modmParams(steps.find((x) => ['bounds', 'weights', 'ideals'].some((k) => x.explanation.params[k] !== undefined))!.explanation.params, 'fa')!;
+  };
+  it('Ex 2-2 bound: ≥ symbol, Persian digits, the item in its own LTR isolate with the name isolated', () => {
+    expect(explain('ex2-2').bounds).toBe(`${LRI}${FSI}سود${PDI} ≥ ۱۸${PDI}`);
+  });
+  it('Ex 2-3 weights: each weight in its own isolate, Persian comma between them', () => {
+    expect(explain('ex2-3').weights).toBe(`${LRI}۳/۴${PDI}، ${LRI}۱/۴${PDI}`);
+  });
+  it('Ex 2-5 ideals: one isolate per item, Persian digits, Persian semicolon', () => {
+    expect(explain('ex2-5').ideals).toBe(`${LRI}${FSI}سود${PDI}* = ۱۳۰۰۰۰۰${PDI}؛ ${LRI}${FSI}تعداد A${PDI}* = ۲۵۰${PDI}`);
+  });
+  it('English keeps Latin digits and plain separators, still one isolate per item', () => {
+    const s = MODM_SAMPLES.find((x) => x.id === 'ex2-2')!;
+    const r = runModm(s.problem('en'), { rounding: { mode: 'precise' }, artificial: 'bigM' });
+    const p = r.outcome!.steps.find((x) => x.explanation.params.bounds !== undefined)!.explanation.params;
+    expect(modmParams(p, 'en')!.bounds).toBe(`${LRI}${FSI}Profit${PDI} ≥ 18${PDI}`);
   });
 });

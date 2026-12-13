@@ -5,7 +5,7 @@ import { add, formatQ, mul, q, toNumber, type Q } from '../rational';
 import { lpLatex, modelLatex } from '../latex';
 import { regionPlot } from '../geometry2d';
 import { solveLPLogged } from '../tableau';
-import { BB_NODE_LIMIT, branchAndBound, lpRelaxation } from '../branchAndBound';
+import { bbStopIssue, bbStopNote, branchAndBound, lpRelaxation } from '../branchAndBound';
 import type { LP, LPSolution, ModmModel, ModmOptions, ModmResult } from '../types';
 
 export const fmt = (x: Q, o: ModmOptions): string => formatQ(x, displayDecimals(o));
@@ -88,10 +88,10 @@ function solveIntegerStep(id: string, titleKey: string, lp: LP, o: ModmOptions, 
     tableaux: bb.tree.iterations,
     tree: bb.tree,
     explanation: { key, params: { ...params, nodes: bb.nodes, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
-    ...(bb.issues.length ? { notes: [{ key: 'modm.note.bbNodeLimit', params: { limit: BB_NODE_LIMIT } }] } : {}),
+    ...(bb.stop ? { notes: [bbStopNote(bb.stop)] } : {}),
   };
-  // the node cap stopped the search before any integer point: that is the failure, not infeasibility
-  const issues = bb.issues.length && !best ? [err('modm.bb.nodeLimit', { limit: BB_NODE_LIMIT })] : bb.issues;
+  // a limit stopped the search before any integer point: that is the failure, not infeasibility
+  const issues = bb.stop && !best ? [bbStopIssue(bb.stop, 'error')] : bb.issues;
   return { sol, step, issues };
 }
 
@@ -135,6 +135,8 @@ export function plotStep(m: ModmModel, x: Q[]): Step | null {
     titleKey: 'modm.step.plot',
     plot: regionPlot(m, [toNumber(x[0]!), toNumber(x[1]!)]),
     explanation: { key: m.goals.length > 0 ? 'modm.explain.plotGoal' : 'modm.explain.plot', params: {} },
+    // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
+    ...(m.integer.some(Boolean) ? { notes: [{ key: 'modm.note.plotRelaxation' }] } : {}),
   };
 }
 

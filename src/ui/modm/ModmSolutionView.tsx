@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronsDownUp, ChevronsUpDown, FileText, Printer } from 'lucide-react';
 import type { Issue, Params, Step } from '../../engine/core/types';
 import type { ModmResult } from '../../engine/modm/types';
+import { BB_STOP_NOTES } from '../../engine/modm/branchAndBound';
 import type { ModmProblem } from '../../problem/modm/model';
 import type { ModmRun } from '../../problem/modm/run';
 import { displayParams, toLocaleDigits, type Lang, type Names } from '../../i18n';
@@ -32,8 +33,21 @@ const TAB_OF: Record<string, ModmTab> = { objectives: 'model', system: 'model', 
 const NUMERIC_TEXT = new Set(['value', 'achievement', 'achievementA', 'achievementB', 'constant', 'scale', 'sum']);
 
 /**
+ * List params the engine writes as plain text (`name ≥ value; …`, `name* = value; …`, `w, …`), with the
+ * separator the engine joins them with. Each item gets its own LTR isolate (a name inside it gets its own
+ * first-strong isolate, so a Persian name keeps its order) and locale digits; Persian joins with ؛ / ،.
+ */
+const LIST_TEXT: Record<string, { sep: string; fa: string }> = { bounds: { sep: '; ', fa: '؛ ' }, ideals: { sep: '; ', fa: '؛ ' }, weights: { sep: ', ', fa: '، ' } };
+const fsi = (s: string) => `\u2068${s}\u2069`;
+function listItem(item: string, lang: Lang): string {
+  const named = /^(.*?)(\*? (?:≤|≥|=) )(\S+)$/.exec(item);
+  return ltr(named ? `${fsi(named[1]!)}${named[2]}${loc(named[3]!, lang)}` : loc(item, lang));
+}
+
+/**
  * Engine params made ready for display: ideal indices (0-based in the engine) become 1-based
- * and name the objective when it has no name; formatted numbers get locale digits.
+ * and name the objective when it has no name; formatted numbers get locale digits; list params
+ * (bounds, ideals, weights) are isolated item by item.
  */
 export function modmParams(p: Params | undefined, lang: Lang): Params | undefined {
   if (!p) return p;
@@ -45,6 +59,8 @@ export function modmParams(p: Params | undefined, lang: Lang): Params | undefine
   for (const k of Object.keys(p)) {
     const v = p[k];
     if (typeof v === 'string' && NUMERIC_TEXT.has(k)) out[k] = ltr(loc(v.replace(/\bP(\d+)\b/g, (_, d: string) => pLabel(Number(d))), lang));
+    const list = LIST_TEXT[k];
+    if (typeof v === 'string' && list) out[k] = v.split(list.sep).map((item) => listItem(item, lang)).join(lang === 'fa' ? list.fa : list.sep);
   }
   return out;
 }
@@ -131,7 +147,7 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
   const payload: StepPayload = (s, open) => (
     <>
       {s.tree
-        ? <BBTree tree={s.tree} varNames={run.model?.varNames ?? varNames} stopped={!!s.notes?.some((n) => n.key === 'modm.note.bbNodeLimit')} />
+        ? <BBTree tree={s.tree} varNames={run.model?.varNames ?? varNames} stopped={!!s.notes?.some((n) => BB_STOP_NOTES.includes(n.key))} />
         : s.tableaux && s.tableaux.length > 0 && <TableauList snaps={s.tableaux} initialOpen={open} />}
       {s.plot && <RegionPlot plot={s.plot} model={run.model} />}
       {s.id === 'agreement' && agreementView && o?.ok && <AgreementCard view={agreementView} same={!!o.value.agreement?.same} varNames={varNames} />}
@@ -158,6 +174,12 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
         </Card>
       )}
       <IssueList issues={other} names={NAMES} />
+      {other.filter((i) => i.code === 'modm.engineError' && i.params?.detail).map((i, k) => (
+        <details key={k} className="text-xs text-stone-500">
+          <summary>{t('modm.ui.engineDetail')}</summary>
+          <code dir="ltr" className="block whitespace-pre-wrap">{String(i.params!.detail)}</code>
+        </details>
+      ))}
       {o && <IssueList issues={issues} names={NAMES} />}
       {o?.ok && <ResultCard problem={problem} r={o.value} notes={resultNotes} onReport={() => { setReport(true); scrollTo({ top: 0 }); }} />}
       {steps.length > 0 && (

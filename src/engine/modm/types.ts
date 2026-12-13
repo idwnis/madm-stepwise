@@ -182,5 +182,8 @@ export interface BBNode {
   pruned?: 'infeasible' | 'bound' | 'integer';
   incumbent?: boolean;
   children: BBNode[];
+  /** The node's tableaux; empty when `tableauxDropped`. */
   iterations: (TableauSnapshot | PrioritySnapshot)[];
+  /** The tableaux were not kept: the tree's display budget was spent (see branchAndBound). */
+  tableauxDropped?: boolean;
 }

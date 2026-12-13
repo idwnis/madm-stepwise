@@ -90,8 +90,8 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 
 | مثال | صفحه | موضوع | روش |
 |---|---|---|---|
-| ۲-۱ (الف) | ۹۳ | مفاهیم: جواب غیرمسلط | بدون روش (مفهومی) |
-| ۲-۱ (ب) | ۹۳ | مفاهیم: جواب بهینه‌ی همه‌ی هدف‌ها | بدون روش (مفهومی) |
+| ۲-۱ (الف) | ۹۳ | مفاهیم: جواب غیرمسلط | وزن‌دهی با وزن‌های برابر (برای نمایش مفهوم) |
+| ۲-۱ (ب) | ۹۳ | مفاهیم: جواب بهینه‌ی همه‌ی هدف‌ها | وزن‌دهی با وزن‌های برابر (برای نمایش مفهوم) |
 | ۲-۲ | ۹۶ | سود و اشتغال | محدودیت ε |
 | ۲-۳ | ۹۸ | سود و تعداد محصول A | وزن‌دهی |
 | ۲-۴ | ۱۰۱ | ریسک و سود | اولویت مطلق |
@@ -181,8 +181,8 @@ These open from the **Chapter 2 examples** menu on the MODM side. Printed errata
 
 | Example | Page | Topic | Method |
 |---|---|---|---|
-| 2-1 (a) | 93 | Concepts: a nondominated solution | none (concept) |
-| 2-1 (b) | 93 | Concepts: a solution optimal for every objective | none (concept) |
+| 2-1 (a) | 93 | Concepts: a nondominated solution | weighting, equal weights (to show the concept) |
+| 2-1 (b) | 93 | Concepts: a solution optimal for every objective | weighting, equal weights (to show the concept) |
 | 2-2 | 96 | Profit and employment | ε-constraint |
 | 2-3 | 98 | Profit and units of A | Weighting |
 | 2-4 | 101 | Risk and profit | Absolute priority |

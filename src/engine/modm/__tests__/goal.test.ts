@@ -178,3 +178,24 @@ describe('goal programming errors and agreement', () => {
     expect(goalAgreement(r([1, 2], [0, 3]), r([1, 2], [0, 4]))).toEqual({ same: false })
   })
 })
+
+describe('mode A starting basis', () => {
+  // x2 appears only in goal 1, with coefficient 1: its column is a unit column of that row, like d1⁻
+  const m: ModmModel = {
+    varNames: ['x1', 'x2'],
+    integer: [false, false],
+    objectives: [],
+    system: [{ coeffs: [q(1), q(0)], rel: '<=', rhs: q(10) }],
+    goals: [
+      { ...g(5), coeffs: [q(1), q(1)] },
+      { ...g(3), coeffs: [q(1), q(0)], priority: 2 },
+      { ...g(-2), coeffs: [q(1), q(0)], priority: 2 },
+    ],
+  }
+  it("every goal row starts with its own d⁻ basic (d⁺ when the target is negative), not a decision variable", () => {
+    const o = solveGoal(m, 'priorityTableau', precise)
+    const t0 = o.steps.find((s) => s.id === 'priorityTableau')!.tableaux![0]!
+    expect(t0.basis.map((j) => t0.colNames[j])).toEqual(['s1', 'd_1^-', 'd_2^-', 'd_3^+'])
+    expect(buildGoalLP(m).initialBasis).toEqual([-1, 2, 4, 7])
+  })
+})

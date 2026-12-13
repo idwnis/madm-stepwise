@@ -155,3 +155,79 @@ describe('Ex 2-10 (integer GP, p.120-123)', () => {
     })
   }
 })
+
+// 6x1 − 3x2 = 7 has no integer point and an open region: depth-first keeps taking the ≥ ceil branch forever
+const runaway = (goals: ModmModel['goals'] = []): ModmModel => ({
+  varNames: ['x1', 'x2'],
+  integer: [true, true],
+  objectives: [{ name: 'f', sense: 'min', coeffs: qs(1, 1) }],
+  system: [{ coeffs: qs(6, -3), rel: '=', rhs: q(7) }],
+  goals,
+})
+const cellsOf = (t: BBNode) => allNodes(t).reduce((s, n) => s + n.iterations.reduce((c, it) => c + it.body.length * (it.body[0]?.length ?? 0), 0), 0)
+
+describe('runaway trees stop early (depth / size limits)', () => {
+  const limitCodes = ['modm.bb.nodeLimit', 'modm.bb.depthLimit', 'modm.bb.sizeLimit']
+  for (const method of [
+    { id: 'weighting', weights: [q(1)], normalize: false },
+    { id: 'lexicographic', order: [0] },
+    { id: 'globalCriterion', p: 1 },
+  ] as ModmMethod[]) {
+    it(`${method.id}: 6x1 − 3x2 = 7 stops fast with a limit error`, () => {
+      const t0 = performance.now()
+      const o = solveModm(runaway(), method, precise)
+      expect(performance.now() - t0).toBeLessThan(2000)
+      expect(o.ok).toBe(false)
+      expect(o.issues.some((i) => limitCodes.includes(i.code) && i.severity === 'error')).toBe(true)
+      for (const t of trees(o.steps)) {
+        expect(allNodes(t).length).toBeLessThanOrEqual(500)
+        expect(cellsOf(t)).toBeLessThan(400_000)
+      }
+    }, 30_000)
+  }
+  for (const mode of MODES_RUNAWAY()) {
+    it(`goal ${mode}: no integer point stops fast with a limit error`, () => {
+      const goal = { name: 'g', coeffs: qs(1, 1), rel: '<=' as const, target: q(1), unwanted: { minus: false, plus: true }, priority: 1, weightMinus: q(1), weightPlus: q(1) }
+      const t0 = performance.now()
+      const o = solveModm(runaway([goal]), { id: 'goal', mode }, precise)
+      expect(performance.now() - t0).toBeLessThan(2000)
+      expect(o.ok).toBe(false)
+      expect(o.issues.some((i) => limitCodes.includes(i.code) && i.severity === 'error')).toBe(true)
+      for (const t of trees(o.steps)) expect(cellsOf(t)).toBeLessThan(400_000)
+    }, 30_000)
+  }
+  it('the depth cap leaves the capped node unexplored and says so', () => {
+    const r = branchAndBound(lpRelaxation({ sense: 'min', c: qs(1, 1), varNames: ['x1', 'x2'], rows: [{ coeffs: qs(6, -3), rel: '=', rhs: q(7) }] }, 'bigM'), [true, true], 'min')
+    expect(r.best).toBeUndefined()
+    expect(r.issues).toContainEqual(expect.objectContaining({ code: 'modm.bb.depthLimit', severity: 'warning' }))
+    const capped = allNodes(r.tree).filter((n) => n.branchVar !== undefined && n.children.length === 0)
+    expect(capped.length).toBeGreaterThan(0)
+  }, 30_000)
+})
+describe('size limits', () => {
+  it('work budget → modm.bb.sizeLimit warning, keeps the incumbent so far', () => {
+    const r = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 500, { work: 1 })
+    expect(allNodes(r.tree)).toHaveLength(1)
+    expect(r.stop).toEqual({ reason: 'size', limit: 1 })
+    expect(r.issues).toContainEqual(expect.objectContaining({ code: 'modm.bb.sizeLimit', severity: 'warning' }))
+  })
+  it('display budget: only the root and the incumbent keep their tableaux', () => {
+    const r = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 500, { keep: 0 })
+    expect(nums(r.best!.x)).toEqual([0, 5])
+    for (const n of allNodes(r.tree)) {
+      const keeps = n.id === '0' || n.incumbent === true
+      expect(n.iterations.length > 0, n.id).toBe(keeps)
+      expect(n.tableauxDropped === true, n.id).toBe(!keeps)
+    }
+  })
+})
+function MODES_RUNAWAY() { return ['priorityTableau', 'sequential', 'both'] as const }
+
+describe('plot step with integer variables', () => {
+  it('notes that the region is the LP relaxation; a continuous model has no such note', () => {
+    const plotNotes = (o: Outcome<ModmResult>) => o.steps.find((s) => s.id === 'plot')?.notes ?? []
+    const w: ModmMethod = { id: 'weighting', weights: [q(1), q(0)], normalize: false }
+    expect(plotNotes(solveModm(intModel(), w, precise))).toEqual([{ key: 'modm.note.plotRelaxation' }])
+    expect(plotNotes(solveModm({ ...intModel(), integer: [false, false] }, w, precise))).toEqual([])
+  })
+})

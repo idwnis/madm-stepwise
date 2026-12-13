@@ -61,3 +61,32 @@ describe('chapter 2 samples menu', () => {
     expect(await screen.findByRole('textbox', { name: /ضریب x1 در سود/ })).toBeTruthy();
   });
 });
+
+describe('book notes follow the sample, not the edited problem', () => {
+  const saved = () => JSON.parse(localStorage.getItem('modm-problem-v1')!);
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 350)); });
+  const solve = async () => { await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /راه‌حل/ }).find((b) => b.closest('nav'))!); }); };
+  const toTab = async (name: RegExp) => { await act(async () => { fireEvent.click(screen.getAllByRole('button', { name }).find((b) => b.closest('nav'))!); }); };
+
+  it('Ex 2-11: editing a coefficient drops the goal-7 note; loading the sample again brings it back', async () => {
+    render(<App />);
+    await pick(/مثال ۲-۱۱/);
+    await settle();
+    expect(saved().notes).toEqual(['modm.note.ex2_11_goal7']);
+    await solve();
+    expect((await screen.findAllByText(/آرمان ۷ بازده/)).length).toBeGreaterThan(0);
+
+    await toTab(/مدل/);
+    const cell = screen.getAllByRole('textbox', { name: /^ضریب / })[0]! as HTMLInputElement;
+    await act(async () => { fireEvent.change(cell, { target: { value: `${cell.value}1` } }); });
+    await settle();
+    expect(saved().notes).toBeUndefined();
+    await solve();
+    await screen.findByText('مدل چندهدفه');
+    expect(screen.queryByText(/آرمان ۷ بازده/)).toBeNull();
+
+    await pick(/مثال ۲-۱۱/);
+    await settle();
+    expect(saved().notes).toEqual(['modm.note.ex2_11_goal7']);
+  }, 30000);
+});

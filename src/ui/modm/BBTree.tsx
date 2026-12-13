@@ -1,6 +1,7 @@
 /**
  * Branch-and-bound tree as a nested list: each node shows its new bound, the relaxation's
- * result and why it was pruned; its tableaux open on demand.
+ * result and why it was pruned; its tableaux open on demand. In a large tree only some nodes keep
+ * their tableaux (the engine drops the rest to bound memory); those say so instead.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,6 +47,7 @@ function Node({ node, varNames, goal, stopped }: { node: BBNode; varNames: strin
             {t(tableaux ? 'modm.bb.hideTableaux' : 'modm.bb.showTableaux', { count: toLocaleDigits(String(node.iterations.length), lang) })}
           </button>
         )}
+        {node.tableauxDropped && <p className="text-xs text-stone-500">{t('modm.bb.tableauxDropped')}</p>}
         {tableaux && <div className="mt-2"><TableauList snaps={node.iterations} /></div>}
       </div>
       {node.children.length > 0 && (
@@ -57,7 +59,7 @@ function Node({ node, varNames, goal, stopped }: { node: BBNode; varNames: strin
   );
 }
 
-/** The whole tree. `stopped`: the node cap ended the search, so open branches were never explored (not pruned). */
+/** The whole tree. `stopped`: a limit (nodes, depth or size) ended the search, so open branches were never explored (not pruned). */
 export function BBTree({ tree, varNames, stopped }: { tree: BBNode; varNames: string[]; stopped: boolean }) {
   const { t } = useTranslation();
   const goal = (tree.relaxation.value?.length ?? 1) > 1 || (tree.iterations[0] !== undefined && 'priorities' in tree.iterations[0]);

@@ -25,7 +25,7 @@ export function epsConstraint(m: ModmModel, method: Eps, o: ModmOptions): Outcom
     modelStep(m),
     transformedStep(lp, 'modm.explain.epsConstraint', {
       objective: kept.name,
-      bounds: method.bounds.map((b) => `${m.objectives[b.objective]!.name} ${b.rel} ${fmt(b.value, o)}`).join('; '),
+      bounds: method.bounds.map((b) => `${m.objectives[b.objective]!.name} ${b.rel === '<=' ? '≤' : '≥'} ${fmt(b.value, o)}`).join('; '),
     }),
   ];
   const { sol, step, issues } = solveStep('lp', 'modm.step.solveLP', lp, o, {}, false, m.integer);

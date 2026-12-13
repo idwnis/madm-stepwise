@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Goal, Link2, Redo2, Sigma, SquareFunction, Trophy, Undo2 } from 'lucide-react';
 import { emptyModm, type ModmProblem } from '../../problem/modm/model';
@@ -11,14 +11,17 @@ import { Button, IconButton, cx } from '../components/ui';
 import { Separator } from '@/components/tailgrids/separator';
 import type { Incoming, OpenElsewhere } from '../side';
 import { invalidCells, type ModmTab } from './cells';
-import { useModmProblem } from './useModmProblem';
+import { useModmProblem, type ModmUpdate } from './useModmProblem';
 import { ModelPanel } from './ModelPanel';
 import { GoalsPanel } from './GoalsPanel';
 import { MethodPanel } from './MethodPanel';
 import { ModmSampleMenu } from './ModmSampleMenu';
+import { ModmErrorBoundary } from './ModmErrorBoundary';
 import { MODM_SAMPLES } from '../../samples/ch2';
 
 const ModmSolutionView = lazy(() => import('./ModmSolutionView').then((m) => ({ default: m.ModmSolutionView })));
+
+const SOLVING = <div className="h-64 rounded-2xl border border-stone-200 bg-surface" aria-busy="true" />;
 
 const TABS: { id: ModmTab; icon: typeof Sigma }[] = [
   { id: 'model', icon: SquareFunction },
@@ -38,14 +41,31 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   const { t } = useTranslation();
   const { lang, opts, dir } = useSettings();
   const { problem, update, undo, redo, canUndo, canRedo } = useModmProblem(lang);
+  // A user edit drops the sample's book notes (errata): they describe the book's model, not an edited one.
+  // Loading a sample, a file or a link uses `update` directly and keeps the notes it brings; undo restores them.
+  const edit = useCallback<ModmUpdate>((f, coalesce) => update((p) => {
+    const next = f(p);
+    if (next === p || !next.notes) return next;
+    const { notes: _dropped, ...rest } = next;
+    return rest;
+  }, coalesce), [update]);
   const [tab, setTabState] = useState<ModmTab>(() => tabFromHash() ?? 'model');
   const [toast, setToast] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // A cold load straight onto the solution tab (a link or a reload of #modm/solution) paints the page
+  // first and solves just after, so even a slow solve never blocks the first paint.
+  const [solveReady, setSolveReady] = useState(() => tab !== 'solution');
+  useEffect(() => {
+    if (solveReady) return;
+    const id = setTimeout(() => setSolveReady(true), 0);
+    return () => clearTimeout(id);
+  }, [solveReady]);
+
   // solved only while the solution tab is open, and only again when the problem or the options change
   const cache = useRef<{ p: ModmProblem; o: EngineOptions; r: ModmRun } | null>(null);
   let run: ModmRun | null = null;
-  if (tab === 'solution') {
+  if (tab === 'solution' && solveReady) {
     if (cache.current?.p !== problem || cache.current.o !== opts) cache.current = { p: problem, o: opts, r: runModm(problem, { ...opts, artificial: problem.artificial }) };
     run = cache.current.r;
   }
@@ -163,13 +183,16 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
       </nav>
 
       <main id={active ? 'main' : undefined} className="mx-auto max-w-6xl px-4 pt-4 md:pt-4">
-        {tab === 'model' && <ModelPanel p={problem} update={update} />}
-        {tab === 'goals' && <GoalsPanel p={problem} update={update} />}
-        {tab === 'method' && <MethodPanel p={problem} update={update} />}
+        {tab === 'model' && <ModelPanel p={problem} update={edit} />}
+        {tab === 'goals' && <GoalsPanel p={problem} update={edit} />}
+        {tab === 'method' && <MethodPanel p={problem} update={edit} />}
+        {tab === 'solution' && !run && SOLVING}
         {tab === 'solution' && run && (
-          <Suspense fallback={<div className="h-64 rounded-2xl border border-stone-200 bg-surface" aria-busy="true" />}>
-            <ModmSolutionView problem={problem} run={run} onGoTo={setTab} />
-          </Suspense>
+          <ModmErrorBoundary resetKey={run} fallback={<p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm leading-6 text-rose-900">{t('modm.ui.viewError')}</p>}>
+            <Suspense fallback={SOLVING}>
+              <ModmSolutionView problem={problem} run={run} onGoTo={setTab} />
+            </Suspense>
+          </ModmErrorBoundary>
         )}
 
         {next && (

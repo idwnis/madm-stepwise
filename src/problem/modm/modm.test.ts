@@ -169,3 +169,12 @@ describe('runModm settings', () => {
     expect(runModm(p, opts).issues[0]!.params).toMatchObject({ field: 'weightMinus' });
   });
 });
+
+describe('engine exceptions', () => {
+  it('a throwing solveModm becomes the error issue modm.engineError, not a crash', () => {
+    vi.mocked(engine.solveModm).mockImplementationOnce(() => { throw new Error('Active-set QP did not terminate'); });
+    const r = runModm(emptyModm('en'), opts);
+    expect(r.outcome).toBeUndefined();
+    expect(r.issues).toEqual([{ code: 'modm.engineError', severity: 'error', params: { detail: 'Active-set QP did not terminate' } }]);
+  });
+});
