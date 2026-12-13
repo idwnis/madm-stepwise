@@ -17,10 +17,20 @@
  * - size: the search stops once the tableaux built across all nodes exceed
  *   `BB_WORK_LIMIT` cells.
  * Any of these gives a warning issue (`modm.bb.nodeLimit | depthLimit | sizeLimit`)
- * and `stop`; the best incumbent so far is kept. A node keeps its own tableaux
- * for display only while the kept total stays under `BB_KEEP_CELLS`; the root
- * and the incumbent always keep theirs, and any other node beyond the budget
- * is marked `tableauxDropped` with no tableaux.
+ * and `stop`; the best incumbent so far is kept. A depth-capped node counts
+ * only if it could still beat the final incumbent: one that cannot is marked
+ * `pruned: 'bound'` at the end, and the depth warning is not given for it.
+ * A node keeps its own tableaux for display only while the kept total stays
+ * under `BB_KEEP_CELLS`; the root and the incumbent always keep theirs, and
+ * any other node beyond the budget is marked `tableauxDropped` with no tableaux.
+ *
+ * The node and size limits are budgets of one SOLVE: a method that runs
+ * several searches (lexicographic stages, global-criterion ideals and its
+ * final LP, goal levels and both goal modes) passes one shared `BBBudget` to
+ * each. Every search still solves its own root, so the budget can be passed by
+ * that one relaxation per search. The display budget stays per search: what is
+ * kept is part of what was built, so the shared size limit already bounds it,
+ * and a later stage's tree keeps its tableaux like the first one's.
  */
 import type { Issue } from '../core/types';
 import { err, warn } from '../core/outcome';
@@ -39,8 +49,13 @@ export const BB_KEEP_CELLS = 250_000;
 export type BBStopReason = 'nodes' | 'depth' | 'size';
 export interface BBStop { reason: BBStopReason; limit: number }
 export interface BBLimits { depth?: number; work?: number; keep?: number }
+/** What the searches of one solve have used so far: relaxations solved and tableau cells built. */
+export interface BBBudget { nodes: number; work: number }
+export const newBBBudget = (): BBBudget => ({ nodes: 0, work: 0 });
 
 const STOP_CODE: Record<BBStopReason, string> = { nodes: 'modm.bb.nodeLimit', depth: 'modm.bb.depthLimit', size: 'modm.bb.sizeLimit' };
+/** The node cap with no integer solution at all: nothing is shown, so its text differs. */
+const STOP_CODE_NONE: Partial<Record<BBStopReason, string>> = { nodes: 'modm.bb.nodeLimitNone' };
 const STOP_NOTE: Record<BBStopReason, string> = { nodes: 'modm.note.bbNodeLimit', depth: 'modm.note.bbDepthLimit', size: 'modm.note.bbSizeLimit' };
 /** Every note key that says the search stopped early (open branches were never explored). */
 export const BB_STOP_NOTES: readonly string[] = Object.values(STOP_NOTE);
@@ -49,11 +64,43 @@ export const BB_STOP_NOTES: readonly string[] = Object.values(STOP_NOTE);
 export const bbStopNote = (s: BBStop) => ({ key: STOP_NOTE[s.reason], params: { limit: s.limit } });
 /** The issue for an early stop: a warning when an incumbent was found, else the error that ends the method. */
 export const bbStopIssue = (s: BBStop, severity: 'warning' | 'error'): Issue =>
-  (severity === 'error' ? err : warn)(STOP_CODE[s.reason], { limit: s.limit });
+  severity === 'error' ? err(STOP_CODE_NONE[s.reason] ?? STOP_CODE[s.reason], { limit: s.limit }) : warn(STOP_CODE[s.reason], { limit: s.limit });
 
-/** Cells in a node's snapshots: the measure the size limits count. */
+/**
+ * The issues a method reports for one search: with an incumbent, the stop
+ * warning (if any); with none, the stop as the error that ends the method;
+ * with neither, nothing (the caller reports the relaxation's infeasible /
+ * unbounded status).
+ */
+export function bbIssues(bb: BBOutcome<Relaxation>): Issue[] {
+  if (bb.best) return bb.issues;
+  return bb.stop ? [bbStopIssue(bb.stop, 'error')] : [];
+}
+
+/** The step note for a search that stopped early, as a `notes` spread. */
+export const bbStopNotes = (bb: BBOutcome<Relaxation>) => (bb.stop ? { notes: [bbStopNote(bb.stop)] } : {});
+
+/**
+ * Explanation key for a search with no integer solution: the root relaxation's
+ * own status when that failed (no tree was searched), else `bbInfeasible`.
+ */
+export const bbFailKey = (bb: BBOutcome<Relaxation>): string =>
+  bb.rootStatus === 'infeasible' ? 'modm.explain.lpInfeasible' : bb.rootStatus === 'unbounded' ? 'modm.explain.lpUnbounded' : 'modm.explain.bbInfeasible';
+
+const isPrioritySnap = (s: TableauSnapshot | PrioritySnapshot): s is PrioritySnapshot => 'priorities' in s;
+
+/**
+ * Cells in a node's snapshots: the measure the size limits count. The body
+ * (rows × columns), plus, for a goal tableau, its per-level rows (Cj, Zj and
+ * Cj − Zj: levels × columns; CB: levels × rows), which grow with the levels.
+ */
 export const snapshotCells = (its: (TableauSnapshot | PrioritySnapshot)[]): number =>
-  its.reduce((s, it) => s + it.body.length * (it.body[0]?.length ?? 0), 0);
+  its.reduce((s, it) => {
+    const rows = it.body.length;
+    const cols = it.body[0]?.length ?? 0;
+    const levels = isPrioritySnap(it) ? it.priorities.length : 0;
+    return s + rows * cols + levels * (3 * cols + rows);
+  }, 0);
 
 export interface Relaxation {
   status: 'optimal' | 'infeasible' | 'unbounded';
@@ -109,14 +156,16 @@ export function branchAndBound<T extends Relaxation>(
   sense: Sense,
   maxNodes = BB_NODE_LIMIT,
   limits: BBLimits = {},
+  budget: BBBudget = newBBBudget(),
 ): BBOutcome<T> {
   const maxDepth = limits.depth ?? BB_DEPTH_LIMIT;
   const maxWork = limits.work ?? BB_WORK_LIMIT;
   const keepCells = limits.keep ?? BB_KEEP_CELLS;
+  /** Nodes of this search (ids, the explanation); the limits count `budget`, shared by the solve. */
   let nodes = 0;
-  let work = 0;
   let kept = 0;
-  let depthHit = false;
+  /** Depth-capped nodes and their relaxation values, settled against the final incumbent. */
+  const capped: { node: BBNode; value: Q[] }[] = [];
   let stop: BBStop | undefined;
   /** `restored`: the incumbent keeps its tableaux only because it is the incumbent. */
   let best: { relax: T; node: BBNode; restored: boolean } | undefined;
@@ -125,7 +174,8 @@ export function branchAndBound<T extends Relaxation>(
   const solveNode = (bounds: Bound[]): { node: BBNode; relax: T } => {
     const relax = solveRelaxed(boundRows(bounds, cols));
     const cells = snapshotCells(relax.iterations);
-    work += cells;
+    budget.work += cells;
+    budget.nodes++;
     const keep = nodes === 0 || kept + cells <= keepCells;
     if (keep) kept += cells;
     const node: BBNode = {
@@ -147,11 +197,12 @@ export function branchAndBound<T extends Relaxation>(
   let root: { node: BBNode; relax: T } | undefined;
 
   while (pending.length) {
-    if (nodes >= maxNodes) {
+    // the root is always solved, even when earlier searches of the solve spent the budget
+    if (nodes > 0 && budget.nodes >= maxNodes) {
       stop = { reason: 'nodes', limit: maxNodes };
       break;
     }
-    if (work >= maxWork) {
+    if (nodes > 0 && budget.work >= maxWork) {
       stop = { reason: 'size', limit: maxWork };
       break;
     }
@@ -195,13 +246,22 @@ export function branchAndBound<T extends Relaxation>(
     node.branchVar = j;
     if (bounds.length >= maxDepth) {
       // too deep: left unexplored (each bound row makes every later tableau larger)
-      depthHit = true;
+      capped.push({ node, value: relax.value! });
       continue;
     }
     const lo = floorQ(relax.x![j]!);
     // pushed in reverse: the ≤ floor child is explored first
     pending.push({ parent: node, bounds: [...bounds, { var: j, rel: '>=', value: q(lo.n + 1n) }] });
     pending.push({ parent: node, bounds: [...bounds, { var: j, rel: '<=', value: lo }] });
+  }
+  // A capped node no better than the final incumbent could not have led to a better integer
+  // point: it is pruned by bound after all. Only the others make the result uncertain.
+  let depthHit = false;
+  for (const c of capped) {
+    if (best && compareVec(c.value, best.relax.value!, sense) >= 0) {
+      c.node.pruned = 'bound';
+      delete c.node.branchVar;
+    } else depthHit = true;
   }
   if (!stop && depthHit) stop = { reason: 'depth', limit: maxDepth };
 

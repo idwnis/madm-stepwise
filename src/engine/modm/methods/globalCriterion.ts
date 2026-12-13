@@ -1,10 +1,11 @@
 import type { Issue, LabelRef, Outcome, Step } from '../../core/types';
 import { err, fail, keyLabel, succeed } from '../../core/outcome';
-import { add, div, isZero, mul, neg, q, sign, type Q } from '../rational';
+import { absQ, add, div, isZero, mul, neg, q, type Q } from '../rational';
 import { linearLatex, lpLatex, qLatex } from '../latex';
 import { solveQPExact } from '../qp';
 import type { LP, ModmModel, ModmOptions, ModmResult } from '../types';
-import { anyInteger, failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep, pushPlot } from './common';
+import { newBBBudget, type BBBudget } from '../branchAndBound';
+import { anyInteger, failLP, finalResult, fmt, modelStep, pushPlot, resultStep, solveStep, transformedStep } from './common';
 
 /**
  * The relative deviation of each objective from its ideal, as an affine form
@@ -14,7 +15,7 @@ import { anyInteger, failLP, finalResult, fmt, modelStep, resultStep, solveStep,
 function relativeDeviations(m: ModmModel, ideals: Q[]): { u: Q[]; k: Q; scale: Q }[] {
   return m.objectives.map((f, i) => {
     const fstar = ideals[i]!;
-    const scale = sign(fstar) < 0 ? neg(fstar) : fstar;
+    const scale = absQ(fstar);
     const dir = f.sense === 'max' ? q(-1) : q(1);
     return {
       u: m.varNames.map((_, j) => div(mul(dir, f.coeffs[j] ?? q(0)), scale)),
@@ -37,10 +38,11 @@ export function globalCriterion(m: ModmModel, p: 1 | 2, o: ModmOptions): Outcome
   const steps: Step[] = [modelStep(m)];
   const issues: Issue[] = [];
   const ideals: Q[] = [];
+  const budget = newBBBudget(); // one branch-and-bound budget for the ideals and the final LP
   for (let i = 0; i < m.objectives.length; i++) {
     const f = m.objectives[i]!;
     const lp: LP = { sense: f.sense, c: f.coeffs, varNames: m.varNames, rows: m.system };
-    const solved = solveStep(`ideal${i + 1}`, 'modm.step.idealLP', lp, o, { objective: f.name, index: i }, true, m.integer);
+    const solved = solveStep(`ideal${i + 1}`, 'modm.step.idealLP', lp, o, { objective: f.name, index: i }, true, m.integer, budget);
     steps.push(solved.step);
     issues.push(...solved.issues);
     if (solved.sol.status !== 'optimal') return failLP(solved.sol, steps, issues);
@@ -49,17 +51,17 @@ export function globalCriterion(m: ModmModel, p: 1 | 2, o: ModmOptions): Outcome
   }
   const devs = relativeDeviations(m, ideals);
   const idealsText = m.objectives.map((f, i) => `${f.name}* = ${fmt(ideals[i]!, o)}`).join('; ');
-  return p === 1 ? linear(m, devs, idealsText, steps, issues, o) : quadratic(m, ideals, devs, idealsText, steps, o);
+  return p === 1 ? linear(m, devs, idealsText, steps, issues, o, budget) : quadratic(m, ideals, devs, idealsText, steps, o);
 }
 
 type Devs = ReturnType<typeof relativeDeviations>;
 
-function linear(m: ModmModel, devs: Devs, idealsText: string, steps: Step[], issues: Issue[], o: ModmOptions): Outcome<ModmResult> {
+function linear(m: ModmModel, devs: Devs, idealsText: string, steps: Step[], issues: Issue[], o: ModmOptions, budget: BBBudget): Outcome<ModmResult> {
   const c = m.varNames.map((_, j) => devs.reduce((s, d) => add(s, d.u[j]!), q(0)));
   const constant = devs.reduce((s, d) => add(s, d.k), q(0));
   const lp: LP = { sense: 'min', c, varNames: m.varNames, rows: m.system };
   steps.push(transformedStep(lp, 'modm.explain.globalCriterion', { p: 1, ideals: idealsText, constant: fmt(constant, o) }));
-  const solved = solveStep('lp', 'modm.step.solveLP', lp, o, {}, false, m.integer);
+  const solved = solveStep('lp', 'modm.step.solveLP', lp, o, {}, false, m.integer, budget);
   steps.push(solved.step);
   issues.push(...solved.issues);
   if (solved.sol.status !== 'optimal') return failLP(solved.sol, steps, issues);

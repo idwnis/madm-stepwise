@@ -46,6 +46,8 @@ export function cmp(a: Q, b: Q): -1 | 0 | 1 {
   return l < r ? -1 : l > r ? 1 : 0;
 }
 export const isZero = (a: Q): boolean => a.n === 0n;
+/** |a| */
+export const absQ = (a: Q): Q => (a.n < 0n ? neg(a) : a);
 export const sign = (a: Q): -1 | 0 | 1 => (a.n < 0n ? -1 : a.n > 0n ? 1 : 0);
 export const toNumber = (a: Q): number => Number(a.n) / Number(a.d);
 

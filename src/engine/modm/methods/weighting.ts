@@ -1,12 +1,10 @@
 import type { Issue, Outcome, Step } from '../../core/types';
 import { err, fail, succeed, warn } from '../../core/outcome';
-import { add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
+import { absQ, add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, roundQ, solveStep, transformedStep, pushPlot } from './common';
+import { failLP, finalResult, fmt, modelStep, pushPlot, resultStep, roundQ, solveStep, transformedStep } from './common';
 
 type Weighting = Extract<ModmMethod, { id: 'weighting' }>;
-
-const abs = (x: Q): Q => (sign(x) < 0 ? neg(x) : x);
 
 /**
  * Weighting: Max Z = Σ wᵢ·fᵢ/sᵢ over the system, where a Min objective enters
@@ -39,7 +37,7 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
     }
     let scale = q(1);
     if (method.normalize) {
-      const s = coeffs.reduce((acc, x) => add(acc, abs(x)), q(0));
+      const s = coeffs.reduce((acc, x) => add(acc, absQ(x)), q(0));
       if (!isZero(s)) scale = s;
       notes.push({ key: 'modm.note.normalized', params: { objective: f.name, scale: fmt(scale, o) } });
     }
