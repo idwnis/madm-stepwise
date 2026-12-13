@@ -16,7 +16,7 @@ import { useSettings } from '../settings';
 import { IssueList } from '../components/IssueList';
 import { StepCard, type StepPayload } from '../components/StepCard';
 import { rich } from '../components/RichText';
-import { Badge, Button, Card } from '../components/ui';
+import { Badge, Button, Card, Select } from '../components/ui';
 import { ModmReport } from './ModmReport';
 import type { ModmTab } from './cells';
 import { goalLabel, objLabel, varLabel } from './ModelPanel';
@@ -142,7 +142,7 @@ function ResultCard({ problem, r, notes, onReport }: { problem: ModmProblem; r: 
 
 export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProblem; run: ModmRun; onGoTo: (tab: ModmTab) => void }) {
   const { t } = useTranslation();
-  const { lang } = useSettings();
+  const { lang, shown } = useSettings();
   const where = useWhere(problem);
   const [mode, setMode] = useState<{ open?: boolean; v: number }>({ v: 0 });
   const [report, setReport] = useState(false);
@@ -154,6 +154,9 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
   const agreementView = steps.find((s) => s.id === 'agreement')?.tables?.[0];
   const varNames = problem.variables.map((_, j) => varLabel(problem, j));
   const resultNotes = steps.find((s) => s.id === 'result')?.notes;
+  // the contents list beside the steps (as on the MADM side): each step's title, as its card shows it
+  const titles = steps.map((s) => t(s.titleKey, displayParams(s.explanation.params, NAMES, t, lang, shown)));
+  const jump = (k: number) => document.getElementById(`mstep-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const payload: StepPayload = (s, open) => (
     <>
@@ -194,17 +197,40 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
       {o && <IssueList issues={issues} names={NAMES} />}
       {o?.ok && <ResultCard problem={problem} r={o.value} notes={resultNotes} onReport={() => { setReport(true); scrollTo({ top: 0 }); }} />}
       {steps.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-2">
-          <h2 className="me-auto text-base font-semibold tracking-tight text-stone-900">{t('modm.ui.steps')}</h2>
-          <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
-          <Button size="sm" variant="ghost" className="print:hidden" aria-label={t('solution.expandAll')} onClick={() => setMode((m) => ({ open: true, v: m.v + 1 }))}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
-          <Button size="sm" variant="ghost" className="print:hidden" aria-label={t('solution.collapseAll')} onClick={() => setMode((m) => ({ open: false, v: m.v + 1 }))}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
+        <div className="pt-2 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
+          <nav aria-label={t('solution.contents')} className="hidden lg:block print:!hidden">
+            <div className="sticky top-16 max-h-[calc(100vh-5rem)] space-y-1 overflow-y-auto pb-4">
+              <h2 className="mb-2 text-xs font-medium text-stone-500">{t('solution.contents')}</h2>
+              {titles.map((title, k) => (
+                <button key={k} type="button" onClick={() => jump(k)}
+                  className="flex w-full items-baseline gap-2 rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-surface hover:text-primary">
+                  <span className="shrink-0 text-xs tabular-nums text-stone-400">{toLocaleDigits(String(k + 1), lang)}</span>
+                  <span className="min-w-0">{rich(title)}</span>
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <div className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="me-auto text-base font-semibold tracking-tight text-stone-900">{t('modm.ui.steps')}</h2>
+              <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
+              <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto max-w-[14rem] text-sm lg:hidden print:hidden" onChange={(e) => jump(Number(e.target.value))}>
+                <option value="" disabled>{t('solution.jump')}</option>
+                {titles.map((title, k) => <option key={k} value={k}>{`${toLocaleDigits(String(k + 1), lang)}. ${title.replace(/_\{?([A-Za-z0-9]{1,3})\}?/g, '$1')}`}</option>)}
+              </Select>
+              <Button size="sm" variant="ghost" className="print:hidden" aria-label={t('solution.expandAll')} onClick={() => setMode((m) => ({ open: true, v: m.v + 1 }))}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
+              <Button size="sm" variant="ghost" className="print:hidden" aria-label={t('solution.collapseAll')} onClick={() => setMode((m) => ({ open: false, v: m.v + 1 }))}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
+            </div>
+            {steps.map((s, k) => (
+              <div key={`${s.id}${k}-${mode.v}`} id={`mstep-${k}`} className="scroll-mt-16">
+                <StepCard step={s.id === 'agreement' ? { ...s, tables: [] } : s} number={String(k + 1)} names={NAMES} payload={payload}
+                  {...(mode.open !== undefined ? { initialOpen: mode.open } : {})} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
-      {steps.map((s, k) => (
-        <StepCard key={`${s.id}${k}-${mode.v}`} step={s.id === 'agreement' ? { ...s, tables: [] } : s} number={String(k + 1)} names={NAMES} payload={payload}
-          {...(mode.open !== undefined ? { initialOpen: mode.open } : {})} />
-      ))}
     </div>
   );
 }

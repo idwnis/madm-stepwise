@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import '../../i18n';
 import { App } from '../App';
@@ -27,7 +27,7 @@ const violations = async (el: Element) => (await axe.run(el, AXE)).violations.ma
 const tab = (name: RegExp) => screen.getAllByRole('button', { name }).find((b) => b.closest('nav'))!;
 const toModm = async () => {
   await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'چندهدفه' })); });
-  await screen.findByRole('heading', { name: 'توابع هدف' });
+  await screen.findByRole('heading', { name: 'توابع هدف' }, { timeout: 5000 });
 };
 const toMadm = async () => { await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'چندشاخصه' })); }); };
 /** A share code without compression (jsdom has no Blob streams), as browsers without CompressionStream make. */
@@ -52,7 +52,7 @@ describe('MADM | MODM switch', () => {
     // a reload stays on the MODM side
     cleanup();
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'توابع هدف' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'توابع هدف' }, { timeout: 5000 })).toBeTruthy();
   });
 
   it('typing a coefficient updates autosave; half-typed input is flagged in its cell', async () => {
@@ -200,7 +200,8 @@ describe('MADM | MODM switch', () => {
     render(<App />);
     await toModm();
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles.slice(0, 3)).toEqual(['متغیرهای تصمیم', 'توابع هدف', 'محدودیت‌ها']);
+    // the quick guide comes first (as on the MADM data tab), then the panels
+    expect(titles.slice(0, 4)).toEqual(['چهار گام تا جواب چندهدفه', 'متغیرهای تصمیم', 'توابع هدف', 'محدودیت‌ها']);
   });
 
   it('method: picking a method shows its settings; solution shows steps', async () => {
@@ -215,7 +216,46 @@ describe('MADM | MODM switch', () => {
     expect(screen.getByRole('radiogroup', { name: /متغیرهای مصنوعی/ })).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /وزن‌دهی/ })); });
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
-    expect(await screen.findByText('مدل چندهدفه')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' })).toBeTruthy();
+  });
+
+  it('the model tab opens with a quick guide like the MADM side: steps, examples, close', async () => {
+    render(<App />);
+    await toModm();
+    const guide = screen.getByRole('heading', { level: 2, name: 'چهار گام تا جواب چندهدفه' }).closest('section')!;
+    expect(within(guide).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/مدل/), expect.stringMatching(/آرمان‌ها/), expect.stringMatching(/روش/), expect.stringMatching(/راه‌حل/),
+    ]);
+    await act(async () => { fireEvent.click(within(guide).getByRole('button', { name: 'مشاهده‌ی مثال‌ها' })); });
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.length).toBeGreaterThan(5);
+    // picking an example closes the menu and loads it; the guide stays until it is closed
+    await act(async () => { fireEvent.click(items[2]!); });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeTruthy();
+    await act(async () => { fireEvent.click(within(guide).getByRole('button', { name: 'بستن راهنما' })); });
+    expect(screen.queryByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeNull();
+    // a new problem brings it back
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'مسئله‌ی جدید' }).find((b) => !b.closest('[hidden]'))!); });
+    expect(screen.getByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeTruthy();
+  });
+
+  it('the solution has a contents list of its steps that jumps to each card', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
+    await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' });
+    const nav = screen.getByRole('navigation', { name: 'فهرست مراحل' });
+    const entries = within(nav).getAllByRole('button');
+    const cards = document.querySelectorAll('[id^="mstep-"]');
+    expect(entries.length).toBe(cards.length);
+    expect(entries[0]!.textContent).toContain('مدل چندهدفه');
+    const spy = vi.mocked(Element.prototype.scrollIntoView);
+    spy.mockClear();
+    await act(async () => { fireEvent.click(entries[1]!); });
+    expect(spy.mock.contexts[0]).toBe(document.getElementById('mstep-1'));
+    // the small-screen jump menu lists the same steps
+    expect(within(screen.getByRole('combobox', { name: 'رفتن به…' })).getAllByRole('option').length).toBe(cards.length + 1);
   });
 
   it('a bad cell is listed on the solution tab and the engine is not run', async () => {
@@ -241,7 +281,7 @@ describe('MADM | MODM switch', () => {
     await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /محدودیت اپسیلون/ })); });
     expect(await violations(container)).toEqual([]);
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
-    await screen.findByText('مدل چندهدفه');
+    await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' });
     expect(await violations(container)).toEqual([]);
   }, 15000);
 });
@@ -296,7 +336,7 @@ const openSolution = async (p: ModmProblem) => {
   localStorage.setItem('side', 'modm');
   history.replaceState(null, '', '/#modm/solution');
   const r = render(<App />);
-  await screen.findByText('مدل چندهدفه');
+  await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' });
   return r;
 };
 

@@ -31,7 +31,7 @@ describe('MODM solution robustness', () => {
     await waitFor(() => expect(container.querySelector('main [aria-busy="true"]')).toBeTruthy(), { timeout: 10000 });
     expect(screen.getAllByRole('button', { name: 'مسئله‌ی جدید' }).length).toBeGreaterThan(0);
     expect(vi.mocked(runModm)).not.toHaveBeenCalled();
-    await screen.findByText('مدل چندهدفه', undefined, { timeout: 15000 });
+    await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' }, { timeout: 15000 });
     expect(vi.mocked(runModm)).toHaveBeenCalled();
   }, 20000);
 

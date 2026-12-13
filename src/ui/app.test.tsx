@@ -148,7 +148,7 @@ describe('app', () => {
     await screen.findAllByText(/انتخاب می‌شود/);
     expect(await check()).toEqual([]);
     void within;
-  });
+  }, 15000); // two whole-page axe scans; the hidden MODM editor is scanned too
 
   it('opens the glossary and the quiz, answers a question and returns to the editor', async () => {
     const { container } = render(<App />);

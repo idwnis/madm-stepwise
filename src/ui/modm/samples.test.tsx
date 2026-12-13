@@ -82,7 +82,7 @@ describe('book notes follow the sample, not the edited problem', () => {
     await settle();
     expect(saved().notes).toBeUndefined();
     await solve();
-    await screen.findByText('مدل چندهدفه');
+    await screen.findByRole('heading', { level: 3, name: 'مدل چندهدفه' });
     expect(screen.queryByText(/آرمان ۷ بازده/)).toBeNull();
 
     await pick(/مثال ۲-۱۱/);
