@@ -153,10 +153,52 @@ describe('app', () => {
     const q1 = await screen.findByRole('region', { name: /چندمعیاره به دو دسته/ });
     await act(async () => { fireEvent.click(within(q1).getByRole('button', { name: 'درست' })); });
     expect(within(q1).getByText(/MADM برای انتخاب/)).toBeTruthy();
-    expect(screen.getByText(/۱ از ۲۵ پاسخ داده شده · ۱ درست/)).toBeTruthy();
+    expect(screen.getByText(/۱ از ۴۳ پاسخ داده شده · ۱ درست/)).toBeTruthy();
     const r2 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r2.violations.map((v) => v.id)).toEqual([]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به مسئله/ })); });
+  });
+
+  it('filters the study pages by chapter and links a chapter 2 term to the MODM goals tab', async () => {
+    const { container } = render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const group = await screen.findByRole('radiogroup', { name: 'فیلتر فصل' });
+    expect(within(group).getByRole('radio', { name: 'همه' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/فرایند تحلیل سلسله‌مراتبی/)).toBeTruthy();
+    await act(async () => { fireEvent.click(within(group).getByRole('radio', { name: 'فصل ۲' })); });
+    expect(screen.queryByText(/فرایند تحلیل سلسله‌مراتبی/)).toBeNull();
+    expect(document.querySelectorAll('dt').length).toBe(15);
+    expect(screen.getByText('جواب غیرمسلط')).toBeTruthy();
+    const r1 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r1.violations.map((v) => v.id)).toEqual([]);
+    // the quiz follows the filter
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'آزمون خودسنجی' })); });
+    expect(await screen.findByText(/۰ از ۱۸ پاسخ داده شده/)).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'فصل ۱' })); });
+    expect(await screen.findByText(/۰ از ۲۵ پاسخ داده شده/)).toBeTruthy();
+    // a MODM term links into the MODM side
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'واژه‌نامه' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'فصل ۲' })); });
+    const link = document.querySelector('#term-goal a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#modm/goals');
+    expect(link.textContent).toContain('آرمان‌ها');
+    await act(async () => { fireEvent.click(link); });
+    await act(async () => { dispatchEvent(new HashChangeEvent('hashchange')); });
+    expect(location.hash).toBe('#modm/goals');
+    expect(document.getElementById('study')).toBeNull();
+  });
+
+  it('a #modm/goals link from the glossary, opened on the MADM side, lands on the MODM goals tab', async () => {
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const group = await screen.findByRole('radiogroup', { name: 'فیلتر فصل' });
+    await act(async () => { fireEvent.click(within(group).getByRole('radio', { name: 'فصل ۲' })); });
+    const link = document.querySelector('#term-goal a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#modm/goals');
+    await act(async () => { fireEvent.click(link); });
+    await act(async () => { dispatchEvent(new PopStateEvent('popstate')); });
+    expect(await screen.findByRole('heading', { name: 'آرمان‌ها' }, { timeout: 4000 })).toBeTruthy();
+    expect(location.hash).toBe('#modm/goals');
   });
 
   it('opens the decision report, with robustness and no accessibility violations, and goes back', async () => {

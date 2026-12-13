@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { HighlightTag, MatrixView } from '../../engine/core/types';
-import { displayParams, formatNumber, labelText, type Names } from '../../i18n';
+import { displayParams, formatNumber, hasKey, labelText, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
 import { rich } from './RichText';
 
@@ -20,7 +20,12 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
     if (typeof v === 'number') return formatNumber(v, lang, shown);
     if (v === '+inf') return '+∞';
     if (v === '-inf') return '−∞';
-    return v.includes('.') ? t(v) : t(`scale.${v}`);
+    if (hasKey(`scale.${v}`)) return t(`scale.${v}`);
+    if (hasKey(v)) return t(v);
+    // engine-formatted text (MODM: "5/2", "−14", "(1), x1 ≥ 0"): shown as is, isolated left-to-right; pure numbers get locale digits
+    const num = /^[\d\s.\/()+\-−,]+$/.test(v);
+    const text = num && lang === 'fa' ? toLocaleDigits(v.replace(/(\d)\.(\d)/g, '$1٫$2'), lang) : v;
+    return <bdi dir="ltr">{num ? text.replace(/-/g, '−') : text}</bdi>;
   };
 
   return (
@@ -30,7 +35,7 @@ export function MatrixTable({ view, names }: { view: MatrixView; names: Names })
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <tr className="bg-stone-50">
-              <th className="border-b border-stone-200 px-3 py-2"><span className="sr-only">{t('alt')}</span></th>
+              <th className="border-b border-stone-200 px-3 py-2 text-start text-xs font-semibold text-stone-600">{view.cornerKey ? t(view.cornerKey) : <span className="sr-only">{t('alt')}</span>}</th>
               {view.colLabels.map((c, j) => (
                 <th key={j} scope="col" className="border-b border-stone-200 px-3 py-2.5 text-center text-xs font-semibold text-stone-600">{label(c)}</th>
               ))}

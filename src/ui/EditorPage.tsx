@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Lightbulb, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2, X } from 'lucide-react';
-import { decodeProblem, encodeProblem, fromJSON, toJSON } from '../problem/share';
+import { encodeProblem, fromJSON, isModm, toJSON } from '../problem/share';
 import { SAMPLES } from '../samples';
-import { blankProblem } from '../problem/model';
+import { blankProblem, type Problem } from '../problem/model';
 import { needsMatrix, runProblem } from '../problem/run';
 import { toLocaleDigits } from '../i18n';
 import { useSettings } from './settings';
@@ -13,6 +13,7 @@ import { WeightsPanel } from './editor/WeightsPanel';
 import { MethodsPanel } from './editor/MethodsPanel';
 import { SampleMenu, sampleSource } from './editor/SampleMenu';
 import { issueTab, type TabId } from './solution/issueTab';
+import { sideFromHash, type Incoming, type OpenElsewhere } from './side';
 
 const SolutionView = lazy(() => import('./solution/SolutionView').then((m) => ({ default: m.SolutionView })));
 import { Button, IconButton, cx } from './components/ui';
@@ -29,7 +30,11 @@ const tabFromHash = (): TabId => {
   return (TABS.find((x) => x.id === h)?.id) ?? 'data';
 };
 
-export function EditorPage() {
+/**
+ * The MADM editor. `active` is false while the MODM side or the study pages are shown (it stays mounted, keeping its undo history);
+ * `incoming` is a problem handed in from outside (a share link, or a MADM file opened on the MODM side).
+ */
+export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: { active?: boolean; incoming?: Incoming<Problem> | null; onOpenElsewhere?: OpenElsewhere } = {}) {
   const { t } = useTranslation();
   const { lang, opts, dir } = useSettings();
   const names = useDefaultNames();
@@ -49,11 +54,16 @@ export function EditorPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   useEffect(() => {
-    const on = () => setTabState(tabFromHash());
+    const on = () => { if (sideFromHash() !== 'modm') setTabState(tabFromHash()); };
     addEventListener('popstate', on);
     return () => removeEventListener('popstate', on);
   }, []);
+  // App switches sides through the placeholder "#madm": on becoming the shown side, the address names this editor's tab
   useEffect(() => {
+    if (active && location.hash === '#madm') history.replaceState(null, '', `#${tab}`);
+  }, [active]); // only when the side changes, not on every tab change
+  useEffect(() => {
+    if (!active) return;
     const on = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
@@ -61,16 +71,13 @@ export function EditorPage() {
     };
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
-  }, [undo, redo]);
-  // a shared link (?p=…) loads its problem once, then the address is cleaned
+  }, [active, undo, redo]);
+  // a problem from a share link (decoded by App) or from a file opened on the MODM side
   useEffect(() => {
-    const code = new URLSearchParams(location.search).get('p');
-    if (!code) return;
-    void decodeProblem(code).then((q) => {
-      if (q) { update(() => q); setToast(t('share.loadedLink')); }
-      history.replaceState(null, '', location.pathname + location.hash);
-    });
-  }, [update, t]);
+    if (!incoming) return;
+    update(() => incoming.problem);
+    setToast(incoming.message);
+  }, [incoming, update]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 2500); return () => clearTimeout(id); }, [toast]);
 
   // an untouched matrix is "not started yet", not an error: no red cells or counters until the first value
@@ -98,7 +105,9 @@ export function EditorPage() {
     if (!file) return;
     void file.text().then((text) => {
       const q = fromJSON(text);
-      if (q) { update(() => q); setToast(t('editor.loaded', { title: file.name })); } else setToast(t('share.badFile'));
+      const message = t('editor.loaded', { title: file.name });
+      if (q && isModm(q)) { if (onOpenElsewhere) onOpenElsewhere(q, message); else setToast(t('share.wrongSide')); }
+      else if (q) { update(() => q); setToast(message); } else setToast(t('share.badFile'));
     });
   };
   const copyLink = async () => {
@@ -167,7 +176,7 @@ export function EditorPage() {
         </div>
       </nav>
 
-      <main id="main" className="mx-auto max-w-6xl px-4 pt-4 md:pt-4">
+      <main id={active ? 'main' : undefined} className="mx-auto max-w-6xl px-4 pt-4 md:pt-4">
         {/* mobile live status */}
         {tab !== 'solution' && (winners || totalIssues > 0) && (
           <button type="button" onClick={() => setTab('solution')}

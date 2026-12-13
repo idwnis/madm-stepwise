@@ -1,0 +1,147 @@
+import type { Issue, LabelRef, Outcome, Params, Step } from '../../core/types';
+import { err, fail, keyLabel } from '../../core/outcome';
+import { displayDecimals } from '../../core/rounding';
+import { add, formatQ, mul, q, toNumber, type Q } from '../rational';
+import { lpLatex, modelLatex } from '../latex';
+import { regionPlot } from '../geometry2d';
+import { solveLPLogged } from '../tableau';
+import { bbStopIssue, bbStopNote, branchAndBound, lpRelaxation } from '../branchAndBound';
+import type { LP, LPSolution, ModmModel, ModmOptions, ModmResult } from '../types';
+
+export const fmt = (x: Q, o: ModmOptions): string => formatQ(x, displayDecimals(o));
+
+export function evalLin(coeffs: Q[], x: Q[]): Q {
+  return coeffs.reduce((s, c, j) => add(s, mul(c, x[j] ?? q(0))), q(0));
+}
+
+/** `x` rounded half away from zero to `decimals` places, exactly. */
+export function roundQ(x: Q, decimals: number): Q {
+  const s = 10n ** BigInt(decimals);
+  const n = x.n < 0n ? -x.n : x.n;
+  const r = (n * s * 2n + x.d) / (x.d * 2n);
+  return q(x.n < 0n ? -r : r, s);
+}
+
+export function modelStep(m: ModmModel): Step {
+  return { id: 'model', titleKey: 'modm.step.model', formula: modelLatex(m), explanation: { key: 'modm.explain.model', params: {} } };
+}
+
+export function transformedStep(lp: LP, explanationKey: string, params: Params, notes: Step['notes'] = []): Step {
+  return {
+    id: 'transformed',
+    titleKey: 'modm.step.transformedLP',
+    formula: lpLatex(lp),
+    explanation: { key: explanationKey, params },
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
+/** Issue for a non-optimal LP, or null. */
+export function statusIssue(sol: LPSolution): Issue | null {
+  if (sol.status === 'infeasible') return err('modm.infeasible');
+  if (sol.status === 'unbounded') return err('modm.unbounded');
+  return null;
+}
+
+export interface SolvedLP {
+  sol: LPSolution;
+  step: Step;
+  /** Warnings from the solve (B&B node limit). */
+  issues: Issue[];
+}
+
+export const anyInteger = (integer: boolean[] = []): boolean => integer.some(Boolean);
+
+/**
+ * Solves `lp` and returns its step (tableaux; formula when `withFormula`).
+ * Explanation: `modm.explain.lpOptimal` (+ `value`) or `modm.explain.lpInfeasible|lpUnbounded`.
+ * When any `integer[j]` is set (a prefix of the LP's columns), the LP is solved
+ * by branch-and-bound: the step carries the tree (node tableaux on each node),
+ * the root relaxation's tableaux, and `sol` is the best integer solution.
+ */
+export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params = {}, withFormula = false, integer: boolean[] = []): SolvedLP {
+  if (anyInteger(integer)) return solveIntegerStep(id, titleKey, lp, o, params, withFormula, integer);
+  const sol = solveLPLogged(lp, o.artificial);
+  const key = sol.status === 'optimal' ? 'modm.explain.lpOptimal' : sol.status === 'infeasible' ? 'modm.explain.lpInfeasible' : 'modm.explain.lpUnbounded';
+  const step: Step = {
+    id,
+    titleKey,
+    ...(withFormula ? { formula: lpLatex(lp) } : {}),
+    tableaux: sol.iterations,
+    explanation: { key, params: { ...params, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
+    ...(sol.alternativeOptima ? { notes: [{ key: 'modm.note.alternativeOptima' }] } : {}),
+  };
+  return { sol, step, issues: [] };
+}
+
+function solveIntegerStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params, withFormula: boolean, integer: boolean[]): SolvedLP {
+  const bb = branchAndBound(lpRelaxation(lp, o.artificial), integer, lp.sense);
+  const best = bb.best?.sol;
+  const sol: LPSolution = best
+    ? { status: 'optimal', x: best.x!, value: best.value!, iterations: best.iterations }
+    : { status: bb.rootStatus === 'unbounded' ? 'unbounded' : 'infeasible', iterations: bb.tree.iterations as LPSolution['iterations'] };
+  const key = best ? 'modm.explain.bbOptimal' : sol.status === 'unbounded' ? 'modm.explain.lpUnbounded' : 'modm.explain.bbInfeasible';
+  const step: Step = {
+    id,
+    titleKey,
+    ...(withFormula ? { formula: lpLatex(lp) } : {}),
+    tableaux: bb.tree.iterations,
+    tree: bb.tree,
+    explanation: { key, params: { ...params, nodes: bb.nodes, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
+    ...(bb.stop ? { notes: [bbStopNote(bb.stop)] } : {}),
+  };
+  // a limit stopped the search before any integer point: that is the failure, not infeasibility
+  const issues = bb.stop && !best ? [bbStopIssue(bb.stop, 'error')] : bb.issues;
+  return { sol, step, issues };
+}
+
+/** Fails with the LP's status issue (unless an error is already given), keeping every step so far (tableaux included). */
+export function failLP(sol: LPSolution, steps: Step[], issues: Issue[] = []): Outcome<ModmResult> {
+  const hasError = issues.some((i) => i.severity === 'error');
+  return fail(hasError ? issues : [...issues, statusIssue(sol)!], steps);
+}
+
+export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, o: ModmOptions, params: Params = {}): Step {
+  const rowLabels: LabelRef[] = [
+    ...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })),
+    ...m.objectives.map((_, index): LabelRef => ({ kind: 'obj', index })),
+  ];
+  return {
+    id: 'result',
+    titleKey: 'modm.step.result',
+    tables: [
+      {
+        id: 'solution',
+        titleKey: 'modm.table.solution',
+        cornerKey: 'modm.col.quantity',
+        rowLabels,
+        colLabels: [keyLabel('modm.col.value')],
+        values: [...r.x, ...r.objectives].map((v) => [fmt(v, o)]),
+      },
+    ],
+    explanation: { key: explanationKey, params: { ...params, ...(r.value ? { value: fmt(r.value, o) } : {}) } },
+  };
+}
+
+export function finalResult(m: ModmModel, x: Q[], value?: Q): ModmResult {
+  return { x, objectives: m.objectives.map((f) => evalLin(f.coeffs, x)), ...(value ? { value } : {}) };
+}
+
+/** The 2-variable plot step, or null for any other number of variables. `x` is the method's chosen point. */
+export function plotStep(m: ModmModel, x: Q[]): Step | null {
+  if (m.varNames.length !== 2) return null;
+  return {
+    id: 'plot',
+    titleKey: 'modm.step.plot',
+    plot: regionPlot(m, [toNumber(x[0]!), toNumber(x[1]!)]),
+    explanation: { key: m.goals.length > 0 ? 'modm.explain.plotGoal' : 'modm.explain.plot', params: {} },
+    // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
+    ...(m.integer.some(Boolean) ? { notes: [{ key: 'modm.note.plotRelaxation' }] } : {}),
+  };
+}
+
+/** `steps.push(plotStep)` when there is one. */
+export function pushPlot(steps: Step[], m: ModmModel, x: Q[]): void {
+  const s = plotStep(m, x);
+  if (s) steps.push(s);
+}

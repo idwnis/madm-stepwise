@@ -1,7 +1,7 @@
 {
   "name": "تصمیم‌گیری چندشاخصه، گام‌به‌گام — MADM Stepwise",
   "short_name": "MADM Stepwise",
-  "description": "حل تشریحی و گام‌به‌گام مسائل تصمیم‌گیری چندشاخصه با TOPSIS، AHP، SAW و ELECTRE. Step-by-step MADM solver.",
+  "description": "حل تشریحی و گام‌به‌گام مسائل تصمیم‌گیری چندشاخصه (TOPSIS، AHP، SAW، ELECTRE) و چندهدفه (محدودیت ε، وزن‌دهی، معیار جامع، برنامه‌ریزی آرمانی). Step-by-step MADM and MODM solver.",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",

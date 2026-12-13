@@ -1,6 +1,7 @@
 /**
- * Key terms of Chapter 1 (term pairs from T §1-12, p.78–79), with short definitions written for this app.
- * `tab` points to the part of the editor where the idea is used.
+ * Key terms of Chapter 1 (term pairs from T §1-12, p.78–79) and Chapter 2 (§2-17, p.132–133), with short
+ * definitions written for this app. `tab` points to the part of the editor where the idea is used:
+ * a MADM tab name, or `modm/<tab>` for the MODM side.
  */
 export interface Term {
   id: string;
@@ -8,21 +9,22 @@ export interface Term {
   fa: string;
   defEn: string;
   defFa: string;
-  tab?: 'data' | 'weights' | 'methods' | 'solution';
-  /** listed in T §1-12 (the others are added because the app uses them) */
+  tab?: 'data' | 'weights' | 'methods' | 'solution' | 'modm/model' | 'modm/goals' | 'modm/method' | 'modm/solution';
+  chapter: 1 | 2;
+  /** listed in the book's glossary of its chapter (the others are added because the app uses them) */
   book: boolean;
 }
 
-export const GLOSSARY: Term[] = [
+const CH1: Omit<Term, 'chapter'>[] = [
   { id: 'mcdm', book: true, en: 'Multi-Criteria Decision Making (MCDM)', fa: 'تصمیم‌گیری چندمعیاره (MCDM)',
     defEn: 'Deciding while several, often conflicting, criteria matter. It splits into MADM and MODM.',
     defFa: 'تصمیم‌گیری وقتی چند معیار (که اغلب با هم در تضادند) مهم است. به دو دسته‌ی MADM و MODM تقسیم می‌شود.' },
   { id: 'madm', book: true, en: 'Multi-Attribute Decision Making (MADM)', fa: 'تصمیم‌گیری چندشاخصه (MADM)',
-    defEn: 'Choosing among a limited, known set of alternatives that are described by several criteria. This app covers MADM.',
-    defFa: 'انتخاب از میان تعداد محدود و مشخصی گزینه که با چند شاخص توصیف می‌شوند. این برنامه به MADM می‌پردازد.' },
+    defEn: 'Choosing among a limited, known set of alternatives that are described by several criteria. In this app it is the MADM side (Chapter 1).',
+    defFa: 'انتخاب از میان تعداد محدود و مشخصی گزینه که با چند شاخص توصیف می‌شوند. در این برنامه، سمت MADM (فصل اول) به آن می‌پردازد.' },
   { id: 'modm', book: true, en: 'Multi-Objective Decision Making (MODM)', fa: 'تصمیم‌گیری چندهدفه (MODM)',
-    defEn: 'Designing the best alternative when the decision variables are continuous and several objectives are optimized at once (Chapter 2 of the book).',
-    defFa: 'طراحی بهترین گزینه وقتی متغیرهای تصمیم پیوسته‌اند و چند هدف هم‌زمان بهینه می‌شوند (فصل دوم کتاب).' },
+    defEn: 'Designing the best alternative when the decision variables are continuous and several objectives are optimized at once (Chapter 2 of the book, the MODM side of this app).',
+    defFa: 'طراحی بهترین گزینه وقتی متغیرهای تصمیم پیوسته‌اند و چند هدف هم‌زمان بهینه می‌شوند (فصل دوم کتاب، سمت MODM این برنامه).' },
   { id: 'process', book: true, en: 'Decision process', fa: 'فرایند تصمیم‌گیری',
     defEn: 'The steps from defining the problem and listing alternatives and criteria to weighting, ranking and choosing.',
     defFa: 'مراحلی از تعریف مسئله و فهرست کردن گزینه‌ها و شاخص‌ها تا وزن‌دهی، رتبه‌بندی و انتخاب.' },
@@ -104,4 +106,58 @@ export const GLOSSARY: Term[] = [
   { id: 'montecarlo', book: false, en: 'Monte Carlo simulation (rank acceptability)', fa: 'شبیه‌سازی مونت‌کارلو (پذیرش رتبه)', tab: 'solution',
     defEn: 'Changing all the weights a little at random, solving many times and counting how often each alternative takes each rank. A winner that stays first in almost every run is a robust choice.',
     defFa: 'تغییر تصادفی و اندک همه‌ی وزن‌ها، حل چندباره‌ی مسئله و شمردن این‌که هر گزینه چند بار هر رتبه را گرفته است. گزینه‌ای که تقریباً در همه‌ی اجراها اول بماند، انتخابی استوار است.' },
+];
+
+/** Chapter 2: the 15 terms of T §2-17 (p.132–133). */
+const CH2: Omit<Term, 'chapter'>[] = [
+  { id: 'goal', book: true, en: 'Goal', fa: 'آرمان', tab: 'modm/goals',
+    defEn: 'A target value you would like an expression of the decision variables to reach, for example “profit of at least 420”. Unlike a system constraint, a goal may be missed.',
+    defFa: 'مقداری هدف‌گذاری‌شده برای یک عبارت از متغیرهای تصمیم، مثلاً «سود دست‌کم ۴۲۰». برخلاف محدودیت سیستمی، آرمان ممکن است برآورده نشود.' },
+  { id: 'deviation', book: true, en: 'Deviation', fa: 'انحراف', tab: 'modm/goals',
+    defEn: 'How far the achieved value is from the goal’s target. Each goal gets two non-negative deviation variables: d⁻ for falling short and d⁺ for exceeding it.',
+    defFa: 'فاصله‌ی مقدار به‌دست‌آمده از هدف یک آرمان. هر آرمان دو متغیر انحرافی نامنفی دارد: d⁻ برای کمبود و d⁺ برای بیشی.' },
+  { id: 'unwantedDeviation', book: true, en: 'Undesirable deviation', fa: 'انحراف نامطلوب', tab: 'modm/goals',
+    defEn: 'The deviation that hurts: d⁻ for a “≥” goal, d⁺ for a “≤” goal, both for an “=” goal. Only unwanted deviations appear in the objective, and the model minimizes them.',
+    defFa: 'انحرافی که به ضرر ماست: برای آرمان «≥» متغیر d⁻، برای آرمان «≤» متغیر d⁺ و برای آرمان «=» هر دو. فقط انحراف‌های نامطلوب وارد تابع هدف می‌شوند و مدل آن‌ها را کمینه می‌کند.' },
+  { id: 'priority', book: true, en: 'Priority', fa: 'اولویت', tab: 'modm/goals',
+    defEn: 'The rank P1, P2, … given to a goal. A goal at a higher level is satisfied as far as possible before any lower level is allowed to change the result.',
+    defFa: 'رتبه‌ی P1، P2، … که به یک آرمان داده می‌شود. آرمان سطح بالاتر تا حد امکان برآورده می‌شود و فقط پس از آن سطح‌های پایین‌تر می‌توانند نتیجه را تغییر دهند.' },
+  { id: 'gp', book: true, en: 'Goal Programming (GP)', fa: 'برنامه‌ریزی آرمانی (GP)', tab: 'modm/method',
+    defEn: 'A way to handle several goals at once: write each as an equation with deviation variables, then minimize the unwanted deviations level by level.',
+    defFa: 'روشی برای رسیدگی هم‌زمان به چند آرمان: هر آرمان با متغیرهای انحرافی به صورت یک معادله نوشته می‌شود و انحراف‌های نامطلوب سطح به سطح کمینه می‌شوند.' },
+  { id: 'overachievement', book: true, en: 'Overachievement', fa: 'بیشتر محقق', tab: 'modm/solution',
+    defEn: 'The achieved value is above the target; it is measured by d⁺. It is harmless for a “≥” goal and unwanted for a “≤” goal.',
+    defFa: 'مقدار به‌دست‌آمده از هدف بالاتر است؛ با d⁺ اندازه گرفته می‌شود. برای آرمان «≥» زیانی ندارد و برای آرمان «≤» نامطلوب است.' },
+  { id: 'nondominated', book: true, en: 'Nondominated solution', fa: 'جواب غیرمسلط', tab: 'modm/solution',
+    defEn: 'A feasible solution for which no other feasible solution is at least as good on every objective and strictly better on one. In the region plot, corners are marked optimal, nondominated or dominated.',
+    defFa: 'جواب شدنی‌ای که هیچ جواب شدنی دیگری وجود ندارد که در همه‌ی هدف‌ها دست‌کم به همان خوبی و در یکی از آن‌ها بهتر باشد. در نمودار ناحیه، گوشه‌ها بهینه، غیرمسلط یا مسلط نشان داده می‌شوند.' },
+  { id: 'cardinalRanking', book: true, en: 'Cardinal ranking', fa: 'رتبه‌بندی اصلی', tab: 'modm/goals',
+    defEn: 'Saying how much more a deviation matters by giving it a numeric weight inside the objective, for example 3d⁻ + d⁺. In the goals tab these are the deviation weights.',
+    defFa: 'بیان این‌که یک انحراف چقدر مهم‌تر است با دادن وزن عددی به آن در تابع هدف، مثلاً 3d⁻ + d⁺. در زبانه‌ی آرمان‌ها همان وزن‌های انحراف است.' },
+  { id: 'ordinalRanking', book: true, en: 'Ordinal ranking', fa: 'رتبه‌بندی ترتیبی', tab: 'modm/goals',
+    defEn: 'Saying only the order of importance of the goals (P1 before P2 before P3) without saying by how much. In the goals tab this is the priority level.',
+    defFa: 'بیان فقط ترتیب اهمیت آرمان‌ها (P1 پیش از P2 و P3) بدون گفتن این‌که چقدر مهم‌ترند. در زبانه‌ی آرمان‌ها همان سطح اولویت است.' },
+  { id: 'absolutePriority', book: true, en: 'Absolute priorities method', fa: 'روش اولویت مطلق', tab: 'modm/method',
+    defEn: 'Rank the objectives, optimize the first alone, then optimize the next while keeping the earlier optimum, and so on. A lower objective only breaks ties of the higher ones.',
+    defFa: 'هدف‌ها را رتبه‌بندی می‌کنیم، اولی را به‌تنهایی بهینه می‌کنیم، سپس هدف بعدی را با حفظ بهینگی قبلی بهینه می‌کنیم و همین‌طور ادامه می‌دهیم. هدف پایین‌تر فقط تساوی‌های هدف بالاتر را می‌شکند.' },
+  { id: 'globalCriterion', book: true, en: 'Global criterion method', fa: 'روش معیار جامع', tab: 'modm/method',
+    defEn: 'Finds the point closest to the ideal values of all objectives, measuring relative distances with a power p (1 or 2 in the app). It needs neither priorities nor weights.',
+    defFa: 'نقطه‌ای را می‌یابد که به مقدارهای ایده‌آل همه‌ی هدف‌ها نزدیک‌تر است و فاصله‌های نسبی را با توان p می‌سنجد (در برنامه ۱ یا ۲). نه اولویت می‌خواهد و نه وزن.' },
+  { id: 'weightingMethod', book: true, en: 'Weighting method', fa: 'روش وزن‌دهی', tab: 'modm/method',
+    defEn: 'Turns several objectives into one by multiplying each by a weight and adding them up; the weights say how much each objective matters.',
+    defFa: 'چند هدف را با ضرب هر یک در یک وزن و جمع کردن آن‌ها به یک هدف تبدیل می‌کند؛ وزن‌ها اهمیت هر هدف را نشان می‌دهند.' },
+  { id: 'underachievement', book: true, en: 'Underachievement', fa: 'کمتر محقق', tab: 'modm/solution',
+    defEn: 'The achieved value is below the target; it is measured by d⁻. It is unwanted for a “≥” goal and harmless for a “≤” goal.',
+    defFa: 'مقدار به‌دست‌آمده از هدف پایین‌تر است؛ با d⁻ اندازه گرفته می‌شود. برای آرمان «≥» نامطلوب است و برای آرمان «≤» زیانی ندارد.' },
+  { id: 'goalConstraints', book: true, en: 'Goal constraints', fa: 'محدودیت‌های آرمانی', tab: 'modm/goals',
+    defEn: 'The equations that tie each goal to its two deviation variables, such as 30x₁ + 70x₂ + d⁻ − d⁺ = 420. They are always satisfiable, because the deviations take up the slack.',
+    defFa: 'معادله‌هایی که هر آرمان را به دو متغیر انحرافی‌اش وصل می‌کنند، مانند 30x₁ + 70x₂ + d⁻ − d⁺ = 420. همیشه برقرار می‌شوند، چون انحراف‌ها اختلاف را جبران می‌کنند.' },
+  { id: 'systemConstraints', book: true, en: 'System constraints', fa: 'محدودیت‌های سیستمی', tab: 'modm/model',
+    defEn: 'The real limits of the situation (capacity, budget, availability). They must hold exactly and have no deviation variables; the feasible region is built from them.',
+    defFa: 'محدودیت‌های واقعی مسئله (ظرفیت، بودجه، موجودی). باید دقیقاً برقرار باشند و متغیر انحرافی ندارند؛ ناحیه‌ی شدنی از آن‌ها ساخته می‌شود.' },
+];
+
+export const GLOSSARY: Term[] = [
+  ...CH1.map((t): Term => ({ ...t, chapter: 1 })),
+  ...CH2.map((t): Term => ({ ...t, chapter: 2 })),
 ];

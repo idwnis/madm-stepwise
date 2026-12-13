@@ -3,11 +3,11 @@
 <img src="docs/logo.svg" width="88" height="88" alt="MADM Stepwise logo" />
 
 # تصمیم‌گیری چندشاخصه، گام‌به‌گام
-### MADM Stepwise — a step-by-step multi-attribute decision making solver
+### MADM Stepwise — a step-by-step solver for multi-attribute (MADM) and multi-objective (MODM) decision making
 
-حل تشریحی TOPSIS، AHP، SAW، ELECTRE و روش‌های دیگر، با فرمول، جدول و توضیح هر مرحله
+حل تشریحی TOPSIS، AHP، SAW، ELECTRE و روش‌های دیگر، و در بخش چندهدفه: محدودیت ε، وزن‌دهی، اولویت مطلق، معیار جامع و برنامه‌ریزی آرمانی؛ با فرمول، جدول سیمپلکس و توضیح هر مرحله
 <br />
-Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and explanation
+Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, lexicographic, global criterion and goal programming, with every formula, simplex tableau and explanation
 
 <br />
 
@@ -39,7 +39,9 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 
 **تصمیم‌گیری چندشاخصه، گام‌به‌گام** یک برنامه‌ی تحت وب و دوزبانه (فارسی و انگلیسی) است که مسائل تصمیم‌گیری چندشاخصه (MADM) را حل می‌کند و **همه‌ی مراحل محاسبه** را نشان می‌دهد: فرمول، فرمول با اعداد مسئله‌ی شما، جدول‌های میانی، قاعده‌ی تصمیم و یک توضیح ساده. همه‌ی این متن‌ها از خودِ محاسبه ساخته می‌شوند؛ بنابراین توضیح و عدد هیچ‌وقت با هم ناسازگار نیستند.
 
-منبع اصلی: منصور مومنی، **«مباحث نوین تحقیق در عملیات»**، فصل اول: تصمیم‌گیری چندشاخصه.
+برنامه یک بخش دوم هم دارد: **تصمیم‌گیری چندهدفه (MODM)**، با همان شیوه‌ی نمایش گام‌به‌گام (جدول‌های سیمپلکس، نمودار ناحیه و درخت شاخه و کران). با کلید «MADM / MODM» در سرصفحه میان دو بخش جابه‌جا می‌شوید.
+
+منبع اصلی: منصور مومنی، **«مباحث نوین تحقیق در عملیات»**، فصل اول: تصمیم‌گیری چندشاخصه و فصل دوم: تصمیم‌گیری چندهدفه.
 
 🔗 **نسخه‌ی آنلاین:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — رایگان، روی رایانه و موبایل، حتی بدون اینترنت.
 
@@ -58,7 +60,10 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 | **راه‌حل تشریحی** | کارت‌های شماره‌دار با فرمول‌های KaTeX، جدول‌های برجسته، «ایده‌ی روش» و نمودار امتیاز |
 | **گزارش تصمیم** | یک صفحه‌ی قابل چاپ با پیشنهاد نهایی، داده‌ها، وزن‌ها، رتبه‌ها و استواری |
 | **ذخیره و اشتراک** | ذخیره و بازکردن فایل مسئله، یا کپی پیوندی که همان مسئله را باز می‌کند |
-| **مطالعه** | واژه‌نامه‌ی دوزبانه‌ی مفاهیم فصل و آزمون خودسنجی ۲۵ پرسشی |
+| **تصمیم‌گیری چندهدفه (MODM)** | ویرایشگر مدل با چند تابع هدف، محدودیت سیستمی و آرمان؛ متغیر صحیح با شاخه و کران؛ حل دقیق با کسرهای گویا؛ زبانه‌های مدل، آرمان‌ها، روش و راه‌حل |
+| **روش‌های MODM** | محدودیت ε، وزن‌دهی (با بی‌مقیاس‌سازی اختیاری)، اولویت مطلق، معیار جامع (p برابر ۱ یا ۲) و برنامه‌ریزی آرمانی با اولویت‌های پیشینی، به دو شیوه: جدول چنداولویتی و حل سطح‌به‌سطح، همراه با بررسی هم‌خوانی آن‌ها |
+| **راه‌حل MODM** | جدول‌های کامل سیمپلکس (بیگ‌ام یا دوفازی)، نمودار ناحیه‌ی شدنی و گوشه‌های مسئله‌های دومتغیره، و درخت شاخه و کران؛ هر جا مثال کتاب با داده‌های چاپ‌شده فرق دارد، یادداشتی برچسب‌دار کنار آن آمده است |
+| **مطالعه** | واژه‌نامه‌ی دوزبانه‌ی مفاهیم فصل اول و دوم، و آزمون خودسنجی ۴۳ پرسشی؛ هر دو با فیلتر فصل |
 | **دقت محاسبه** | دقت کامل، یا گرد کردن در هر مرحله به ۲ تا ۶ رقم اعشار (۳ رقم، دقیقاً اعداد کتاب را می‌سازد) |
 | **ظاهر** | حالت روشن و تاریک، راست‌به‌چپ کامل، سازگار با موبایل و صفحه‌خوان |
 | **آفلاین** | پس از اولین بازدید، بدون اینترنت هم باز می‌شود؛ روی موبایل و رایانه قابل نصب است و نسخه‌های تازه را با یک کلیک دریافت می‌کند |
@@ -79,6 +84,24 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 | مقایسه‌ی روش‌ها | خرید خودرو با سه روش | SAW · TOPSIS · ELECTRE | ۷۳ |
 | مسئله‌ی ۲۶ (تمرین) | خرید خانه | SAW · TOPSIS · ELECTRE | ۸۲ |
 
+## مثال‌های فصل دوم (MODM)
+
+مثال‌ها از منوی **«مثال‌های فصل ۲»** در بخش MODM باز می‌شوند. اشکال‌های چاپی کتاب و تفاوت‌های داده، در برنامه به صورت یادداشت برچسب‌دار کنار مثال دیده می‌شوند.
+
+| مثال | صفحه | موضوع | روش |
+|---|---|---|---|
+| ۲-۱ (الف) | ۹۳ | مفاهیم: جواب غیرمسلط | وزن‌دهی با وزن‌های برابر (برای نمایش مفهوم) |
+| ۲-۱ (ب) | ۹۳ | مفاهیم: جواب بهینه‌ی همه‌ی هدف‌ها | وزن‌دهی با وزن‌های برابر (برای نمایش مفهوم) |
+| ۲-۲ | ۹۶ | سود و اشتغال | محدودیت ε |
+| ۲-۳ | ۹۸ | سود و تعداد محصول A | وزن‌دهی |
+| ۲-۴ | ۱۰۱ | ریسک و سود | اولویت مطلق |
+| ۲-۵ | ۱۰۴ | سود و تعداد محصول A | معیار جامع |
+| ۲-۹ | ۱۱۸ | تبلیغات (متغیر صحیح) | برنامه‌ریزی آرمانی |
+| ۲-۱۰ | ۱۲۰ | امکانات ورزشی (متغیر صحیح) | برنامه‌ریزی آرمانی |
+| ۲-۱۱ | ۱۲۳ | سرمایه‌گذاری با ۱۰ متغیر | برنامه‌ریزی آرمانی |
+| ۲-۱۲ | ۱۲۶ | حل ترسیمی آرمان‌ها | برنامه‌ریزی آرمانی |
+| ۲-۱۳ | ۱۳۰ | افزودن آرمان پنجم به ۲-۱۲ | برنامه‌ریزی آرمانی |
+
 ## راهنمای سریع
 
 ۱. **داده‌ها:** گزینه‌ها، شاخص‌ها و ماتریس تصمیم را وارد کنید (یا یک مثال کتاب را باز کنید).
@@ -88,6 +111,16 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 ۳. **روش‌ها:** روش‌های رتبه‌بندی را انتخاب کنید؛ SAW، TOPSIS، ELECTRE، AHP یا ANP.
 <br />
 ۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز گزارش تصمیم را چاپ کنید.
+
+**بخش چندهدفه (MODM):** با کلید «چندهدفه» در سرصفحه وارد شوید.
+<br />
+۱. **مدل:** متغیرها (پیوسته یا صحیح)، توابع هدف و محدودیت‌های سیستمی را وارد کنید، یا یکی از «مثال‌های فصل ۲» را باز کنید.
+<br />
+۲. **آرمان‌ها:** برای برنامه‌ریزی آرمانی، مقدار هدف، انحراف نامطلوب، اولویت و وزن هر آرمان را تعیین کنید.
+<br />
+۳. **روش:** محدودیت ε، وزن‌دهی، اولویت مطلق، معیار جامع یا برنامه‌ریزی آرمانی را انتخاب کنید.
+<br />
+۴. **راه‌حل:** جدول‌های سیمپلکس، نمودار ناحیه (برای دو متغیر)، درخت شاخه و کران و جواب نهایی را ببینید.
 
 ## مجوز
 
@@ -105,7 +138,9 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 
 **MADM Stepwise** is a free, bilingual (Persian / English) web app that solves multi-attribute decision making problems and shows **every calculation step**: the formula, the formula with your numbers, the intermediate tables, the decision rule and a plain-language explanation. All of it is generated from the actual computation, so the text and the numbers can never disagree.
 
-Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث نوین تحقیق در عملیات), Chapter 1: Multi-attribute decision making.
+The app has a second side: **multi-objective decision making (MODM)**, with the same step-by-step style (simplex tableaux, region plots and branch-and-bound trees). The MADM / MODM switch in the header moves between the two sides.
+
+Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث نوین تحقیق در عملیات), Chapter 1: Multi-attribute decision making, and Chapter 2: Multi-objective decision making.
 
 🔗 **Live app:** [idwnis.github.io/madm-stepwise](https://idwnis.github.io/madm-stepwise/) — free, works on desktop and mobile, even offline.
 
@@ -124,7 +159,10 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 | **Worked solution** | Numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method and a score chart |
 | **Decision report** | One printable page with the recommendation, data, weights, rankings, robustness and caveats |
 | **Save and share** | Save / open problem files, or copy a link that opens the same problem |
-| **Study** | A bilingual glossary of the chapter's key terms and a 25-question self-check quiz |
+| **Multi-objective decisions (MODM)** | A model editor with several objectives, system constraints and goals; integer variables through branch and bound; exact rational arithmetic; model, goals, method and solution tabs |
+| **MODM methods** | ε-constraint, weighting (with optional normalization), absolute priorities, global criterion (p = 1 or 2) and goal programming with pre-emptive priorities, solved two ways (multi-priority tableau and level-by-level LPs) with an agreement check |
+| **MODM solution** | Full simplex tableaux (Big-M or two-phase), the feasible region and corner points of two-variable problems, and the branch-and-bound tree; where an example differs from the printed book, a labelled note says so |
+| **Study** | A bilingual glossary of the key terms of Chapters 1 and 2 and a 43-question self-check quiz, both with a chapter filter |
 | **Precision** | Full precision, or rounding at every step to 2–6 decimals (3 reproduces the textbook) |
 | **Look and feel** | Light and dark themes, full right-to-left support, mobile-friendly, screen-reader tested (axe) |
 | **Offline** | After the first visit it opens with no internet connection; installable on phones and desktops, with a one-click prompt when a new version is out |
@@ -147,12 +185,37 @@ Every example opens with one click from the **Textbook examples** menu and is ch
 
 Textbook misprints found while checking the examples are noted next to the affected values in the test fixtures.
 
+## Chapter 2 examples (MODM)
+
+These open from the **Chapter 2 examples** menu on the MODM side. Printed errata and data differences appear as labelled notes next to the example.
+
+| Example | Page | Topic | Method |
+|---|---|---|---|
+| 2-1 (a) | 93 | Concepts: a nondominated solution | weighting, equal weights (to show the concept) |
+| 2-1 (b) | 93 | Concepts: a solution optimal for every objective | weighting, equal weights (to show the concept) |
+| 2-2 | 96 | Profit and employment | ε-constraint |
+| 2-3 | 98 | Profit and units of A | Weighting |
+| 2-4 | 101 | Risk and profit | Absolute priority |
+| 2-5 | 104 | Profit and units of A | Global criterion |
+| 2-9 | 118 | Advertising (integer) | Goal programming |
+| 2-10 | 120 | Sports facilities (integer) | Goal programming |
+| 2-11 | 123 | Investment, 10 variables | Goal programming |
+| 2-12 | 126 | Graphical goals | Goal programming |
+| 2-13 | 130 | Example 2-12 plus a fifth goal | Goal programming |
+
 ## Quick guide
 
 1. **Data:** enter the alternatives, the criteria and the decision matrix, or open a textbook example.
 2. **Weights:** set how much each criterion matters, with entropy, AHP or direct input.
 3. **Methods:** pick the ranking methods: SAW, TOPSIS, ELECTRE, AHP or ANP.
 4. **Solution:** see the best alternative with every step of the calculation, and print the decision report if you need it.
+
+**The MODM side:** switch to it with **MODM** in the header.
+
+1. **Model:** enter the variables (continuous or integer), the objectives and the system constraints, or open a Chapter 2 example.
+2. **Goals:** for goal programming, set each goal's target, unwanted deviation, priority and weight.
+3. **Method:** pick ε-constraint, weighting, lexicographic, global criterion or goal programming.
+4. **Solution:** see the simplex tableaux, the region plot (for two variables), the branch-and-bound tree and the final answer.
 
 <p align="center"><img src="docs/solution-dark.png" alt="The AHP solution in dark mode, with weight sensitivity and robustness" width="820" /></p>
 
@@ -182,12 +245,13 @@ Every push to `main` runs the tests and deploys to GitHub Pages.
 offline.ts       Vite plugin that writes the offline service worker (sw.js)
 src/
 ├── engine/      pure TypeScript math; every method returns a step trace
+│   └── modm/    exact rationals, Big-M / two-phase / priority simplex, QP, branch and bound
 ├── problem/     the editable problem model, sharing and the pipeline runner
 ├── samples/     the textbook examples
 ├── i18n/        all wording, Persian and English
 ├── study/       glossary and quiz
 ├── components/  TailGrids UI components
-└── ui/          React screens: editor, solution, report, study
+└── ui/          React screens: editor, solution, report, study (MODM screens in ui/modm)
 ```
 
 ## Author
