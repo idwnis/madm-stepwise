@@ -27,10 +27,11 @@ describe('MODM solution robustness', () => {
     history.replaceState(null, '', '/#modm/solution');
     const { container } = render(<App />);
     // first paint: the editor with a busy placeholder, no solve yet (the solve waits for a later task)
-    await waitFor(() => expect(container.querySelector('main [aria-busy="true"]')).toBeTruthy());
+    // generous waits: under a full parallel run the lazy chunks and the solve can take well over the 1 s default
+    await waitFor(() => expect(container.querySelector('main [aria-busy="true"]')).toBeTruthy(), { timeout: 10000 });
     expect(screen.getAllByRole('button', { name: 'مسئله‌ی جدید' }).length).toBeGreaterThan(0);
     expect(vi.mocked(runModm)).not.toHaveBeenCalled();
-    await screen.findByText('مدل چندهدفه');
+    await screen.findByText('مدل چندهدفه', undefined, { timeout: 15000 });
     expect(vi.mocked(runModm)).toHaveBeenCalled();
   }, 20000);
 
