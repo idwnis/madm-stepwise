@@ -143,7 +143,7 @@ const CH2: Omit<Term, 'chapter'>[] = [
   { id: 'globalCriterion', book: true, en: 'Global criterion method', fa: 'روش معیار جامع', tab: 'modm/method',
     defEn: 'Finds the point closest to the ideal values of all objectives, measuring relative distances with a power p (1 or 2 in the app). It needs neither priorities nor weights.',
     defFa: 'نقطه‌ای را می‌یابد که به مقدارهای ایده‌آل همه‌ی هدف‌ها نزدیک‌تر است و فاصله‌های نسبی را با توان p می‌سنجد (در برنامه ۱ یا ۲). نه اولویت می‌خواهد و نه وزن.' },
-  { id: 'weightingMethod', book: true, en: 'Weighting method', fa: 'روش وزن‌دهی', tab: 'modm/method',
+  { id: 'weightingMethod', book: true, en: 'Weighting method', fa: 'روش وزن‌دهی به اهداف', tab: 'modm/method',
     defEn: 'Turns several objectives into one by multiplying each by a weight and adding them up; the weights say how much each objective matters.',
     defFa: 'چند هدف را با ضرب هر یک در یک وزن و جمع کردن آن‌ها به یک هدف تبدیل می‌کند؛ وزن‌ها اهمیت هر هدف را نشان می‌دهند.' },
   { id: 'underachievement', book: true, en: 'Underachievement', fa: 'کمتر محقق', tab: 'modm/solution',

@@ -1,7 +1,7 @@
 /**
  * Group AHP (T §1-8-5, p.57–59, Ex 1-10): combine the pairwise matrices of K decision makers
  * element by element with the geometric mean, optionally weighted by the experts' importance:
- *   x'_ij = (Π_l x_ijl)^(1/K)      or      x'_ij = (Π_l x_ijl^{m_l})^(1/Σm_l)
+ *   x'_ij = (Π_l x_ijl)^(1/K)      or      x'_ij = (Π_l x_ijl^{w_l})^(1/Σw_l)
  */
 import type { EngineOptions, Matrix, Outcome, Step, Vector } from '../core/types';
 import { err, fail, keyLabel, succeed } from '../core/outcome';
@@ -48,7 +48,7 @@ export function groupPairwise(input: { matrices: Matrix[]; expertWeights?: Vecto
     {
       id: 'group.combine',
       titleKey: 'group.combine.title',
-      formula: weighted ? "x'_{ij} = \\Big(\\prod_{l=1}^{K} x_{ijl}^{\\,m_l}\\Big)^{1/\\sum_l m_l}" : "x'_{ij} = \\Big(\\prod_{l=1}^{K} x_{ijl}\\Big)^{1/K}",
+      formula: weighted ? "x'_{ij} = \\Big(\\prod_{l=1}^{K} x_{ijl}^{\\,w_l}\\Big)^{1/\\sum_l w_l}" : "x'_{ij} = \\Big(\\prod_{l=1}^{K} x_{ijl}\\Big)^{1/K}",
       substitutions: combined.flatMap((row, i) => row.flatMap((x, j) => (j <= i ? [] : [{
         target: { kind: 'cell' as const, row: i, col: j },
         latex: `x'_{${i + 1}${j + 1}} = \\Big(${input.matrices.map((X, l) => (weighted ? `${ratio(X[i]![j]!)}^{${num(m[l]!, d)}}` : ratio(X[i]![j]!))).join(' \\times ')}\\Big)^{1/${num(sumM, d)}} = ${num(x, d)}`,

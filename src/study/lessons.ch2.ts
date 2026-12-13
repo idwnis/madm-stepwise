@@ -113,7 +113,7 @@ export const CH2_LESSONS: LessonBody[] = [
   },
   {
     id: 'eps-constraint',
-    titleFa: 'روش محدودیت ε', titleEn: 'ε-constraint method',
+    titleFa: 'روش تبدیل تابع هدف به محدودیت (ε)', titleEn: 'Objective-to-constraint (ε-constraint) method',
     ideaFa: [
       'یک هدف (معمولاً مهم‌ترین) به عنوان تابع هدف **نگه داشته می‌شود** و بقیه‌ی اهداف به **محدودیت** تبدیل می‌شوند: «دست‌کم به اندازه‌ی ε_i باشند». سپس یک برنامه‌ریزی خطی عادی حل می‌شود.',
       'با تغییر ε ها می‌توان جواب‌های کارای مختلف را پیدا کرد. ε باید بین بدترین و بهترین مقدار آن هدف (از جدول بازده) باشد؛ وگرنه ممکن است مسئله نشدنی شود.',
@@ -153,14 +153,16 @@ export const CH2_LESSONS: LessonBody[] = [
   },
   {
     id: 'weighting',
-    titleFa: 'روش وزن‌دهی', titleEn: 'Weighting method',
+    titleFa: 'روش وزن‌دهی به اهداف', titleEn: 'Weighting method',
     ideaFa: [
       'اهداف با وزن‌های w_i در **یک تابع هدف** ترکیب می‌شوند. هدف Min با علامت منفی وارد می‌شود (Max(−f)). جمع وزن‌ها ۱ است.',
-      'اگر اهداف واحدهای متفاوتی دارند (مثلاً ریال و تعداد)، باید پیش از جمع **بی‌مقیاس** شوند؛ در برنامه هر هدف بر مجموع قدرمطلق ضرایبش تقسیم می‌شود. با وزن‌های مثبت، جواب همیشه کاراست.',
+      'کتاب سه نکته می‌گوید: (۱) 0 ≤ w_i ≤ 1 و Σw_i = 1؛ (۲) همه‌ی اهداف باید Max (یا همه Min) باشند، پس Min f به Max (−f) تبدیل می‌شود؛ (۳) ضرایب اهداف باید **هم‌مقیاس** باشند؛ وگرنه (مثلاً سود به ریال و اشتغال به نفر) هر ضریب یک هدف بر **مجموع ضرایب همان هدف** تقسیم می‌شود (برنامه برای ضریب منفی قدرمطلق می‌گیرد).',
+      'اگر هدف اول **۳ برابر** دومی مهم باشد: w₁ = 3/(3+1) = 0.75 و w₂ = 1/(3+1) = 0.25. با وزن‌های مثبت، جواب همیشه کاراست.',
     ],
     ideaEn: [
       'The objectives are combined with weights w_i into **one objective**. A Min objective enters with a minus sign (Max(−f)). The weights add up to 1.',
-      'If the objectives have different units (money and counts, say) they must be **scaled** before adding; in the app each objective is divided by the sum of its absolute coefficients. With positive weights the solution is always efficient.',
+      'The book lists three points: (1) 0 ≤ w_i ≤ 1 and Σw_i = 1; (2) all objectives must be Max (or all Min), so Min f becomes Max (−f); (3) the objectives’ coefficients must be **commensurate**; if not (profit in rials, employment in people) each coefficient of an objective is divided by **the sum of that objective’s coefficients** (the app takes absolute values for negative ones).',
+      'If the first objective is **3 times** as important as the second: w₁ = 3/(3+1) = 0.75 and w₂ = 1/(3+1) = 0.25. With positive weights the solution is always efficient.',
     ],
     formulas: [
       F(L`\begin{gathered} \max\; Z = \sum_{i=1}^{k} w_i\, \frac{f_i(x)}{s_i} \quad \text{s.t.} \;\; x \in X \\ \sum_i w_i = 1 \end{gathered}`,
@@ -280,14 +282,18 @@ export const CH2_LESSONS: LessonBody[] = [
     id: 'goal-programming',
     titleFa: 'برنامه‌ریزی آرمانی', titleEn: 'Goal programming',
     ideaFa: [
-      'برای هر هدف یک **آرمان** (مقدار مطلوب) تعیین می‌شود و دو متغیر انحرافی می‌گیرد: d⁻ (کمبود، کمتر از آرمان) و d⁺ (بیشی، بیشتر از آرمان). تابع هدف فقط **انحراف‌های نامطلوب** را کمینه می‌کند.',
+      'برای هر هدف یک **آرمان** (مقدار مطلوب) تعیین می‌شود و دو متغیر انحرافی می‌گیرد: d⁻ (**کمتر محقق**: کمبود از آرمان) و d⁺ (**بیشتر محقق**: بیشی از آرمان). تابع هدف فقط **انحراف‌های نامطلوب** را کمینه می‌کند.',
       'آرمان ≥ (مثل «سود دست‌کم ۴۲۰»): d⁻ نامطلوب. آرمان ≤ (مثل «بودجه حداکثر ...»): d⁺ نامطلوب. آرمان =: هر دو نامطلوب. محدودیت‌های **سیستمی** (منابع واقعی) هرگز نقض نمی‌شوند؛ آرمان‌ها می‌توانند نقض شوند.',
       'با **اولویت‌های مطلق** P1 ≫ P2 ≫ …، ابتدا سطح P1 کمینه می‌شود؛ سطح پایین‌تر فقط بدون آسیب به سطح بالاتر بهتر می‌شود. در یک سطح می‌توان به انحراف‌ها **وزن** داد.',
+      'کتاب سه راه اولویت‌بندی آرمان‌ها را نام می‌برد: **رتبه‌بندی ترتیبی** (سطح‌های P1، P2، …)، **رتبه‌بندی اصلی** (وزن مشخص برای هر انحراف) و **ترکیبی از این دو**. اگر آرمان‌ها ابعاد (واحد) متفاوتی دارند، مثلاً ریال، ساعت و تعداد کالا، مناسب‌ترین راه **رتبه‌بندی ترتیبی** است، چون جمع انحراف‌های ناهم‌واحد بی‌معناست.',
+      'مدل GP **چهار جزء** دارد: متغیرهای تصمیم، محدودیت‌های سیستمی، محدودیت‌های آرمانی و تابع هدف.',
     ],
     ideaEn: [
       'Each objective gets a **goal** (a target value) and two deviation variables: d⁻ (under-achievement) and d⁺ (over-achievement). The objective minimizes only the **unwanted deviations**.',
       'A ≥ goal (such as “profit at least 420”): d⁻ is unwanted. A ≤ goal (such as “budget at most …”): d⁺ is unwanted. An = goal: both. **System** constraints (real resources) are never violated; goals may be.',
       'With **pre-emptive priorities** P1 ≫ P2 ≫ …, level P1 is minimized first; a lower level improves only without hurting a higher one. Inside a level the deviations can be **weighted**.',
+      'The book names three ways to prioritize goals: **ordinal ranking** (levels P1, P2, …), **cardinal ranking** (a stated weight for each deviation) and **a combination of the two**. When the goals have different dimensions (units), such as rials, hours and units of stock, **ordinal ranking** is the most suitable, because adding deviations in different units is meaningless.',
+      'A GP model has **four parts**: decision variables, system constraints, goal constraints and the objective function.',
     ],
     formulas: [
       F(L`\begin{gathered} f_i(x) + d_i^{-} - d_i^{+} = b_i \\ d_i^{-}, d_i^{+} \ge 0, \;\; d_i^{-} \cdot d_i^{+} = 0 \end{gathered}`,

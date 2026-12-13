@@ -59,7 +59,7 @@ export const METHOD_TABLE: MethodRow[] = [
   { id: 'anp', chapter: 1, fa: 'ANP', en: 'ANP', kindFa: 'رتبه‌بندی با وابستگی متقابل', kindEn: 'Ranking with interdependence',
     inputFa: 'شبکه + مقایسه‌های زوجی', inputEn: 'Network + pairwise comparisons',
     noteFa: 'وقتی شاخص‌ها و گزینه‌ها بر هم اثر دارند؛ از ابرماتریس حدی.', noteEn: 'When criteria and alternatives influence each other; uses the limit supermatrix.' },
-  { id: 'eps', chapter: 2, fa: 'محدودیت ε', en: 'ε-constraint', kindFa: 'یک جواب کارا', kindEn: 'One efficient solution',
+  { id: 'eps', chapter: 2, fa: 'تبدیل هدف به محدودیت (ε)', en: 'ε-constraint', kindFa: 'یک جواب کارا', kindEn: 'One efficient solution',
     inputFa: 'یک هدف اصلی + کران برای بقیه', inputEn: 'One main objective + bounds on the others',
     noteFa: 'با تغییر ε می‌توان جواب‌های کارای مختلف را پیدا کرد.', noteEn: 'Changing ε traces different efficient solutions.' },
   { id: 'weighting', chapter: 2, fa: 'وزن‌دهی', en: 'Weighting', kindFa: 'یک جواب کارا', kindEn: 'One efficient solution',
