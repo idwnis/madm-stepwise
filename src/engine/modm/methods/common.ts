@@ -163,3 +163,10 @@ export function pushPlot(steps: Step[], m: ModmModel, x: Q[]): void {
   const s = plotStep(m, x);
   if (s) steps.push(s);
 }
+
+const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
+/** `x1` → `x₁`, `x10` → `x₁₀`; other (typed) names are kept as they are. */
+export const subscripted = (name: string): string => {
+  const m = /^([A-Za-z]+)(\d+)$/.exec(name);
+  return m ? m[1]! + [...m[2]!].map((d) => SUBSCRIPT[Number(d)]).join('') : name;
+};

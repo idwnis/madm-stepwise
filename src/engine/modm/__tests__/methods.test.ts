@@ -96,7 +96,7 @@ describe('weighting notes', () => {
   it('rounded mode: a combined coefficient rounded to 0 (exact one is not) is named', () => {
     const m = model([{ name: 'f1', sense: 'max', coeffs: [q(1), q(1, 10000)] }])
     const o = solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, book)
-    expect(notesOf(o)).toContainEqual({ key: 'modm.note.roundedToZero', params: { variable: ex2_3.model.varNames[1]!, decimals: 3 } })
+    expect(notesOf(o)).toContainEqual({ key: 'modm.note.roundedToZero', params: { variable: 'x₂', decimals: 3 } })
     // precise mode rounds nothing
     expect(notesOf(solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, precise)).map((n) => n.key)).not.toContain('modm.note.roundedToZero')
   })

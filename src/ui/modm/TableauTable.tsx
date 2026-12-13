@@ -90,8 +90,8 @@ export function TableauTable({ snap, index, names }: { snap: Snapshot; index: nu
           <strong className="me-1">{t(`modm.tableau.rule.${snap.rule}.title`)}:</strong>{t(`modm.tableau.rule.${snap.rule}`)}
         </p>
       )}
-      {snap.notes?.map((n) => (
-        <p key={n.key} className="mb-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm leading-6 text-stone-700">
+      {snap.notes?.map((n, i) => (
+        <p key={`${n.key}-${i}`} className="mb-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm leading-6 text-stone-700">
           {t(n.key, Object.fromEntries(Object.entries(n.params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? toLocaleDigits(String(v), lang) : NAME_PARAMS.has(k) ? fsi(v) : ltr(v)])))}
         </p>
       ))}

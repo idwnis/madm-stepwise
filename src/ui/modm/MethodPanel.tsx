@@ -115,7 +115,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
         <p className="text-sm font-medium text-stone-800" id="modm-lex-order">{t('modm.ui.order')}</p>
         <ol aria-labelledby="modm-lex-order" className="space-y-1.5">
           {m.order.map((i, k) => (
-            <li key={keys[i]} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-surface px-3 py-1.5">
+            <li key={keys[i] !== undefined && m.order.indexOf(i) === k ? keys[i] : `bad-${k}`} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-surface px-3 py-1.5">
               <span className="w-6 text-xs tabular-nums text-stone-500" aria-hidden>{toLocaleDigits(String(k + 1), lang)}.</span>
               <span className="flex-1 font-medium text-stone-900" dir="ltr">{objLabel(p, i)}</span>
               <IconButton label={t('modm.ui.moveUp', { name: objLabel(p, i) })} disabled={k === 0} onClick={() => move(k, -1)}><ArrowUp size={16} /></IconButton>

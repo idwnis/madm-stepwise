@@ -2,7 +2,7 @@ import type { Issue, Outcome, Step } from '../../core/types';
 import { err, fail, succeed, warn } from '../../core/outcome';
 import { absQ, add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, pushPlot, resultStep, roundQ, solveStep, transformedStep } from './common';
+import { failLP, finalResult, fmt, modelStep, pushPlot, resultStep, roundQ, solveStep, subscripted, transformedStep } from './common';
 
 type Weighting = Extract<ModmMethod, { id: 'weighting' }>;
 
@@ -55,7 +55,7 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
     notes.push({ key: 'modm.note.weightsRounded', params: { decimals } });
     // rounding can erase a variable from the combined objective: say which
     c.forEach((cj, j) => {
-      if (isZero(cj) && !isZero(exact[j]!)) notes.push({ key: 'modm.note.roundedToZero', params: { variable: m.varNames[j]!, decimals } });
+      if (isZero(cj) && !isZero(exact[j]!)) notes.push({ key: 'modm.note.roundedToZero', params: { variable: subscripted(m.varNames[j]!), decimals } });
     });
   }
 
