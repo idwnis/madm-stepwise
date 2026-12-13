@@ -67,6 +67,12 @@ function checkLog(sol: LPSolution) {
       // only the pivot row may carry a ratio, and only when its entry is positive (b / entry = 0)
       const positive = sign(at(at(t.body, t.leaving!), t.entering)) > 0
       t.ratios!.forEach((r, i) => (i === t.leaving && positive ? expect(r).not.toBeNull() : expect(r).toBeNull()))
+    } else if (t.rule === 'bland') {
+      // Bland: the lowest-index improving column, not the most improving one
+      const sense = t.phase === 1 ? 'min' : senseOf.get(sol)
+      const lowest = t.cjMinusZj.findIndex((d) => cmpBM(d, bm(q(0))) === (sense === 'max' ? 1 : -1))
+      expect(lowest).toBeGreaterThanOrEqual(0)
+      expect(t.entering).toBe(lowest)
     } else if (t.rule === undefined) {
       // unlabelled pivots follow the convention: most improving Cj − Zj, ties to the lowest column
       const sense = t.phase === 1 ? 'min' : senseOf.get(sol)

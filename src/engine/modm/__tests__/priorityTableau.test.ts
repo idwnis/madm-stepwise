@@ -226,6 +226,7 @@ describe('solvePriorityLP', () => {
     expect(sol.x).toBeUndefined()
     expect(sol.achievement).toBeUndefined()
     const last = checkLog(sol)
+    expect(sol.iterations.length).toBeGreaterThan(1) // phase 1 pivoted before giving up
     expect(at(last.priorities, 0)).toBe(0)
     expect(sign(at(last.zb, 0))).toBe(1)
   })
@@ -275,5 +276,33 @@ describe('solvePriorityLP', () => {
     expect(sol.status).toBe('optimal')
     checkLog(sol)
     expect(sol.achievement).toEqual([q(2)])
+  })
+
+  it("Chvátal's cycling LP as a one-level goal model: Bland's rule takes over, labelled, and it terminates", () => {
+    // min -10x1 + 57x2 + 9x3 + 24x4 over Chvátal's rows. The weights stay non-negative by a constant shift:
+    // row 3 is x1 + t = 1 with t basic at weight 10, so the reduced costs of x1..x4 are the original (-10, 57, 9, 24).
+    const sol = solvePriorityLP({
+      rows: [
+        { coeffs: Qs([0.5, -5.5, -2.5, 9, 0]), rel: '<=', rhs: q(0) },
+        { coeffs: Qs([0.5, -1.5, -0.5, 1, 0]), rel: '<=', rhs: q(0) },
+        { coeffs: Qs([1, 0, 0, 0, 1]), rel: '=', rhs: q(1) },
+      ],
+      varNames: ['x1', 'x2', 'x3', 'x4', 't'],
+      levels: [Qs([0, 57, 9, 24, 10])],
+      initialBasis: [-1, -1, 4],
+    })
+    expect(sol.status).toBe('optimal')
+    const bland = sol.iterations.filter((t) => t.rule === 'bland')
+    expect(bland.length).toBeGreaterThan(0)
+    // labelled pivots only come after a basis has repeated; the first pivots are the plain rule
+    expect(at(sol.iterations, 0).rule).toBeUndefined()
+    const lastBland = sol.iterations.lastIndexOf(bland[bland.length - 1]!)
+    for (const t of sol.iterations.slice(sol.iterations.indexOf(bland[0]!), lastBland + 1)) {
+      if (t.entering !== undefined) expect(t.rule).toBe('bland')
+    }
+    checkLog(sol)
+    // optimum x = (1, 0, 1, 0): level value = 57x2 + 9x3 + 24x4 + 10t = 9 (t = 1 - x1 = 0)
+    expect(nums(sol.x!.slice(0, 4))).toEqual([1, 0, 1, 0])
+    expect(sol.achievement).toEqual([q(9)])
   })
 })

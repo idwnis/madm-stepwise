@@ -51,6 +51,26 @@ describe('solveQP (active set)', () => {
   })
 })
 
+describe('unbounded QP', () => {
+  const rows = (rs: [number[], LinRow['rel'], number][]): LinRow[] => rs.map(([co, rel, rhs]) => ({ coeffs: qs(...co), rel, rhs: fromNumber(rhs) }))
+  it('a linear objective that improves along x₁ without limit', () => {
+    const r = solveQP([[0, 0], [0, 0]], [-1, 0], [])
+    expect(r.status).toBe('unbounded')
+    expect(r.x).toEqual([])
+    expect(r.steps.length).toBeGreaterThan(0)
+  })
+  it('convex in x₂ but still unbounded along x₁ (x₂ ≤ 3 does not stop it)', () => {
+    // min (x₂ − 1)² − x₁ = ½·2·x₂² − 2x₂ − x₁ + 1
+    const r = solveQP([[0, 0], [0, 2]], [-1, -2], rows([[[0, 1], '<=', 3]]))
+    expect(r.status).toBe('unbounded')
+  })
+  it('the same objective with x₁ ≤ 4 is bounded: (4, 1)', () => {
+    const r = solveQP([[0, 0], [0, 2]], [-1, -2], rows([[[1, 0], '<=', 4], [[0, 1], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.x).toEqual([4, 1])
+  })
+})
+
 describe('global criterion p = 2 (Ex 2-5)', () => {
   it('x ≈ (230.7, 38.6), f1 ≈ 1038600, active-set step is not a simplex table', () => {
     const o = solveModm(ex2_5.model, { id: 'globalCriterion', p: 2 }, precise)

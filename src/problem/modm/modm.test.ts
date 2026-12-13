@@ -6,6 +6,7 @@ import { runModm } from './run';
 import { decodeProblem, encodeProblem, fromJSON, isModm, toJSON } from '../share';
 import { blankProblem } from '../model';
 import type { ModmOptions } from '../../engine/modm/types';
+import { q } from '../../engine/modm/rational';
 
 vi.mock('../../engine/modm', async (orig) => {
   const m = await orig<typeof import('../../engine/modm')>();
@@ -104,11 +105,27 @@ describe('removeObjective keeps method data aligned', () => {
     const r = removeObjective(p, k).method;
     expect(r.id === 'weighting' && r.weights).toEqual(k === 0 ? ['b', 'c'] : ['a', 'c']);
   });
-  it.each([0, 1])('lexicographic: removing objective %i remaps the order', (k) => {
+  // order [0, 2, 1] on three objectives: each removal gives a different list
+  it.each([
+    [0, [1, 0]],
+    [1, [0, 1]],
+    [2, [0, 1]],
+  ] as [number, number[]][])('lexicographic: removing objective %i of order [0, 2, 1] gives %j', (k, want) => {
     const p = three();
-    p.method = { id: 'lexicographic', order: [2, 0, 1] };
+    p.method = { id: 'lexicographic', order: [0, 2, 1] };
     const r = removeObjective(p, k).method;
-    expect(r.id === 'lexicographic' && r.order).toEqual(k === 0 ? [1, 0] : [1, 0]);
+    expect(r.id === 'lexicographic' && r.order).toEqual(want);
+  });
+  it('lexicographic: order [2, 0, 1] loses objective 0 and objective 1 the same way, but not objective 2', () => {
+    const run = (k: number) => {
+      const p = three();
+      p.method = { id: 'lexicographic', order: [2, 0, 1] };
+      const r = removeObjective(p, k).method;
+      return r.id === 'lexicographic' ? r.order : null;
+    };
+    expect(run(0)).toEqual([1, 0]);
+    expect(run(1)).toEqual([1, 0]);
+    expect(run(2)).toEqual([0, 1]);
   });
   it('lexicographic: remove middle keeps relative order', () => {
     const p = three();
@@ -177,6 +194,69 @@ describe('runModm settings', () => {
     const p = addGoal(emptyModm(), 'g');
     p.goals[0]!.weightMinus = '';
     expect(runModm(p, opts).issues[0]!.params).toMatchObject({ field: 'weightMinus' });
+  });
+});
+
+describe('what reaches the engine', () => {
+  const call = () => {
+    const c = vi.mocked(engine.solveModm).mock.calls[0]!;
+    return { model: c[0], method: c[1], options: c[2] };
+  };
+  it('the parsed model: exact rationals, names, integer flags, rows and goals', () => {
+    const p = addGoal(addObjective(emptyModm(), 'f2'), 'g1');
+    p.variables = [{ name: 'a', integer: true }, { name: 'b', integer: false }];
+    p.objectives[0] = { name: 'profit', sense: 'min', coeffs: ['1/2', '۳'] };
+    p.objectives[1]!.coeffs = ['-0.25', '0'];
+    p.system[0] = { coeffs: ['2', '1/3'], rel: '>=', rhs: '7' };
+    p.goals[0] = { ...p.goals[0]!, coeffs: ['4', '5'], rel: '<=', target: '1.5', unwantedMinus: false, unwantedPlus: true, priority: 3, weightMinus: 'zz', weightPlus: '2/5' };
+    p.method = { id: 'weighting', weights: ['1', '1'], normalize: true };
+    const r = runModm(p, opts);
+    expect(r.issues).toEqual([]);
+    const { model } = call();
+    expect(r.model).toBe(model);
+    expect(model.varNames).toEqual(['a', 'b']);
+    expect(model.integer).toEqual([true, false]);
+    expect(model.objectives).toEqual([
+      { name: 'profit', sense: 'min', coeffs: [q(1, 2), q(3)] },
+      { name: 'f2', sense: 'max', coeffs: [q(-1, 4), q(0)] },
+    ]);
+    expect(model.system).toEqual([{ coeffs: [q(2), q(1, 3)], rel: '>=', rhs: q(7) }]);
+    expect(model.goals).toEqual([{
+      name: 'g1', coeffs: [q(4), q(5)], rel: '<=', target: q(3, 2), unwanted: { minus: false, plus: true }, priority: 3,
+      weightMinus: q(1), // the side that is not unwanted: a bad entry is ignored, 1 is used
+      weightPlus: q(2, 5),
+    }]);
+  });
+  it('global criterion keeps p (1 and 2 stay distinct)', () => {
+    for (const pp of [1, 2] as const) {
+      vi.mocked(engine.solveModm).mockClear();
+      const p = emptyModm();
+      p.method = { id: 'globalCriterion', p: pp };
+      runModm(p, opts);
+      expect(call().method).toEqual({ id: 'globalCriterion', p: pp });
+    }
+  });
+  it('lexicographic keeps the order as given', () => {
+    const p = addObjective(addObjective(emptyModm(), 'f2'), 'f3');
+    p.method = { id: 'lexicographic', order: [2, 0, 1] };
+    runModm(p, opts);
+    expect(call().method).toEqual({ id: 'lexicographic', order: [2, 0, 1] });
+  });
+  it.each(['priorityTableau', 'sequential', 'both'] as const)('goal mode %s reaches the engine', (mode) => {
+    const p = addGoal(emptyModm(), 'g1');
+    p.method = { id: 'goal', mode };
+    runModm(p, opts);
+    expect(call().method).toEqual({ id: 'goal', mode });
+  });
+  it('weighting and ε-constraint values are parsed to rationals', () => {
+    const p = addObjective(emptyModm(), 'f2');
+    p.method = { id: 'weighting', weights: ['1/4', '0.75'], normalize: true };
+    runModm(p, opts);
+    expect(call().method).toEqual({ id: 'weighting', weights: [q(1, 4), q(3, 4)], normalize: true });
+    vi.mocked(engine.solveModm).mockClear();
+    p.method = { id: 'epsConstraint', keep: 1, bounds: [{ objective: 0, rel: '>=', value: '2.5' }] };
+    runModm(p, opts);
+    expect(call().method).toEqual({ id: 'epsConstraint', keep: 1, bounds: [{ objective: 0, rel: '>=', value: q(5, 2) }] });
   });
 });
 

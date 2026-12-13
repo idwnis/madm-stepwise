@@ -42,7 +42,10 @@ describe('tableau rule labels', () => {
     wrap(<TableauTable snap={snap} index={0} />);
     expect(screen.getAllByRole('rowheader', { name: 'P₀' }).length).toBe(2);
     expect(screen.getAllByRole('rowheader', { name: 'P₄' }).length).toBe(2);
-    if (snap.ratios?.some((r) => r === null)) expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    // the first Ex 2-12 pivot (x1) has ineligible rows: they must show up, and each shows —
+    const ineligible = snap.ratios!.filter((r) => r === null).length;
+    expect(ineligible).toBeGreaterThan(0);
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(ineligible);
   });
 });
 
@@ -124,6 +127,43 @@ describe('RegionPlot', () => {
     await act(async () => { fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } }); });
     expect(container.querySelector('polygon[data-level="3"]')).toBeTruthy();
     expect(screen.getByText(/ناحیه‌ی سطح قبل باقی می‌ماند/)).toBeTruthy();
+  });
+
+  describe('an empty top level falls back onto a segment or a point', () => {
+    const square: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+    const synthetic = (level1: [number, number][]) => ({
+      lines: [{ label: 'g1', a: 0, b: 1, c: 3, kind: 'goal' as const }],
+      polygons: [{ level: 0, points: square }, { level: 1, points: level1 }, { level: 2, points: [] as [number, number][] }],
+      corners: [],
+      box: { xMax: 12, yMax: 12 },
+    });
+    it('level 1 is a segment: drawn as a line, with the note', () => {
+      const { container } = wrap(<RegionPlot plot={synthetic([[2, 3], [8, 3]])} />);
+      const seg = container.querySelector('[data-level="1"]');
+      expect(seg?.tagName).toBe('line');
+      expect(container.querySelector('[data-level="2"]')).toBeNull();
+      expect(screen.getByText(/ناحیه‌ی سطح قبل باقی می‌ماند/)).toBeTruthy();
+    });
+    it('level 1 is a single point: drawn as a dot, with the note', () => {
+      const { container } = wrap(<RegionPlot plot={synthetic([[4, 5]])} />);
+      expect(container.querySelector('[data-level="1"]')?.tagName).toBe('circle');
+      expect(container.querySelector('[data-level="2"]')).toBeNull();
+      expect(screen.getByText(/ناحیه‌ی سطح قبل باقی می‌ماند/)).toBeTruthy();
+    });
+  });
+
+  it('a line with a = b = 0 draws nothing and does not break the plot', () => {
+    const plot = {
+      lines: [{ label: 'void', a: 0, b: 0, c: 5, kind: 'system' as const }, { label: 'ok', a: 1, b: 1, c: 8, kind: 'system' as const }],
+      polygons: [{ level: 0, points: [[0, 0], [8, 0], [0, 8]] as [number, number][] }],
+      corners: [],
+      box: { xMax: 10, yMax: 10 },
+    };
+    const { container } = wrap(<RegionPlot plot={plot} />);
+    const labels = [...container.querySelectorAll('text')].map((x) => x.textContent);
+    expect(labels).toContain('ok');
+    expect(labels).not.toContain('void');
+    expect(container.innerHTML).not.toContain('NaN');
   });
 
   it('a click left of the x₂ axis is outside, not clamped onto it', async () => {

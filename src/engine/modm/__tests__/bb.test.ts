@@ -69,6 +69,17 @@ describe('branchAndBound (LP relaxations)', () => {
     const r = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 3)
     expect(allNodes(r.tree)).toHaveLength(3)
     expect(r.issues).toContainEqual(expect.objectContaining({ code: 'modm.bb.nodeLimit', severity: 'warning' }))
+    // the incumbent found before the cap is kept: it is an integer point, it is flagged in the tree,
+    // and it is the best of the integer nodes explored (not the unexplored (0, 5) optimum)
+    expect(r.best).toBeDefined()
+    expect(r.best!.x!.every((v) => v.d === 1n)).toBe(true)
+    const flagged = allNodes(r.tree).filter((n) => n.incumbent)
+    expect(flagged).toHaveLength(1)
+    expect(flagged[0]!.pruned).toBe('integer')
+    expect(flagged[0]!.relaxation.x).toEqual(nums(r.best!.x))
+    const z = (x: Q[]) => 5 * toNumber(x[0]!) + 8 * toNumber(x[1]!)
+    expect(z(r.best!.x!)).toBeLessThan(40)
+    expect(cmp(r.best!.value![0]!, fromNumber(z(r.best!.x!)))).toBe(0)
   })
   it('no integer point → no incumbent, every leaf infeasible', () => {
     const lp: LP = { sense: 'max', c: qs(1), varNames: ['x1'], rows: [{ coeffs: qs(1), rel: '>=', rhs: q(1, 5) }, { coeffs: qs(1), rel: '<=', rhs: q(4, 5) }] }

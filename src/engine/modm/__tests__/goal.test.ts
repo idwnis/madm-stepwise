@@ -103,6 +103,8 @@ describe('Ex 2-13 (p.130-131)', () => {
       expect(eqQs(r.x, ex2_13.result.x!)).toBe(true)
       expect(toNumber(r.deviations![4]!.minus)).toBe(8)
       expect(eqQs(r.achievement, ex2_13.result.achievement!)).toBe(true)
+      // pinned to the book's printed vector, not just the fixture
+      expect(nums(r.achievement)).toEqual([0, 0, 0, 5.5, 8])
     })
   }
 })

@@ -166,6 +166,20 @@ describe('MADM | MODM switch', () => {
     expect(document.title).toMatch(/^تصمیم‌گیری چندشاخصه/);
   });
 
+  it('the header title and the document title follow the side in English too', async () => {
+    localStorage.setItem('lang', JSON.stringify('en'));
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('MADM Stepwise');
+    expect(document.title).toMatch(/^MADM Stepwise \|/);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'MODM' })); });
+    await screen.findByRole('heading', { name: 'Objective functions' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('MODM Stepwise');
+    expect(document.title).toMatch(/^MODM Stepwise \|/);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'MADM' })); });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('MADM Stepwise');
+    expect(document.title).toMatch(/^MADM Stepwise \|/);
+  });
+
   it('removing a row removes its own inputs: the rows below keep theirs (stable keys)', async () => {
     render(<App />);
     await toModm();
