@@ -8,13 +8,13 @@ import { useSettings, type Theme } from '../settings';
 import type { Side } from '../side';
 import { Button, IconButton, Segmented } from './ui';
 
-/** The brand mark: three bars of a decision, the chosen one capped in saffron. */
+/** The brand mark: Σ, the sum every method builds on, with a gold diamond for the chosen answer (brand/kit). */
 function Logo() {
   return (
-    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-gradient-to-b from-primary to-primary-strong text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.25),0_6px_18px_-6px_var(--color-primary)]" aria-hidden>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" strokeLinecap="round">
-        <path d="M6 19v-6M12 19V7M18 19v-9" stroke="currentColor" strokeWidth="2.6" />
-        <circle cx="12" cy="3.6" r="1.7" fill="var(--color-saffron)" />
+    <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[#14213D] shadow-[inset_0_1px_0_oklch(1_0_0/0.12),0_6px_16px_-8px_#14213D] dark:ring-1 dark:ring-white/15" aria-hidden>
+      <svg viewBox="36 36 216 184" width="24" height="21">
+        <path fill="#F4EFE6" d="M52 44H197L202 94H194Q189 62 170 56H98L150 128L78 200H174Q192 194 196 164H204L200 212H52V200L124 128L52 56Z" />
+        <path fill="#B08D57" d="M228 56L244 72L228 88L212 72Z" />
       </svg>
     </div>
   );

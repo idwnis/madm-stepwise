@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Stepwise</title>
+  <g transform="translate(-19 0)">
+    <path fill="#F4EFE6" d="M44 40H204V104H184Q182 70 162 64H104L152 128L100 192H162Q182 186 184 152H204V216H44V196L112 128L44 60Z"/>
+    <path fill="#B08D57" d="M228 34L250 56L228 78L206 56Z"/>
+  </g>
+</svg>

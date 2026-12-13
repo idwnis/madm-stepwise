@@ -1,0 +1,32 @@
+{
+  "brand": "Stepwise",
+  "tagline": "Decision analysis, step by step",
+  "brief": "A bilingual (Persian/English) web app that solves MADM and MODM problems and shows every step: formulas, tableaux and plain explanations. For students and lecturers working through Momeni's operations research textbook. It should feel premium and academic: a trusted reference, not a gadget.",
+  "adjectives": ["academic", "premium", "precise", "calm"],
+  "criteria": "Success: reads as scholarly rather than startup, distinct from teal/blue analytics tools, recognisable at 16 px, works in one colour.",
+  "industry": "education",
+  "nav": ["Solver", "Study", "Guide"],
+  "brand_color": "#14213D",
+  "tile_color": "#14213D",
+  "greyscale": false,
+  "designer": "Claude",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Σ Diamond",
+      "symbol": "stepwise-icon.svg",
+      "lockup": "stepwise-horizontal-tagline.svg",
+      "symbol_on_tile": "stepwise-icon-reversed.svg",
+      "lockup_on_dark": "stepwise-horizontal-reversed.svg",
+      "idea": "Σ, the sum every weighting and ranking method builds on, with a gold diamond marking the optimum, like the star on x*.",
+      "rationale": [
+        "A custom high-contrast Σ: the look of a classic textbook, not a font",
+        "The diamond is the one ownable detail and carries the 'chosen answer'",
+        "Ink, parchment and gold: the palette of a university press",
+        "A heavier small cut keeps the diamond visible at 16 px"
+      ]
+    }
+  ],
+  "recommendation": "Σ Diamond on ink: the app icon, header mark and favicon are already in place in the app.",
+  "next_steps": ["Review the app in the new colours", "Optional: Persian lockup with redrawn lettering", "Trademark search before wider use"]
+}

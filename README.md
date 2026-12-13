@@ -11,15 +11,15 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 
 <br />
 
-[![Live app](https://img.shields.io/badge/%D9%86%D8%B3%D8%AE%D9%87%E2%80%8C%DB%8C_%D8%A2%D9%86%D9%84%D8%A7%DB%8C%D9%86-Live_app-008284?style=for-the-badge)](https://idwnis.github.io/madm-stepwise/)
+[![Live app](https://img.shields.io/badge/%D9%86%D8%B3%D8%AE%D9%87%E2%80%8C%DB%8C_%D8%A2%D9%86%D9%84%D8%A7%DB%8C%D9%86-Live_app-14213d?style=for-the-badge)](https://idwnis.github.io/madm-stepwise/)
 [![Deploy](https://img.shields.io/github/actions/workflow/status/idwnis/madm-stepwise/deploy.yml?branch=main&style=for-the-badge&label=deploy)](https://github.com/idwnis/madm-stepwise/actions/workflows/deploy.yml)
 
 ![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0b1120?logo=tailwindcss&logoColor=38bdf8)
-[![License: MIT](https://img.shields.io/badge/license-MIT-008284)](LICENSE)
-![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-f2ab35)
+[![License: MIT](https://img.shields.io/badge/license-MIT-14213d)](LICENSE)
+![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-b08d57)
 
 **[فارسی](#فارسی)** · **[English](#english)**
 

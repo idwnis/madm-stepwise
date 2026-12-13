@@ -1,13 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#008284"/>
-      <stop offset="1" stop-color="#006a6e"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <g transform="translate(8 8)" fill="none" stroke-linecap="round">
-    <path d="M12 38v-12M24 38V14M36 38V20" stroke="#ffffff" stroke-width="5.2"/>
-    <circle cx="24" cy="7.2" r="3.4" fill="#f2ab35"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Stepwise</title>
+  <rect width="256" height="256" rx="56" fill="#14213D"/>
+  <g transform="translate(16.2 17.9) scale(0.86)">
+  <g transform="translate(-16 0)">
+    <path fill="#F4EFE6" d="M52 44H197L202 94H194Q189 62 170 56H98L150 128L78 200H174Q192 194 196 164H204L200 212H52V200L124 128L52 56Z"/>
+    <path fill="#B08D57" d="M228 56L244 72L228 88L212 72Z"/>
+  </g>
   </g>
 </svg>
