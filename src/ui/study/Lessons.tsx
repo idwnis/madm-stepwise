@@ -213,8 +213,8 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
         <p className="min-w-0 flex-1 text-sm leading-6 text-stone-600">{t('study.formulas.help')}</p>
         <Button size="sm" variant="secondary" onClick={() => window.print()}><Printer size={16} />{t('study.formulas.print')}</Button>
       </div>
-      {chapters.map((c) => (
-        <Card key={c} title={`${t(`study.chapter.${c}`)} · ${t(c === 1 ? 'study.formulas.ch1' : 'study.formulas.ch2')}`}>
+      {chapters.map((c, i) => (
+        <Card key={c} className={i > 0 ? 'print:break-before-page' : undefined} title={`${t(`study.chapter.${c}`)} · ${t(c === 1 ? 'study.formulas.ch1' : 'study.formulas.ch2')}`}>
           <div className="space-y-4">
             {LESSONS.filter((l) => l.chapter === c).map((l) => (
               <section key={l.id} className="break-inside-avoid border-b border-stone-100 pb-3 last:border-0" aria-labelledby={`sheet-${l.id}`}>
@@ -232,7 +232,7 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
           </div>
         </Card>
       ))}
-      <Card title={t('study.compare.title')}>
+      <Card className="print:break-before-page" title={t('study.compare.title')}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] text-start text-sm">
             <thead>
