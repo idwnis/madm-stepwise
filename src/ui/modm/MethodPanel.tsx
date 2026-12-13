@@ -7,6 +7,7 @@ import { Card, ChoiceCard, IconButton, Segmented } from '../components/ui';
 import { NumCell, RelSelect } from './cells';
 import { objLabel } from './ModelPanel';
 import type { ModmUpdate } from './useModmProblem';
+import { rowKeys } from './rowKeys';
 
 type MethodId = ModmProblemMethod['id'];
 const METHODS: MethodId[] = ['epsConstraint', 'weighting', 'lexicographic', 'globalCriterion', 'goal'];
@@ -34,6 +35,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
   const { t } = useTranslation();
   const { lang } = useSettings();
   const m = p.method;
+  const keys = rowKeys(p).objectives;
   const setMethod = (f: (m: ModmProblemMethod) => ModmProblemMethod, coalesce?: string) => update((q) => ({ ...q, method: f(q.method) }), coalesce);
 
   if (m.id === 'epsConstraint') {
@@ -42,7 +44,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
         <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-stone-800">
           {t('modm.ui.keep')}
           <select value={m.keep} dir="ltr" className="h-9 cursor-pointer rounded-md border border-stone-200 bg-surface px-2 text-sm text-stone-900"
-            onChange={(e) => { const keep = Number(e.target.value); setMethod((x) => (x.id === 'epsConstraint' ? { ...x, keep, bounds: epsBounds(p, keep, x.bounds) } : x)); }}>
+            onChange={(e) => { const keep = Number(e.target.value); update((q) => (q.method.id === 'epsConstraint' ? { ...q, method: { ...q.method, keep, bounds: epsBounds(q, keep, q.method.bounds) } } : q)); }}>
             {p.objectives.map((_, i) => <option key={i} value={i}>{objLabel(p, i)}</option>)}
           </select>
         </label>
@@ -56,7 +58,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
               const b = m.bounds[k];
               const name = objLabel(p, i);
               return (
-                <li key={i} className="flex flex-wrap items-center gap-2" dir="ltr">
+                <li key={keys[i]} className="flex flex-wrap items-center gap-2" dir="ltr">
                   <label className="flex w-20 items-center gap-1.5 text-sm font-medium text-stone-800">
                     <input type="checkbox" className={CHECK} checked={!!b} aria-label={t('modm.ui.boundOn', { name })}
                       onChange={(e) => {
@@ -86,7 +88,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
       <div className={SUB}>
         <div className="flex flex-wrap gap-3" dir="ltr">
           {p.objectives.map((_, i) => (
-            <label key={i} className="flex items-center gap-2 text-sm font-medium text-stone-800">
+            <label key={keys[i]} className="flex items-center gap-2 text-sm font-medium text-stone-800">
               <span aria-hidden>{objLabel(p, i)}</span>
               <span className="w-24"><NumCell value={m.weights[i] ?? ''} label={t('modm.ui.weightOf', { name: objLabel(p, i) })}
                 onChange={(w) => setMethod((x) => (x.id === 'weighting' ? { ...x, weights: x.weights.map((y, k) => (k === i ? w : y)) } : x), `weight-${i}`)} /></span>
@@ -113,7 +115,7 @@ function Settings({ p, update }: { p: ModmProblem; update: ModmUpdate }) {
         <p className="text-sm font-medium text-stone-800" id="modm-lex-order">{t('modm.ui.order')}</p>
         <ol aria-labelledby="modm-lex-order" className="space-y-1.5">
           {m.order.map((i, k) => (
-            <li key={i} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-surface px-3 py-1.5">
+            <li key={keys[i] !== undefined && m.order.indexOf(i) === k ? keys[i] : `bad-${k}`} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-surface px-3 py-1.5">
               <span className="w-6 text-xs tabular-nums text-stone-500" aria-hidden>{toLocaleDigits(String(k + 1), lang)}.</span>
               <span className="flex-1 font-medium text-stone-900" dir="ltr">{objLabel(p, i)}</span>
               <IconButton label={t('modm.ui.moveUp', { name: objLabel(p, i) })} disabled={k === 0} onClick={() => move(k, -1)}><ArrowUp size={16} /></IconButton>

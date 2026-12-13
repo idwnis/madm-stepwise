@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cmp, type Q } from '../engine/modm/rational';
+import { cmp, fromNumber, q, type Q } from '../engine/modm/rational';
 import * as fx from '../engine/modm/__fixtures__/ch2';
 import type { Ch2Fixture } from '../engine/modm/__fixtures__/ch2';
 import { modmProblemSchema } from '../problem/modm/model';
@@ -7,7 +7,6 @@ import { runModm } from '../problem/modm/run';
 import { en } from '../i18n/en';
 import { fa } from '../i18n/fa';
 import { MODM_SAMPLES, cellText } from './ch2';
-import { fromNumber, q } from '../engine/modm/rational';
 
 const FIX: Record<string, Ch2Fixture> = {
   'ex2-1a': fx.ex2_1a, 'ex2-1b': fx.ex2_1b, 'ex2-2': fx.ex2_2, 'ex2-3': fx.ex2_3, 'ex2-4': fx.ex2_4, 'ex2-5': fx.ex2_5,
@@ -50,11 +49,11 @@ describe('chapter 2 samples', () => {
         expect(run.outcome.issues.filter((i) => i.severity === 'error')).toEqual([]);
         const r = run.outcome.value;
         const want = f.result;
-        if (want.x && f.method) expect(same(r.x, want.x as Q[])).toBe(true);
-        if (want.objectives && f.method) expect(same(r.objectives, want.objectives as Q[])).toBe(true);
-        if (want.achievement) expect(same(r.achievement, want.achievement as Q[])).toBe(true);
+        if (want.x && f.method) expect(same(r.x, want.x)).toBe(true);
+        if (want.objectives && f.method) expect(same(r.objectives, want.objectives)).toBe(true);
+        if (want.achievement) expect(same(r.achievement, want.achievement)).toBe(true);
         if (want.deviations) {
-          const d = want.deviations as { minus: Q; plus: Q }[];
+          const d = want.deviations;
           d.forEach((e, i) => { expect(cmp(r.deviations![i]!.minus, e.minus)).toBe(0); expect(cmp(r.deviations![i]!.plus, e.plus)).toBe(0); });
         }
         if (s.id === 'ex2-1b') expect(same(r.x, [0, 3])).toBe(true);
@@ -76,7 +75,6 @@ describe('chapter 2 samples', () => {
       expect(dict(fa)[k], `fa ${k}`).toBeTruthy();
     }
     const keys = Object.values(FIX).flatMap((f) => [...(f.erratum ? [f.erratum] : []), ...(f.notes ?? [])]);
-    keys.push(fx.ex2_8.erratum);
     for (const k of keys) { expect(dict(en)[k], `en ${k}`).toBeTruthy(); expect(dict(fa)[k], `fa ${k}`).toBeTruthy(); }
   });
 

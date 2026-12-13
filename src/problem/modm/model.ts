@@ -41,7 +41,7 @@ export type ModmProblemMethod = ModmProblem['method'];
 export type ModmProblemGoal = ModmProblem['goals'][number];
 
 /** A small valid starter: x1, x2; max f1 = x1 + x2; x1 + x2 <= 10. Names do not depend on the language. */
-export function emptyModm(_lang?: string): ModmProblem {
+export function emptyModm(): ModmProblem {
   return {
     kind: 'modm',
     version: 1,

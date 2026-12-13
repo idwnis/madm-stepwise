@@ -5,7 +5,7 @@ import { linearLatex, qLatex, varLatex } from '../latex';
 import { solvePriorityLP } from '../priorityTableau';
 import type { Goal, LinRow, LP, ModmMethod, ModmModel, ModmOptions, ModmResult, PriorityLP, Rel } from '../types';
 import { anyInteger, evalLin, failLP, finalResult, fmt, modelStep, pushPlot, resultStep, solveStep } from './common';
-import { bbStopIssue, bbStopNote, branchAndBound, type Relaxation } from '../branchAndBound';
+import { BB_NODE_LIMIT, bbFailKey, bbIssues, bbStopNotes, branchAndBound, newBBBudget, type BBBudget, type Relaxation } from '../branchAndBound';
 
 export type GoalMode = Extract<ModmMethod, { id: 'goal' }>['mode'];
 
@@ -87,9 +87,8 @@ type Run = { ok: true; x: Q[]; achievement: Q[]; steps: Step[]; issues: Issue[] 
  * Mode A: one multi-priority tableau (Lee). With integer variables, the
  * tableau is the relaxation of a branch-and-bound on the achievement vector.
  */
-function runPriority(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[]): Run {
-  // with non-negative weights (checked in solveGoal) every level is bounded below by 0: never unbounded
-  if (anyInteger(integer)) return runPriorityInteger(p, priorities, o, before, integer);
+function runPriority(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[], budget: BBBudget): Run {
+  if (anyInteger(integer)) return runPriorityInteger(p, priorities, o, before, integer, budget);
   const sol = solvePriorityLP(p);
   const optimal = sol.status === 'optimal';
   const step: Step = {
@@ -100,11 +99,13 @@ function runPriority(p: PriorityLP, priorities: number[], o: ModmOptions, before
       ? { key: 'modm.explain.goalAchievement', params: { achievement: achievementText(sol.achievement!, priorities, o) } }
       : { key: 'modm.explain.lpInfeasible', params: {} },
   };
+  // The priority simplex has no unbounded outcome: with non-negative weights (checked in
+  // solveGoal) every level is bounded below by 0, so not optimal means infeasible.
   if (!optimal) return { ok: false, fail: fail([err('modm.infeasible')], [...before, step]) };
   return { ok: true, x: sol.x!, achievement: sol.achievement!, steps: [step], issues: [] };
 }
 
-function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[]): Run {
+function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[], budget: BBBudget): Run {
   const bb = branchAndBound(
     (extra: LinRow[]): Relaxation => {
       const sol = solvePriorityLP(extra.length ? { ...p, rows: [...p.rows, ...extra] } : p);
@@ -112,6 +113,9 @@ function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions,
     },
     integer,
     'min',
+    BB_NODE_LIMIT,
+    {},
+    budget,
   );
   const best = bb.best;
   const step: Step = {
@@ -121,14 +125,12 @@ function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions,
     tree: bb.tree,
     explanation: best
       ? { key: 'modm.explain.goalBB', params: { nodes: bb.nodes, achievement: achievementText(best.value!, priorities, o) } }
-      : { key: 'modm.explain.bbInfeasible', params: { nodes: bb.nodes } },
-    ...(bb.stop ? { notes: [bbStopNote(bb.stop)] } : {}),
+      : { key: bbFailKey(bb), params: { nodes: bb.nodes } },
+    ...bbStopNotes(bb),
   };
-  if (!best) {
-    const issue = bb.stop ? bbStopIssue(bb.stop, 'error') : err('modm.infeasible');
-    return { ok: false, fail: fail([issue], [...before, step]) };
-  }
-  return { ok: true, x: best.x!, achievement: best.value!, steps: [step], issues: bb.issues };
+  // as in runPriority, a relaxation is never unbounded: no incumbent without a stop means infeasible
+  if (!best) return { ok: false, fail: fail(bb.stop ? bbIssues(bb) : [err('modm.infeasible')], [...before, step]) };
+  return { ok: true, x: best.x!, achievement: best.value!, steps: [step], issues: bbIssues(bb) };
 }
 
 /**
@@ -136,7 +138,7 @@ function runPriorityInteger(p: PriorityLP, priorities: number[], o: ModmOptions,
  * levels fixed as `≤ achieved`. With integer variables each level's LP is
  * solved by branch-and-bound.
  */
-function runSequential(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[]): Run {
+function runSequential(p: PriorityLP, priorities: number[], o: ModmOptions, before: Step[], integer: boolean[], budget: BBBudget): Run {
   const steps: Step[] = [];
   const issues: Issue[] = [];
   const fixed: LinRow[] = [];
@@ -144,26 +146,26 @@ function runSequential(p: PriorityLP, priorities: number[], o: ModmOptions, befo
   let x: Q[] = [];
   for (let k = 0; k < p.levels.length; k++) {
     const lp: LP = { sense: 'min', c: p.levels[k]!, varNames: p.varNames, rows: [...p.rows, ...fixed] };
-    const solved = solveStep(`level${k + 1}`, 'modm.step.goalLevel', lp, o, { level: priorities[k]! }, true, integer);
+    const solved = solveStep(`level${k + 1}`, 'modm.step.goalLevel', lp, o, { level: priorities[k]! }, true, integer, budget);
     const { sol } = solved;
     steps.push(solved.step);
     issues.push(...solved.issues);
+    // never unbounded (Min of non-negative weights over x, d ≥ 0): not optimal means infeasible
     if (sol.status !== 'optimal') return { ok: false, fail: failLP(sol, [...before, ...steps], issues) };
     achievement.push(sol.value!);
-    fixed.push({ coeffs: p.levels[k]!, rel: '<=', rhs: sol.value!, label: `P${priorities[k]}` });
     x = sol.x!;
+    // a level that weights nothing (no unwanted deviation) would fix the empty row 0 ≤ 0: skip it
+    if (p.levels[k]!.every(isZero)) {
+      solved.step.notes = [...(solved.step.notes ?? []), { key: 'modm.note.emptyLevel', params: { level: priorities[k]! } }];
+      continue;
+    }
+    fixed.push({ coeffs: p.levels[k]!, rel: '<=', rhs: sol.value!, label: `P${priorities[k]}` });
   }
   return { ok: true, x, achievement, steps, issues };
 }
 
 const achievementText = (a: Q[], priorities: number[], o: ModmOptions) => a.map((v, k) => `P${priorities[k]} = ${fmt(v, o)}`).join(', ');
 
-/**
- * Goal programming with pre-emptive priorities. Mode 'priorityTableau' (A)
- * solves one multi-priority tableau; 'sequential' (B) one LP per level;
- * 'both' runs A then B, reports A's solution and compares the two.
- * Integer variables go through branch-and-bound in either mode.
- */
 /** First problem in the goals' data (user input), or null. */
 function goalIssue(m: ModmModel): Issue | null {
   const n = m.varNames.length;
@@ -175,6 +177,12 @@ function goalIssue(m: ModmModel): Issue | null {
   return null;
 }
 
+/**
+ * Goal programming with pre-emptive priorities. Mode 'priorityTableau' (A)
+ * solves one multi-priority tableau; 'sequential' (B) one LP per level;
+ * 'both' runs A then B, reports A's solution and compares the two.
+ * Integer variables go through branch-and-bound in either mode.
+ */
 export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome<ModmResult> {
   if (m.goals.length === 0) return fail([err('modm.noGoals')]);
   const issue = goalIssue(m);
@@ -190,8 +198,9 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
 
   const runs: { x: Q[]; achievement: Q[] }[] = [];
   const issues: Issue[] = [];
+  const budget = newBBBudget(); // one branch-and-bound budget for every level of both modes
   for (const run of mode === 'both' ? [runPriority, runSequential] : mode === 'priorityTableau' ? [runPriority] : [runSequential]) {
-    const out = run(p, priorities, o, steps, m.integer);
+    const out = run(p, priorities, o, steps, m.integer, budget);
     if (!out.ok) return { ...out.fail, issues: [...issues, ...out.fail.issues] };
     steps.push(...out.steps);
     issues.push(...out.issues);
@@ -241,7 +250,7 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
     values: r.deviations!.map((d) => [fmt(d.minus, o), fmt(d.plus, o)]),
   });
   const unreachable = r.achievement!.flatMap((v, k) => (isZero(v) ? [] : [{ key: 'modm.goal.unreachable', params: { level: priorities[k]!, value: fmt(v, o) } }]));
-  if (unreachable.length) result.notes = unreachable;
+  if (unreachable.length) result.notes = [...(result.notes ?? []), ...unreachable];
   steps.push(result);
   return succeed(r, steps, issues);
 }

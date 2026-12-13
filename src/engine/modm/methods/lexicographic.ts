@@ -2,13 +2,15 @@ import type { Issue, Outcome, Step } from '../../core/types';
 import { err, fail, succeed } from '../../core/outcome';
 import type { Q } from '../rational';
 import type { LP, LinRow, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, modelStep, resultStep, solveStep, pushPlot } from './common';
+import { newBBBudget } from '../branchAndBound';
+import { failLP, finalResult, modelStep, pushPlot, resultStep, solveStep } from './common';
 
 type Lex = Extract<ModmMethod, { id: 'lexicographic' }>;
 
 /**
  * Absolute (lexicographic) priority: optimise the objectives one by one in
  * `order`; after each stage its optimum is fixed as an `=` row for the rest.
+ * With integer variables every stage is a branch-and-bound on one shared budget.
  */
 export function lexicographic(m: ModmModel, method: Lex, o: ModmOptions): Outcome<ModmResult> {
   const { order } = method;
@@ -18,11 +20,12 @@ export function lexicographic(m: ModmModel, method: Lex, o: ModmOptions): Outcom
   const steps: Step[] = [modelStep(m)];
   const issues: Issue[] = [];
   const rows: LinRow[] = [...m.system];
+  const budget = newBBBudget(); // one branch-and-bound budget for every stage
   let x: Q[] = [];
   for (let s = 0; s < order.length; s++) {
     const f = m.objectives[order[s]!]!;
     const lp: LP = { sense: f.sense, c: f.coeffs, varNames: m.varNames, rows: [...rows] };
-    const solved = solveStep(`stage${s + 1}`, 'modm.step.lexStage', lp, o, { stage: s + 1, objective: f.name }, true, m.integer);
+    const solved = solveStep(`stage${s + 1}`, 'modm.step.lexStage', lp, o, { stage: s + 1, objective: f.name }, true, m.integer, budget);
     const { sol } = solved;
     steps.push(solved.step);
     issues.push(...solved.issues);

@@ -54,6 +54,14 @@ describe('app', () => {
     expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
   });
 
+  it('still starts when the browser refuses to store settings (private mode, full storage)', () => {
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    try {
+      render(<App />);
+      expect(screen.getByRole('heading', { name: GUIDE })).toBeTruthy();
+    } finally { set.mockRestore(); }
+  });
+
   it('loads a textbook example from the menu and shows its result', async () => {
     render(<App />);
     await loadSample(CARS);
@@ -186,6 +194,21 @@ describe('app', () => {
     await act(async () => { dispatchEvent(new HashChangeEvent('hashchange')); });
     expect(location.hash).toBe('#modm/goals');
     expect(document.getElementById('study')).toBeNull();
+  });
+
+  it('a quiz answer\'s glossary link scrolls to the term once the glossary has rendered it', async () => {
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    await screen.findByRole('radiogroup', { name: 'فیلتر فصل' }, { timeout: 4000 });
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'آزمون خودسنجی' })); });
+    const first = screen.getAllByRole('group', { name: /گزینه/ })[0]!;
+    await act(async () => { fireEvent.click(within(first).getAllByRole('button')[0]!); });
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'خواندن توضیح در واژه‌نامه' })[0]!); });
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.mock.contexts[0] as Element).id).toMatch(/^term-/);
+    expect((scroll.mock.contexts[0] as Element).isConnected).toBe(true);
   });
 
   it('a #modm/goals link from the glossary, opened on the MADM side, lands on the MODM goals tab', async () => {

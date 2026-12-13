@@ -8,12 +8,39 @@ import { fromNumber, q } from '../rational';
 import type { Q } from '../rational';
 import type { Goal, LinRow, ModmMethod, ModmModel, ModmResult, Objective, Rel, Sense } from '../types';
 
+/** The book's printed result: the engine's own fields, plus the extra numbers a section prints. */
+export interface Ch2Result extends Partial<ModmResult> {
+  /** Ex 2-1: corner name → x. */
+  corners?: Record<string, [number, number]>;
+  /** Ex 2-1: corner name → objective values. */
+  cornerObjectives?: Record<string, number[]>;
+  /** Ex 2-1: the corner optimal for every objective, or null when there is none. */
+  optimal?: string | null;
+  nonDominated?: string[];
+  preferred?: { x: number[]; f: number[] };
+  satisfying?: { x: number[]; f: number[] };
+  /** Ex 2-3: printed Z, rounded weighted coefficients, f1's scale. */
+  Z?: number;
+  weightedCoeffs?: number[];
+  f1Scale?: number;
+  /** Ex 2-4: the two lexicographic stages. */
+  stage1?: { x: Q[]; f2: number };
+  stage2?: { x: Q[]; f1: number };
+  /** Ex 2-5: the ideal value of each objective and where it is reached; the p = 2 point. */
+  ideals?: { f1: { value: number; x: number[] }; f2: { value: number; x: number[] } };
+  p2?: { x: number[]; f1: number; f1Printed: number };
+  /** Ex 2-9: the integer points the book lists as alternatives. */
+  alternatives?: number[][];
+  /** Ex 2-11: best attainable return. */
+  bestReturn?: number;
+}
+
 export interface Ch2Fixture {
   model: ModmModel;
   /** The method the book applies; null for the concept example (no method run). */
   method: ModmMethod | null;
   /** The book's result; extra printed numbers sit beside the ModmResult fields. */
-  result: Partial<ModmResult> & Record<string, unknown>;
+  result: Ch2Result;
   /** Message key of the erratum note (the printed text disagrees with the data). */
   erratum?: string;
   /** Message keys of further labelled notes. */
@@ -132,7 +159,6 @@ export const ex2_7 = {
 // ── Ex 2-8 (p.114-115): goal constraint ──────────────────────────────────
 export const ex2_8 = {
   profitGoal: { target: 10, coeffs: { xA: 0.5, xB: 0.2, xC: 0.1 } },
-  erratum: 'modm.note.ex2_8_coeff',
   printedCoeffB: 0.3,
 };
 

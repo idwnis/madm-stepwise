@@ -51,6 +51,26 @@ describe('solveQP (active set)', () => {
   })
 })
 
+describe('unbounded QP', () => {
+  const rows = (rs: [number[], LinRow['rel'], number][]): LinRow[] => rs.map(([co, rel, rhs]) => ({ coeffs: qs(...co), rel, rhs: fromNumber(rhs) }))
+  it('a linear objective that improves along x₁ without limit', () => {
+    const r = solveQP([[0, 0], [0, 0]], [-1, 0], [])
+    expect(r.status).toBe('unbounded')
+    expect(r.x).toEqual([])
+    expect(r.steps.length).toBeGreaterThan(0)
+  })
+  it('convex in x₂ but still unbounded along x₁ (x₂ ≤ 3 does not stop it)', () => {
+    // min (x₂ − 1)² − x₁ = ½·2·x₂² − 2x₂ − x₁ + 1
+    const r = solveQP([[0, 0], [0, 2]], [-1, -2], rows([[[0, 1], '<=', 3]]))
+    expect(r.status).toBe('unbounded')
+  })
+  it('the same objective with x₁ ≤ 4 is bounded: (4, 1)', () => {
+    const r = solveQP([[0, 0], [0, 2]], [-1, -2], rows([[[1, 0], '<=', 4], [[0, 1], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.x).toEqual([4, 1])
+  })
+})
+
 describe('global criterion p = 2 (Ex 2-5)', () => {
   it('x ≈ (230.7, 38.6), f1 ≈ 1038600, active-set step is not a simplex table', () => {
     const o = solveModm(ex2_5.model, { id: 'globalCriterion', p: 2 }, precise)
@@ -65,6 +85,10 @@ describe('global criterion p = 2 (Ex 2-5)', () => {
     const qp = o.steps.find((s) => s.explanation.key === 'modm.qp.notSimplex')
     expect(qp).toBeDefined()
     expect(qp!.tables?.[0]?.values.length).toBeGreaterThan(0)
+    // bound constraints are named with subscripts, like every other variable label
+    const sets = qp!.tables![0]!.values.map((row) => String(row[row.length - 2]))
+    expect(sets.some((t) => /x[₁₂] ≥ 0/.test(t))).toBe(true)
+    expect(sets.some((t) => /x\d ≥ 0/.test(t))).toBe(false)
     expect(o.steps[o.steps.length - 1]!.titleKey).toBe('modm.step.result')
     expect(o.steps.some((s) => s.plot)).toBe(true)
   })
@@ -72,5 +96,20 @@ describe('global criterion p = 2 (Ex 2-5)', () => {
     const m = { ...ex2_5.model, objectives: [ex2_5.model.objectives[0]!, { name: 'low', sense: 'min' as const, coeffs: qs(1, 0) }] }
     const o = solveModm(m, { id: 'globalCriterion', p: 2 }, precise)
     expect(o.issues).toContainEqual(expect.objectContaining({ code: 'modm.zeroIdeal' }))
+  })
+})
+
+describe('active set at degenerate points', () => {
+  const rows = (rs: [number[], LinRow['rel'], number][]): LinRow[] => rs.map(([co, rel, rhs]) => ({ coeffs: qs(...co), rel, rhs: fromNumber(rhs) }))
+  it('many constraints active at the optimum: min (x − 1)² + (y − 1)² → (1, 1)', () => {
+    const r = solveQP([[2, 0], [0, 2]], [-2, -2], rows([[[1, 1], '<=', 2], [[1, 0], '<=', 1], [[0, 1], '<=', 1], [[2, 1], '<=', 3], [[1, 2], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.x).toEqual([1, 1])
+  })
+  it('a degenerate start vertex with a linear objective (H = 0) does not loop', () => {
+    // vertex (0, 0) has x ≥ 0, y ≥ 0 and two rows through it active
+    const r = solveQP([[0, 0], [0, 0]], [-1, -1], rows([[[1, -1], '<=', 0], [[-1, 1], '<=', 0], [[1, 1], '<=', 4], [[1, 0], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.value).toBe(-4)
   })
 })

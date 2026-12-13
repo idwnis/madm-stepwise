@@ -1,12 +1,10 @@
 import type { Issue, Outcome, Step } from '../../core/types';
 import { err, fail, succeed, warn } from '../../core/outcome';
-import { add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
+import { absQ, add, cmp, div, isZero, mul, neg, q, sign, type Q } from '../rational';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, roundQ, solveStep, transformedStep, pushPlot } from './common';
+import { failLP, finalResult, fmt, modelStep, pushPlot, resultStep, roundQ, solveStep, subscripted, transformedStep } from './common';
 
 type Weighting = Extract<ModmMethod, { id: 'weighting' }>;
-
-const abs = (x: Q): Q => (sign(x) < 0 ? neg(x) : x);
 
 /**
  * Weighting: Max Z = Σ wᵢ·fᵢ/sᵢ over the system, where a Min objective enters
@@ -39,17 +37,26 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
     }
     let scale = q(1);
     if (method.normalize) {
-      const s = coeffs.reduce((acc, x) => add(acc, abs(x)), q(0));
-      if (!isZero(s)) scale = s;
-      notes.push({ key: 'modm.note.normalized', params: { objective: f.name, scale: fmt(scale, o) } });
+      const s = coeffs.reduce((acc, x) => add(acc, absQ(x)), q(0));
+      // an all-zero objective has no scale to remove: it is left as it is, with its own note
+      if (isZero(s)) notes.push({ key: 'modm.note.zeroObjective', params: { objective: f.name } });
+      else {
+        scale = s;
+        notes.push({ key: 'modm.note.normalized', params: { objective: f.name, scale: fmt(scale, o) } });
+      }
     }
     const w = div(weights[i]!, scale);
     c = c.map((cj, j) => add(cj, mul(w, coeffs[j] ?? q(0))));
   });
   if (o.rounding.mode === 'rounded') {
     const { decimals } = o.rounding;
+    const exact = c;
     c = c.map((cj) => roundQ(cj, decimals));
     notes.push({ key: 'modm.note.weightsRounded', params: { decimals } });
+    // rounding can erase a variable from the combined objective: say which
+    c.forEach((cj, j) => {
+      if (isZero(cj) && !isZero(exact[j]!)) notes.push({ key: 'modm.note.roundedToZero', params: { variable: subscripted(m.varNames[j]!), decimals } });
+    });
   }
 
   const lp: LP = { sense: 'max', c, varNames: m.varNames, rows: m.system };

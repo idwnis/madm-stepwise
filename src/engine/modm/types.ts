@@ -1,6 +1,6 @@
 import type { Q } from './rational';
 import type { BM } from './bigm';
-import type { EngineOptions, LabelRef } from '../core/types';
+import type { EngineOptions, LabelRef, Params } from '../core/types';
 
 export type Sense = 'max' | 'min';
 export type Rel = '<=' | '>=' | '=';
@@ -50,6 +50,8 @@ export interface TableauSnapshot {
    * 'driveOut' = pivoting a zero-level artificial out after phase 1.
    */
   rule?: 'bland' | 'driveOut';
+  /** Labelled remarks on this tableau (message keys), e.g. a redundant row dropped after it. */
+  notes?: { key: string; params?: Params }[];
 }
 
 export interface LPSolution {
@@ -68,14 +70,16 @@ export interface PriorityLP {
   rows: LinRow[];
   /** One name per column of `coeffs` (x…, d…). */
   varNames: string[];
-  /** levels[k][col] = weight (≥ 0) of column `col` at priority P(k+1); each row has varNames.length entries. */
+  /** levels[k][col] = weight (≥ 0) of column `col` at priority P(k+1); each level has exactly varNames.length entries (else a throw). */
   levels: Q[][];
   /**
-   * Optional starting basic column (an index into `varNames`) per row; it must
-   * be a +1 unit column of that row. Missing or −1 = default: a +1 unit column
-   * of the row (the d⁻ of a goal row), the slack of a ≤ row, else an artificial.
-   * A row with a negative rhs is first multiplied by −1, so its d⁺ becomes the
-   * +1 unit column. Inequality rows keep their slack / surplus column either way.
+   * Optional starting basic column (an index into `varNames`) per row. A row
+   * with a negative rhs is first multiplied by −1, and the column must be a +1
+   * unit column of the row as flipped: a goal row's d⁻ normally, its d⁺ when
+   * the target is negative (as `buildGoalLP` sets it). Missing or −1 = default:
+   * the slack of a ≤ row, else a +1 unit column of the (flipped) row, else an
+   * artificial. Inequality rows keep their slack / surplus column either way.
+   * Throws when a given column is not such a unit column.
    */
   initialBasis?: number[];
 }

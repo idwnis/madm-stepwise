@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { cmp, fromNumber, q, toNumber, type Q } from '../rational'
 import { solveModm } from '../index'
-import { branchAndBound, lpRelaxation } from '../branchAndBound'
-import { ex2_9, ex2_10, ex2_5 } from '../__fixtures__/ch2'
+import { bbIssues, branchAndBound, lpRelaxation, newBBBudget, snapshotCells } from '../branchAndBound'
+import { solvePriorityLP } from '../priorityTableau'
+import { buildGoalLP } from '../methods/goal'
+import { ex2_9, ex2_10, ex2_12, ex2_5 } from '../__fixtures__/ch2'
 import type { BBNode, LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types'
 import type { Outcome, Step } from '../../core/types'
 
@@ -67,6 +69,17 @@ describe('branchAndBound (LP relaxations)', () => {
     const r = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 3)
     expect(allNodes(r.tree)).toHaveLength(3)
     expect(r.issues).toContainEqual(expect.objectContaining({ code: 'modm.bb.nodeLimit', severity: 'warning' }))
+    // the incumbent found before the cap is kept: it is an integer point, it is flagged in the tree,
+    // and it is the best of the integer nodes explored (not the unexplored (0, 5) optimum)
+    expect(r.best).toBeDefined()
+    expect(r.best!.x!.every((v) => v.d === 1n)).toBe(true)
+    const flagged = allNodes(r.tree).filter((n) => n.incumbent)
+    expect(flagged).toHaveLength(1)
+    expect(flagged[0]!.pruned).toBe('integer')
+    expect(flagged[0]!.relaxation.x).toEqual(nums(r.best!.x))
+    const z = (x: Q[]) => 5 * toNumber(x[0]!) + 8 * toNumber(x[1]!)
+    expect(z(r.best!.x!)).toBeLessThan(40)
+    expect(cmp(r.best!.value![0]!, fromNumber(z(r.best!.x!)))).toBe(0)
   })
   it('no integer point → no incumbent, every leaf infeasible', () => {
     const lp: LP = { sense: 'max', c: qs(1), varNames: ['x1'], rows: [{ coeffs: qs(1), rel: '>=', rhs: q(1, 5) }, { coeffs: qs(1), rel: '<=', rhs: q(4, 5) }] }
@@ -227,7 +240,93 @@ describe('plot step with integer variables', () => {
   it('notes that the region is the LP relaxation; a continuous model has no such note', () => {
     const plotNotes = (o: Outcome<ModmResult>) => o.steps.find((s) => s.id === 'plot')?.notes ?? []
     const w: ModmMethod = { id: 'weighting', weights: [q(1), q(0)], normalize: false }
-    expect(plotNotes(solveModm(intModel(), w, precise))).toEqual([{ key: 'modm.note.plotRelaxation' }])
-    expect(plotNotes(solveModm({ ...intModel(), integer: [false, false] }, w, precise))).toEqual([])
+    // (both also carry the corner-dominance note of every corner plot)
+    expect(plotNotes(solveModm(intModel(), w, precise))).toEqual([{ key: 'modm.note.cornerDominance' }, { key: 'modm.note.plotRelaxation' }])
+    expect(plotNotes(solveModm({ ...intModel(), integer: [false, false] }, w, precise))).toEqual([{ key: 'modm.note.cornerDominance' }])
+  })
+})
+
+describe('search accounting', () => {
+  it('cells of a goal tableau include its per-level rows (Cj, CB, Zj, Cj − Zj)', () => {
+    const snap = solvePriorityLP(buildGoalLP(ex2_12.model)).iterations[0]!
+    const rows = snap.body.length
+    const cols = snap.colNames.length
+    const levels = snap.priorities.length
+    expect(levels).toBeGreaterThan(1)
+    expect(snapshotCells([snap])).toBe(rows * cols + levels * (3 * cols + rows))
+  })
+
+  it('one budget across searches: a later search stops once the solve spent the node limit, after its root', () => {
+    const budget = newBBBudget()
+    const first = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 500, {}, budget)
+    expect(first.stop).toBeUndefined()
+    expect(budget.nodes).toBe(first.nodes)
+    const second = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', first.nodes + 1, {}, budget)
+    expect(second.nodes).toBe(1) // only its root: the budget was spent by the first search
+    expect(second.stop).toEqual({ reason: 'nodes', limit: first.nodes + 1 })
+    // a fresh budget would have let it run
+    expect(branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', first.nodes + 1).stop).toBeUndefined()
+  })
+
+  it('depth cap: no warning when every capped node is bound-pruned by the final incumbent', () => {
+    // root (6.54…, 3.69…); x2 ≤ 3 is integral at (9, 3) = 48 after the capped x2 ≤ … branch
+    const lp: LP = { sense: 'max', c: qs(4, 4), varNames: ['x1', 'x2'], rows: [{ coeffs: qs(1, 5), rel: '<=', rhs: q(25) }, { coeffs: qs(3, 2), rel: '<=', rhs: q(33) }] }
+    const r = branchAndBound(lpRelaxation(lp, 'bigM'), [true, true], 'max', 500, { depth: 1 })
+    expect(nums(r.best!.x)).toEqual([9, 3])
+    expect(r.stop).toBeUndefined()
+    expect(r.issues).toEqual([])
+    const capped = allNodes(r.tree).filter((n) => n.bounds.length === 1 && n.relaxation.x!.some((v) => !Number.isInteger(v)))
+    expect(capped.length).toBeGreaterThan(0)
+    for (const n of capped) {
+      expect(n.pruned).toBe('bound')
+      expect(n.branchVar).toBeUndefined()
+    }
+    checkTree(r.tree)
+  })
+
+  it('node cap with no incumbent: the error has its own text (nothing found to show)', () => {
+    const r = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 1)
+    expect(r.best).toBeUndefined()
+    expect(bbIssues(r)).toEqual([expect.objectContaining({ code: 'modm.bb.nodeLimitNone', severity: 'error' })])
+    // with an incumbent it stays the warning that says the best found is shown
+    const withBest = branchAndBound(lpRelaxation(classic, 'bigM'), [true, true], 'max', 3)
+    expect(withBest.best).toBeDefined()
+    expect(bbIssues(withBest)).toEqual([expect.objectContaining({ code: 'modm.bb.nodeLimit', severity: 'warning' })])
+  })
+})
+
+describe('integer model whose LP relaxation is infeasible', () => {
+  const infeasible = intModel([{ coeffs: qs(1, 0), rel: '>=', rhs: q(5) }, { coeffs: qs(1, 0), rel: '<=', rhs: q(3) }])
+  it('reports the LP as infeasible, not "explored N nodes, no integer solution"', () => {
+    const o = solveModm(infeasible, { id: 'weighting', weights: [q(1), q(0)], normalize: false }, precise)
+    expect(o.ok).toBe(false)
+    expect(o.issues).toEqual([expect.objectContaining({ code: 'modm.infeasible' })])
+    const step = o.steps.find((s) => s.tree)!
+    expect(step.explanation.key).toBe('modm.explain.lpInfeasible')
+  })
+  for (const mode of ['priorityTableau', 'sequential'] as const) {
+    it(`goal ${mode}: the same`, () => {
+      const goal = { name: 'g', coeffs: qs(1, 1), rel: '>=' as const, target: q(1), unwanted: { minus: true, plus: false }, priority: 1, weightMinus: q(1), weightPlus: q(1) }
+      const o = solveModm({ ...infeasible, objectives: [], goals: [goal] }, { id: 'goal', mode }, precise)
+      expect(o.ok).toBe(false)
+      expect(o.issues).toEqual([expect.objectContaining({ code: 'modm.infeasible' })])
+      expect(o.steps.find((s) => s.tree)!.explanation.key).toBe('modm.explain.lpInfeasible')
+    })
+  }
+  it('a feasible relaxation with no integer point keeps the branch-and-bound wording', () => {
+    const m = intModel([{ coeffs: qs(1, 0), rel: '>=', rhs: q(1, 5) }, { coeffs: qs(1, 0), rel: '<=', rhs: q(4, 5) }, { coeffs: qs(0, 1), rel: '<=', rhs: q(3) }])
+    const o = solveModm(m, { id: 'weighting', weights: [q(1), q(0)], normalize: false }, precise)
+    expect(o.steps.find((s) => s.tree)!.explanation.key).toBe('modm.explain.bbInfeasible')
+  })
+})
+
+describe('alternative optima with integer variables', () => {
+  // Max x1 + x2, x1 + x2 ≤ 4: every point of the edge is optimal
+  const m: ModmModel = { varNames: ['x1', 'x2'], integer: [true, true], objectives: [{ name: 'f', sense: 'max', coeffs: qs(1, 1) }], system: [{ coeffs: qs(1, 1), rel: '<=', rhs: q(4) }], goals: [] }
+  const w: ModmMethod = { id: 'weighting', weights: [q(1)], normalize: false }
+  const notes = (o: Outcome<ModmResult>) => o.steps.flatMap((s) => (s.notes ?? []).map((n) => n.key))
+  it('the continuous LP notes them; the branch-and-bound result does not (an LP property, not an integer one)', () => {
+    expect(notes(solveModm({ ...m, integer: [false, false] }, w, precise))).toContain('modm.note.alternativeOptima')
+    expect(notes(solveModm(m, w, precise))).not.toContain('modm.note.alternativeOptima')
   })
 })

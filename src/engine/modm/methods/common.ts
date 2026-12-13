@@ -5,7 +5,7 @@ import { add, formatQ, mul, q, toNumber, type Q } from '../rational';
 import { lpLatex, modelLatex } from '../latex';
 import { regionPlot } from '../geometry2d';
 import { solveLPLogged } from '../tableau';
-import { bbStopIssue, bbStopNote, branchAndBound, lpRelaxation } from '../branchAndBound';
+import { BB_NODE_LIMIT, bbFailKey, bbIssues, bbStopNotes, branchAndBound, lpRelaxation, newBBBudget, type BBBudget } from '../branchAndBound';
 import type { LP, LPSolution, ModmModel, ModmOptions, ModmResult } from '../types';
 
 export const fmt = (x: Q, o: ModmOptions): string => formatQ(x, displayDecimals(o));
@@ -58,9 +58,11 @@ export const anyInteger = (integer: boolean[] = []): boolean => integer.some(Boo
  * When any `integer[j]` is set (a prefix of the LP's columns), the LP is solved
  * by branch-and-bound: the step carries the tree (node tableaux on each node),
  * the root relaxation's tableaux, and `sol` is the best integer solution.
+ * `budget` is the solve's shared branch-and-bound budget: a method that solves
+ * several LPs passes the same one to each (see branchAndBound).
  */
-export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params = {}, withFormula = false, integer: boolean[] = []): SolvedLP {
-  if (anyInteger(integer)) return solveIntegerStep(id, titleKey, lp, o, params, withFormula, integer);
+export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params = {}, withFormula = false, integer: boolean[] = [], budget: BBBudget = newBBBudget()): SolvedLP {
+  if (anyInteger(integer)) return solveIntegerStep(id, titleKey, lp, o, params, withFormula, integer, budget);
   const sol = solveLPLogged(lp, o.artificial);
   const key = sol.status === 'optimal' ? 'modm.explain.lpOptimal' : sol.status === 'infeasible' ? 'modm.explain.lpInfeasible' : 'modm.explain.lpUnbounded';
   const step: Step = {
@@ -74,25 +76,27 @@ export function solveStep(id: string, titleKey: string, lp: LP, o: ModmOptions, 
   return { sol, step, issues: [] };
 }
 
-function solveIntegerStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params, withFormula: boolean, integer: boolean[]): SolvedLP {
-  const bb = branchAndBound(lpRelaxation(lp, o.artificial), integer, lp.sense);
+/**
+ * The integer path. Its `sol` never carries `alternativeOptima`, so no note is
+ * given: an LP relaxation's alternative optima say nothing about other integer
+ * optima of the branch-and-bound.
+ */
+function solveIntegerStep(id: string, titleKey: string, lp: LP, o: ModmOptions, params: Params, withFormula: boolean, integer: boolean[], budget: BBBudget): SolvedLP {
+  const bb = branchAndBound(lpRelaxation(lp, o.artificial), integer, lp.sense, BB_NODE_LIMIT, {}, budget);
   const best = bb.best?.sol;
   const sol: LPSolution = best
     ? { status: 'optimal', x: best.x!, value: best.value!, iterations: best.iterations }
     : { status: bb.rootStatus === 'unbounded' ? 'unbounded' : 'infeasible', iterations: bb.tree.iterations as LPSolution['iterations'] };
-  const key = best ? 'modm.explain.bbOptimal' : sol.status === 'unbounded' ? 'modm.explain.lpUnbounded' : 'modm.explain.bbInfeasible';
   const step: Step = {
     id,
     titleKey,
     ...(withFormula ? { formula: lpLatex(lp) } : {}),
     tableaux: bb.tree.iterations,
     tree: bb.tree,
-    explanation: { key, params: { ...params, nodes: bb.nodes, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
-    ...(bb.stop ? { notes: [bbStopNote(bb.stop)] } : {}),
+    explanation: { key: best ? 'modm.explain.bbOptimal' : bbFailKey(bb), params: { ...params, nodes: bb.nodes, ...(sol.value ? { value: fmt(sol.value, o) } : {}) } },
+    ...bbStopNotes(bb),
   };
-  // a limit stopped the search before any integer point: that is the failure, not infeasibility
-  const issues = bb.stop && !best ? [bbStopIssue(bb.stop, 'error')] : bb.issues;
-  return { sol, step, issues };
+  return { sol, step, issues: bbIssues(bb) };
 }
 
 /** Fails with the LP's status issue (unless an error is already given), keeping every step so far (tableaux included). */
@@ -101,7 +105,16 @@ export function failLP(sol: LPSolution, steps: Step[], issues: Issue[] = []): Ou
   return fail(hasError ? issues : [...issues, statusIssue(sol)!], steps);
 }
 
+/** Denominators beyond this make a fraction unreadable: such values are shown as decimals, with a note. */
+const LONG_DENOMINATOR = 10n ** 12n;
+
+/**
+ * The result table. When a reported value's exact denominator exceeds 10¹², a
+ * note says the values are still exact but shown as decimals (the engine never
+ * switches to floats).
+ */
 export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, o: ModmOptions, params: Params = {}): Step {
+  const long = [...r.x, ...r.objectives, ...(r.value ? [r.value] : [])].some((v) => v.d > LONG_DENOMINATOR);
   const rowLabels: LabelRef[] = [
     ...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })),
     ...m.objectives.map((_, index): LabelRef => ({ kind: 'obj', index })),
@@ -120,6 +133,7 @@ export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, 
       },
     ],
     explanation: { key: explanationKey, params: { ...params, ...(r.value ? { value: fmt(r.value, o) } : {}) } },
+    ...(long ? { notes: [{ key: 'modm.note.longFractions' }] } : {}),
   };
 }
 
@@ -130,13 +144,17 @@ export function finalResult(m: ModmModel, x: Q[], value?: Q): ModmResult {
 /** The 2-variable plot step, or null for any other number of variables. `x` is the method's chosen point. */
 export function plotStep(m: ModmModel, x: Q[]): Step | null {
   if (m.varNames.length !== 2) return null;
+  const notes: NonNullable<Step['notes']> = [];
+  // the corner table judges dominance at the corners only (points between them are not listed)
+  if (m.goals.length === 0) notes.push({ key: 'modm.note.cornerDominance' });
+  // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
+  if (m.integer.some(Boolean)) notes.push({ key: 'modm.note.plotRelaxation' });
   return {
     id: 'plot',
     titleKey: 'modm.step.plot',
     plot: regionPlot(m, [toNumber(x[0]!), toNumber(x[1]!)]),
     explanation: { key: m.goals.length > 0 ? 'modm.explain.plotGoal' : 'modm.explain.plot', params: {} },
-    // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
-    ...(m.integer.some(Boolean) ? { notes: [{ key: 'modm.note.plotRelaxation' }] } : {}),
+    ...(notes.length ? { notes } : {}),
   };
 }
 
@@ -145,3 +163,10 @@ export function pushPlot(steps: Step[], m: ModmModel, x: Q[]): void {
   const s = plotStep(m, x);
   if (s) steps.push(s);
 }
+
+const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
+/** `x1` → `x₁`, `x10` → `x₁₀`; other (typed) names are kept as they are. */
+export const subscripted = (name: string): string => {
+  const m = /^([A-Za-z]+)(\d+)$/.exec(name);
+  return m ? m[1]! + [...m[2]!].map((d) => SUBSCRIPT[Number(d)]).join('') : name;
+};

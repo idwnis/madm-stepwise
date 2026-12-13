@@ -64,7 +64,15 @@ function checkLog(sol: LPSolution) {
     expect(t.ratios).toHaveLength(t.basis.length)
     if (t.rule === 'driveOut') {
       expect(t.phase).toBe(1)
-      t.ratios!.forEach((r, i) => (i === t.leaving ? expect(r).not.toBeNull() : expect(r).toBeNull()))
+      // only the pivot row may carry a ratio, and only when its entry is positive (b / entry = 0)
+      const positive = sign(at(at(t.body, t.leaving!), t.entering)) > 0
+      t.ratios!.forEach((r, i) => (i === t.leaving && positive ? expect(r).not.toBeNull() : expect(r).toBeNull()))
+    } else if (t.rule === 'bland') {
+      // Bland: the lowest-index improving column, not the most improving one
+      const sense = t.phase === 1 ? 'min' : senseOf.get(sol)
+      const lowest = t.cjMinusZj.findIndex((d) => cmpBM(d, bm(q(0))) === (sense === 'max' ? 1 : -1))
+      expect(lowest).toBeGreaterThanOrEqual(0)
+      expect(t.entering).toBe(lowest)
     } else if (t.rule === undefined) {
       // unlabelled pivots follow the convention: most improving Cj − Zj, ties to the lowest column
       const sense = t.phase === 1 ? 'min' : senseOf.get(sol)
@@ -261,5 +269,46 @@ describe('solveLPLogged', () => {
         expect(last.colNames.some((n) => n.startsWith('a'))).toBe(false)
       }
     }
+  })
+})
+
+describe('tableau notes and edge cases', () => {
+  const noteKeys = (t: { notes?: { key: string }[] }) => (t.notes ?? []).map((n) => n.key)
+
+  it('two-phase names a dropped redundant row in a note on that snapshot', () => {
+    const sol = solve(lp('min', [1, 2], [[[1, 1], '=', 4], [[2, 2], '=', 8]]), 'twoPhase')
+    const noted = sol.iterations.filter((t) => noteKeys(t).includes('modm.note.redundantRow'))
+    expect(noted).toHaveLength(1)
+    expect(at(noted, 0).notes).toContainEqual({ key: 'modm.note.redundantRow', params: { row: 2 } })
+    expect(at(noted, 0).phase).toBe(1)
+  })
+
+  it('Big-M infeasible with a ray: the last snapshot says why it is not unbounded', () => {
+    const sol = solve(lp('max', [1, 1], [[[1, 0], '>=', 5], [[1, 0], '<=', 3]]), 'bigM')
+    expect(sol.status).toBe('infeasible')
+    const last = at(sol.iterations, sol.iterations.length - 1)
+    expect(last.entering).toBeDefined()
+    expect(noteKeys(last)).toContain('modm.note.infeasibleNotUnbounded')
+    // a plain unbounded LP has no such note
+    const unb = solve(lp('max', [1, 0], [[[1, -1], '<=', 1]]), 'bigM')
+    expect(unb.iterations.every((t) => !noteKeys(t).includes('modm.note.infeasibleNotUnbounded'))).toBe(true)
+  })
+
+  it('drive-out on a negative entry records no ratio', () => {
+    const sol = solve(lp('max', [1, 2, 0], [[[1, 1, 0], '=', 1], [[1, 1, -1], '=', 1]]), 'twoPhase')
+    const t = at(sol.iterations.filter((s) => s.rule === 'driveOut'), 0)
+    expect(sign(at(at(t.body, t.leaving!), t.entering!))).toBe(-1)
+    expect(t.ratios!.every((r) => r === null)).toBe(true)
+  })
+
+  it('a row with the wrong number of coefficients throws a clear error', () => {
+    expect(() => solveLPLogged(lp('max', [1, 1], [[[1, 1, 1], '<=', 4]]), 'bigM')).toThrow(/row 1/)
+  })
+
+  it('alternative optima: not for a degenerate zero reduced cost, yes along a ray', () => {
+    // x2 ≤ 0: x2 has Cj − Zj = 0 but entering it is a zero step (same point)
+    expect(solve(lp('max', [1, 0], [[[1, 0], '<=', 1], [[0, 1], '<=', 0]]), 'bigM').alternativeOptima).toBe(false)
+    // x2 has no row: every (1, t) is optimal
+    expect(solve(lp('max', [1, 0], [[[1, 0], '<=', 1]]), 'bigM').alternativeOptima).toBe(true)
   })
 })

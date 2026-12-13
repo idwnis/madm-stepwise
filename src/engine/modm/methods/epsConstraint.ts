@@ -1,7 +1,7 @@
 import type { Outcome } from '../../core/types';
 import { err, fail, succeed } from '../../core/outcome';
 import type { LP, ModmMethod, ModmModel, ModmOptions, ModmResult } from '../types';
-import { failLP, finalResult, fmt, modelStep, resultStep, solveStep, transformedStep, pushPlot } from './common';
+import { failLP, finalResult, fmt, modelStep, pushPlot, resultStep, solveStep, transformedStep } from './common';
 
 type Eps = Extract<ModmMethod, { id: 'epsConstraint' }>;
 

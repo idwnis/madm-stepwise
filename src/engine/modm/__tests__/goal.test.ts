@@ -103,6 +103,8 @@ describe('Ex 2-13 (p.130-131)', () => {
       expect(eqQs(r.x, ex2_13.result.x!)).toBe(true)
       expect(toNumber(r.deviations![4]!.minus)).toBe(8)
       expect(eqQs(r.achievement, ex2_13.result.achievement!)).toBe(true)
+      // pinned to the book's printed vector, not just the fixture
+      expect(nums(r.achievement)).toEqual([0, 0, 0, 5.5, 8])
     })
   }
 })
@@ -197,5 +199,30 @@ describe('mode A starting basis', () => {
     const t0 = o.steps.find((s) => s.id === 'priorityTableau')!.tableaux![0]!
     expect(t0.basis.map((j) => t0.colNames[j])).toEqual(['s1', 'd_1^-', 'd_2^-', 'd_3^+'])
     expect(buildGoalLP(m).initialBasis).toEqual([-1, 2, 4, 7])
+  })
+})
+
+describe('a priority level with no unwanted deviation', () => {
+  const goal = (name: string, coeffs: number[], rel: Goal['rel'], target: number, priority: number, unwanted = defaultUnwanted(rel)): Goal => ({
+    name, coeffs: coeffs.map(fromNumber), rel, target: fromNumber(target), unwanted, priority, weightMinus: q(1), weightPlus: q(1),
+  })
+  const m: ModmModel = {
+    varNames: ['x1', 'x2'],
+    integer: [false, false],
+    objectives: [],
+    system: [{ coeffs: [q(1), q(1)], rel: '<=', rhs: q(10) }],
+    goals: [goal('g1', [1, 0], '>=', 2, 1), goal('g2', [0, 1], '=', 3, 2, { minus: false, plus: false }), goal('g3', [1, 1], '<=', 4, 3)],
+  }
+  it('sequential: the empty level adds no 0 ≤ 0 row, keeps achievement 0 and says so', () => {
+    const o = solveGoal(m, 'sequential', precise)
+    const r = value(o)
+    expect(nums(r.achievement)).toEqual([0, 0, 0])
+    const level2 = o.steps.find((s) => s.id === 'level2')!
+    expect(level2.notes).toContainEqual({ key: 'modm.note.emptyLevel', params: { level: 2 } })
+    const level3 = o.steps.find((s) => s.id === 'level3')!
+    expect(level3.formula).not.toMatch(/\\quad 0 \\le 0/)
+  })
+  it('mode both agrees', () => {
+    expect(value(solveGoal(m, 'both', precise)).agreement?.same).toBe(true)
   })
 })

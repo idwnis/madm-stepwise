@@ -8,7 +8,7 @@
  * 'weightMinus' | 'weightPlus' | 'weight' | 'bound', and `col` = variable index for 'coeff' cells
  * (objective index for method 'weight' cells; omitted otherwise).
  * Cross-field mismatches give `modm.problem.inconsistent` {field, row?} and also skip the engine.
- * The problem's own `artificial` setting overrides `o.artificial`.
+ * The problem's own `artificial` setting overrides `o.artificial` (so callers need not pass one).
  * An exception thrown by the engine becomes the issue `modm.engineError` {detail} (the raw message, English).
  */
 import type { Issue, Outcome } from '../../engine/core/types';
@@ -32,13 +32,13 @@ function inconsistencies(p: ModmProblem): Issue[] {
   if (m.id === 'weighting' && m.weights.length !== no) bad('method.weights');
   if (m.id === 'lexicographic' && (m.order.length !== no || new Set(m.order).size !== no || m.order.some((i) => i < 0 || i >= no))) bad('method.order');
   if (m.id === 'epsConstraint') {
-    if (m.keep >= no) bad('method.keep');
-    m.bounds.forEach((b, i) => { if (b.objective >= no) bad('method.bounds', i); });
+    if (m.keep < 0 || m.keep >= no) bad('method.keep');
+    m.bounds.forEach((b, i) => { if (b.objective < 0 || b.objective >= no) bad('method.bounds', i); });
   }
   return out;
 }
 
-export function runModm(p: ModmProblem, o: ModmOptions): ModmRun {
+export function runModm(p: ModmProblem, o: Omit<ModmOptions, 'artificial'> & Partial<Pick<ModmOptions, 'artificial'>>): ModmRun {
   const shape = inconsistencies(p);
   if (shape.length) return { issues: shape };
   const issues: Issue[] = [];

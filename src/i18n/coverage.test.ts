@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { en } from './en';
 import { fa } from './fa';
+import { hasKey } from './index';
 import type { Outcome, Step } from '../engine/core/types';
 import { ex1_1, ex1_5, ex1_6, ex1_8 } from '../engine/__fixtures__/textbook';
 import { quantify } from '../engine/preprocess/qualitative';
@@ -47,6 +48,15 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('i18n coverage', () => {
+  it('hasKey needs the key in both languages', () => {
+    const k = 'modm.tab.model';
+    expect(hasKey(k)).toBe(true);
+    expect(hasKey('no.such.key')).toBe(false);
+    const saved = (fa as Record<string, string>)[k]!;
+    delete (fa as Record<string, string>)[k];
+    try { expect(hasKey(k)).toBe(false); } finally { (fa as Record<string, string>)[k] = saved; }
+  });
+
   it('fa and en have exactly the same keys and no empty strings', () => {
     expect(Object.keys(fa).sort()).toEqual(Object.keys(en).sort());
     for (const [k, v] of [...Object.entries(en), ...Object.entries(fa)]) expect(v.trim(), k).not.toBe('');

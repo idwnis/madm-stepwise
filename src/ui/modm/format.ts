@@ -29,6 +29,12 @@ export const loc = (s: string, lang: Lang) => {
 /** Wraps a formula-like run (numbers, signs, x₁, d₁⁻) in a left-to-right isolate, so RTL prose keeps its order. */
 export const ltr = (s: string) => `\u2066${s}\u2069`;
 
+/** Wraps a name in a first-strong isolate: a Persian name reads right-to-left, a Latin one left-to-right, and neither reorders the prose around it. */
+export const fsi = (s: string) => `\u2068${s}\u2069`;
+
+/** Message params that hold a name (of an objective, a variable or a goal) and are isolated with `fsi` in prose. */
+export const NAME_PARAMS = new Set(['objective', 'variable', 'goal']);
+
 export const qText = (x: Q, decimals: number, lang: Lang) => loc(formatQ(x, decimals), lang);
 export const bmText = (x: BM, decimals: number, lang: Lang) => loc(formatBM(x, decimals), lang);
 
