@@ -173,6 +173,8 @@ body {
 
 /* KaTeX: always left-to-right, slightly smaller than body text */
 .katex { font-size: 1.05em; }
+/* Persian digits inside formulas (see Formula.tsx): KaTeX's fonts have none, so they take the body's Persian face */
+.katex .fa-num { font-family: "Vazirmatn Variable", sans-serif; font-style: normal; }
 .formula-block { direction: ltr; unicode-bidi: isolate; overflow-x: auto; overflow-y: hidden; }
 
 .hl-chosen { background: oklch(0.93 0.07 155); font-weight: 600; }

@@ -68,7 +68,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after); };
   }, [dark, theme]);
 
-  useEffect(() => { applyLanguage(lang); save('lang', lang); }, [lang]);
+  useEffect(() => {
+    applyLanguage(lang);
+    save('lang', lang);
+    // the page has just flipped sides: open overlays (the settings panel) measure again, as on a resize
+    dispatchEvent(new Event('resize'));
+  }, [lang]);
   useEffect(() => { save('rounded', rounded); }, [rounded]);
   useEffect(() => { save('decimals', decimals); }, [decimals]);
 

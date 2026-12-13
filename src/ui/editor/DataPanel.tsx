@@ -62,8 +62,13 @@ function Criteria({ p, update }: { p: Problem; update: Update }) {
               <span className="w-6 shrink-0 text-center text-xs font-medium text-stone-500">{toLocaleDigits(`C${j + 1}`, lang)}</span>
               <TextInput value={c.name} aria-label={`${t('editor.name')} C${j + 1}`} aria-invalid={!c.name.trim()}
                 onChange={(e) => { const v = e.target.value; update((q) => updateCriterion(q, j, { name: v }), `crit-${j}`); }} />
-              <IconButton label={t('editor.moveEarlier')} disabled={j === 0} onClick={() => update((q) => moveCriterion(q, j, -1))}><Earlier size={16} /></IconButton>
-              <IconButton label={t('editor.moveLater')} disabled={j === n - 1} onClick={() => update((q) => moveCriterion(q, j, 1))}><Later size={16} /></IconButton>
+              {/* one control that reads as "move this column": the arrows point the way the column moves in the matrix */}
+              <div role="group" aria-label={t('editor.reorderColumn', { name: c.name })} title={t('editor.reorderColumn', { name: c.name })}
+                className="flex shrink-0 items-center rounded-lg bg-surface ring-1 ring-inset ring-stone-200">
+                <IconButton label={t('editor.moveEarlier')} className="!h-8 !w-8" disabled={j === 0} onClick={() => update((q) => moveCriterion(q, j, -1))}><Earlier size={16} /></IconButton>
+                <span className="h-4 w-px bg-stone-200" aria-hidden />
+                <IconButton label={t('editor.moveLater')} className="!h-8 !w-8" disabled={j === n - 1} onClick={() => update((q) => moveCriterion(q, j, 1))}><Later size={16} /></IconButton>
+              </div>
               <IconButton label={t('editor.removeNamed', { name: c.name })} variant="danger" disabled={n <= 1} onClick={() => update((q) => removeCriterion(q, j))}><Trash2 size={16} /></IconButton>
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -73,7 +78,7 @@ function Criteria({ p, update }: { p: Problem; update: Update }) {
               </Field>
               <Field label={t('editor.direction')}>
                 <Segmented size="sm" label={t('editor.direction')} value={c.direction} onChange={(direction) => update((q) => updateCriterion(q, j, { direction }))}
-                  options={[{ value: 'positive', text: <>+ <span className="font-normal">{t('direction.short.positive')}</span></> }, { value: 'negative', text: <>− <span className="font-normal">{t('direction.short.negative')}</span></> }]} />
+                  options={[{ value: 'positive', label: t('direction.positive'), text: <><span aria-hidden>+</span> <span className="font-normal">{t('direction.short.positive')}</span></> }, { value: 'negative', label: t('direction.negative'), text: <><span aria-hidden>−</span> <span className="font-normal">{t('direction.short.negative')}</span></> }]} />
               </Field>
             </div>
             <Field label={t('editor.unit')} className="mt-2">
@@ -135,9 +140,12 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
               {p.criteria.map((c, j) => (
                 <th key={j} scope="col" className="min-w-28 border-b border-stone-200 bg-stone-100 px-2 py-2 text-center align-bottom font-medium">
                   <div className="text-stone-800">{c.name || '—'}</div>
-                  <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] font-normal text-stone-500">
-                    <span className={c.direction === 'positive' ? 'text-emerald-700' : 'text-rose-700'}>{c.direction === 'positive' ? '+' : '−'}</span>
-                    {c.kind === 'qualitative' ? t('kind.qualitative') : c.unit || t('kind.quantitative')}
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-1 text-[11px] font-normal text-stone-500">
+                    <span className={cx('rounded-md px-1.5 py-0.5 font-medium ring-1 ring-inset',
+                      c.direction === 'positive' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200')}>
+                      {c.direction === 'positive' ? '+' : '−'} {t(`direction.short.${c.direction}`)}
+                    </span>
+                    <span>{c.kind === 'qualitative' ? t('kind.qualitative') : c.unit || t('kind.quantitative')}</span>
                   </div>
                 </th>
               ))}
@@ -188,9 +196,10 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
 export function DataPanel({ p, update, errors, needed }: { p: Problem; update: Update; errors: CellError[]; needed: boolean }) {
   return (
     <div className="space-y-4">
-      <MatrixGrid p={p} update={update} errors={errors} needed={needed} />
+      {/* define what is compared first (criteria, then alternatives), then fill in the matrix they make */}
       <Criteria p={p} update={update} />
       <Alternatives p={p} update={update} />
+      <MatrixGrid p={p} update={update} errors={errors} needed={needed} />
     </div>
   );
 }

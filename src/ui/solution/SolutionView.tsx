@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronsDownUp, ChevronsUpDown, FileText, Lightbulb, Printer, Trophy } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, FileText, Lightbulb, Printer, Trophy } from 'lucide-react';
 import type { Problem } from '../../problem/model';
 import type { MethodResult, RunResult } from '../../problem/run';
-import { displayParams, formatNumber, type Names } from '../../i18n';
+import type { Step } from '../../engine/core/types';
+import { displayParams, formatNumber, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
 import { StepCard } from '../components/StepCard';
 import { IssueList } from '../components/IssueList';
@@ -167,19 +168,58 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
   const { lang, shown } = useSettings();
   const [mode, setMode] = useState<{ open?: boolean; v: number }>({ v: 0 });
   const [report, setReport] = useState(false);
+  // each method's section starts closed, so the page opens on the answer instead of ~20 screens of steps
+  const [openSecs, setOpenSecs] = useState<ReadonlySet<number>>(() => new Set());
+  const [current, setCurrent] = useState(0);
+  // the step being read, as "section-step" (null when only a section header is in view)
+  const [currentStep, setCurrentStep] = useState<string | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const names: Names = { alternatives: problem.alternatives, criteria: problem.criteria.map((c) => c.name), sub: problem.criteria.map((_, j) => problem.altSub[j]?.names ?? []) };
-  let stepNo = 0;
+  // step numbers run on through closed sections, so they stay the same however many are open
+  const firstNo = run.sections.reduce<number[]>((acc, sec, k) => [...acc, k === 0 ? 0 : acc[k - 1]! + run.sections[k - 1]!.steps.length], []);
+  const sectionCount = run.sections.length;
 
   // every hook runs before the early returns below, so the hook order never changes between renders
   // Printing (button or Cmd/Ctrl+P): open every step and every "idea" panel first.
   useEffect(() => {
     const open = () => {
-      flushSync(() => setMode((m) => ({ open: true, v: m.v + 1 })));
+      flushSync(() => { setOpenSecs(new Set(Array.from({ length: sectionCount }, (_, k) => k))); setMode((m) => ({ open: true, v: m.v + 1 })); });
       document.querySelectorAll('details').forEach((d) => { d.open = true; });
     };
     addEventListener('beforeprint', open);
     return () => removeEventListener('beforeprint', open);
-  }, []);
+  }, [sectionCount]);
+
+  // the contents list marks the section and the step being read: the last ones whose top has passed a
+  // reading line just under the sticky tabs (the usual scroll-spy rule)
+  useEffect(() => {
+    const LINE = 120;
+    const spy = () => {
+      const els = [...document.querySelectorAll<HTMLElement>('[data-toc]')];
+      const passed = (el: HTMLElement) => el.getBoundingClientRect().top <= LINE;
+      const secs = els.filter((el) => !el.dataset.toc!.includes('-'));
+      if (!secs.length) return;
+      const sec = [...secs].reverse().find(passed) ?? secs[0]!;
+      const k = sec.dataset.toc!;
+      const step = els.filter((el) => el.dataset.toc!.startsWith(`${k}-`)).reverse().find(passed);
+      setCurrent(Number(k));
+      setCurrentStep(step ? step.dataset.toc! : null);
+    };
+    // a few dozen rectangle reads: cheap enough to run on every scroll event
+    spy();
+    addEventListener('scroll', spy, { passive: true });
+    return () => removeEventListener('scroll', spy);
+  }, [sectionCount, run, report, openSecs, mode.v]);
+
+  // keep the marked entry in sight inside the (scrolling) contents list, without moving the page
+  useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!nav || !el) return;
+    const top = el.offsetTop - nav.offsetTop, bottom = top + el.offsetHeight;
+    if (top < nav.scrollTop + 24) nav.scrollTop = Math.max(0, top - 24);
+    else if (bottom > nav.scrollTop + nav.clientHeight - 24) nav.scrollTop = bottom - nav.clientHeight + 24;
+  }, [current, currentStep]);
 
   if (run.inputIssues.length) {
     return (
@@ -196,7 +236,30 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
     );
   }
 
-  const jump = (k: number) => document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const toggle = (k: number, open?: boolean) => setOpenSecs((s) => {
+    const next = new Set(s);
+    if (open ?? !next.has(k)) next.add(k); else next.delete(k);
+    return next;
+  });
+  // jumping opens the section first, then scrolls once it has rendered
+  const jump = (k: number) => {
+    flushSync(() => toggle(k, true));
+    setCurrent(k);
+    document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const jumpStep = (k: number, i: number) => {
+    flushSync(() => toggle(k, true));
+    setCurrent(k);
+    setCurrentStep(`${k}-${i}`);
+    document.getElementById(`step-${k}-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const stepTitle = (st: Step) => t(st.titleKey, displayParams(st.explanation.params, names, t, lang, shown));
+  // a menu option takes plain text: p_{ij} → pij
+  const plain = (x: string) => x.replace(/_\{?([A-Za-z0-9]{1,3})\}?/g, '$1');
+  const all = (open: boolean) => {
+    setOpenSecs(open ? new Set(run.sections.map((_, k) => k)) : new Set());
+    setMode((m) => ({ open, v: m.v + 1 }));
+  };
 
   if (report) return <Report problem={problem} run={run} names={names} onBack={() => { setReport(false); scrollTo({ top: 0 }); }} />;
 
@@ -211,13 +274,34 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
 
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
         <nav aria-label={t('solution.contents')} className="hidden lg:block print:!hidden">
-          <div className="sticky top-16 space-y-1">
+          <div ref={navRef} className="sticky top-16 max-h-[calc(100vh-5rem)] space-y-1 overflow-y-auto overscroll-contain pb-4 pe-1">
             <h2 className="mb-2 text-xs font-medium text-stone-500">{t('solution.contents')}</h2>
             {run.sections.map((sec, k) => (
-              <button key={k} type="button" onClick={() => jump(k)}
-                className="block w-full rounded-lg px-2 py-1.5 text-start text-sm text-stone-700 hover:bg-surface hover:text-primary">
-                {t(sec.titleKey)}{sec.failed && <span className="ms-1 text-rose-600">•</span>}
-              </button>
+              <div key={k}>
+                <button type="button" onClick={() => jump(k)} aria-current={current === k && currentStep === null ? 'location' : undefined}
+                  className={cx('block w-full rounded-lg border-s-2 px-2 py-1.5 text-start text-sm transition-colors hover:bg-surface hover:text-primary',
+                    current === k ? 'border-primary bg-surface font-medium text-stone-900' : 'border-transparent text-stone-700')}>
+                  {t(sec.titleKey)}{sec.failed && <span className="ms-1 text-rose-600">•</span>}
+                </button>
+                {/* only an open method lists its steps: a closed one stays a single line */}
+                {openSecs.has(k) && sec.steps.length > 0 && (
+                  <ol className="mb-1.5 mt-0.5 space-y-px ps-2">
+                    {sec.steps.map((st, i) => {
+                      const on = currentStep === `${k}-${i}`;
+                      return (
+                        <li key={st.id}>
+                          <button type="button" onClick={() => jumpStep(k, i)} aria-current={on ? 'location' : undefined}
+                            className={cx('flex w-full items-baseline gap-1.5 rounded-md px-2 py-1 text-start text-xs leading-5 transition-colors hover:bg-surface hover:text-primary',
+                              on ? 'bg-surface font-medium text-primary' : 'text-stone-500')}>
+                            <span className="shrink-0 tabular-nums">{toLocaleDigits(String(firstNo[k]! + i + 1), lang)}</span>
+                            <span className="min-w-0">{rich(stepTitle(st))}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
             ))}
           </div>
         </nav>
@@ -226,30 +310,58 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="me-auto text-lg font-medium">{t('solution.steps')}</h2>
             <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
-            <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto text-sm lg:hidden" onChange={(e) => jump(Number(e.target.value))}>
+            <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto max-w-[14rem] text-sm lg:hidden"
+              onChange={(e) => { const [k, i] = e.target.value.split('-').map(Number); if (i === undefined) jump(k!); else jumpStep(k!, i); }}>
               <option value="" disabled>{t('solution.jump')}</option>
-              {run.sections.map((sec, k) => <option key={k} value={k}>{t(sec.titleKey)}</option>)}
+              {run.sections.map((sec, k) => [
+                <option key={k} value={String(k)}>{t(sec.titleKey)}</option>,
+                ...(openSecs.has(k) ? sec.steps : []).map((st, i) => <option key={`${k}-${i}`} value={`${k}-${i}`}>{`\u00a0\u00a0\u00a0${toLocaleDigits(String(firstNo[k]! + i + 1), lang)}. ${plain(stepTitle(st))}`}</option>),
+              ])}
             </Select>
-            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => setMode((m) => ({ open: true, v: m.v + 1 }))}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
-            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => setMode((m) => ({ open: false, v: m.v + 1 }))}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
+            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => all(true)}><ChevronsUpDown size={16} /><span className="hidden sm:inline">{t('solution.expandAll')}</span></Button>
+            <Button size="sm" variant="ghost" className="print:hidden" onClick={() => all(false)}><ChevronsDownUp size={16} /><span className="hidden sm:inline">{t('solution.collapseAll')}</span></Button>
           </div>
-          {run.sections.map((sec, k) => (
-            <section key={`${k}-${mode.v}`} id={`sec-${k}`} className="scroll-mt-16 space-y-3">
-              <h3 className="flex items-center gap-2.5 text-base font-semibold text-oxblood">
-                <span className="size-[7px] shrink-0 rotate-45 bg-saffron" aria-hidden />{t(sec.titleKey)}
-                {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
-              </h3>
-              <details className="group rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm">
-                <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800">
-                  <Lightbulb size={16} className="text-primary" />{t('why.title')}
-                  <span className="ms-auto text-xs text-stone-500 group-open:hidden">{t('step.expand')}</span>
-                </summary>
-                <p className="mt-2 leading-7 text-stone-800">{rich(t(`why.${sec.titleKey}`))}</p>
-              </details>
-              <IssueList issues={sec.issues} names={names} />
-              {sec.steps.map((s) => { stepNo += 1; return <StepCard key={s.id} step={s} number={String(stepNo)} names={names} {...(mode.open !== undefined ? { initialOpen: mode.open } : {})} />; })}
-            </section>
-          ))}
+          <p className="text-sm text-stone-600 print:hidden">{t('solution.section.help')}</p>
+          {run.sections.map((sec, k) => {
+            const open = openSecs.has(k);
+            const bodyId = `sec-body-${k}`;
+            return (
+              <section key={`${k}-${mode.v}`} id={`sec-${k}`} data-toc={k} className="scroll-mt-16 space-y-3">
+                <h3 className="text-base font-semibold text-oxblood">
+                  <button type="button" onClick={() => toggle(k)} aria-expanded={open} aria-controls={bodyId}
+                    className={cx('flex w-full items-center gap-2.5 rounded-xl text-start transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                      !open && 'border border-stone-200 bg-surface px-4 py-3 hover:border-stone-300')}>
+                    <span className="size-[7px] shrink-0 rotate-45 bg-saffron" aria-hidden />
+                    <span className="min-w-0">{t(sec.titleKey)}</span>
+                    {sec.failed && <Badge tone="bad">{t('issue.error')}</Badge>}
+                    <span className="ms-auto flex shrink-0 items-center gap-2 text-xs font-normal text-stone-500 print:hidden">
+                      <span className="hidden sm:inline">{t('solution.section.count', { count: toLocaleDigits(String(sec.steps.length), lang) as unknown as number })}</span>
+                      <span className="text-primary">{open ? t('solution.section.hide') : t('solution.section.show')}</span>
+                      <ChevronDown size={16} className={cx('text-primary transition-transform', open && 'rotate-180')} aria-hidden />
+                    </span>
+                  </button>
+                </h3>
+                {open && (
+                  <div id={bodyId} className="space-y-3">
+                    <details className="group rounded-xl border border-stone-200 bg-surface px-3 py-2 text-sm">
+                      <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-stone-800">
+                        <Lightbulb size={16} className="text-primary" />{t('why.title')}
+                        <span className="ms-auto text-xs text-stone-500 group-open:hidden">{t('step.expand')}</span>
+                      </summary>
+                      <p className="mt-2 leading-7 text-stone-800">{rich(t(`why.${sec.titleKey}`))}</p>
+                    </details>
+                    <IssueList issues={sec.issues} names={names} />
+                    {sec.steps.map((s, i) => (
+                      <div key={s.id} id={`step-${k}-${i}`} data-toc={`${k}-${i}`} className="scroll-mt-20">
+                        <StepCard step={s} number={String(firstNo[k]! + i + 1)} names={names} {...(mode.open !== undefined ? { initialOpen: mode.open } : {})} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!open && sec.issues.length > 0 && <IssueList issues={sec.issues} names={names} />}
+              </section>
+            );
+          })}
         </div>
       </div>
     </div>

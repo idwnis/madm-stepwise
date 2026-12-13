@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 const openMenu = async () => {
-  const button = await screen.findByRole('button', { name: /فهرست مثال‌های فصل دوم/ }, { timeout: 5000 });
+  const button = await screen.findByRole('button', { name: /فهرست مثال‌های چندهدفه/ }, { timeout: 5000 });
   await act(async () => { fireEvent.click(button); });
 };
 const pick = async (name: RegExp) => {

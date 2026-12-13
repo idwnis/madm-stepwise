@@ -120,6 +120,8 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
     const s = SAMPLES.find((x) => x.id === id);
     if (!s) return;
     update(() => s.problem(lang));
+    // the guide's job is done once an example is open: it would only push the example's data down
+    setGuide(false);
     setToast(t('editor.loaded', { title: `${t(s.titleKey)} · ${sampleSource(s, t, lang)}` }));
   };
   const newProblem = () => {
@@ -133,7 +135,8 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
   return (
     <div className="pb-8">
       {/* problem toolbar: start (new, examples) · file actions · history */}
-      <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
+      {/* on phones the editing toolbar steps aside on the solution tab, where it has nothing to act on */}
+      <div className={cx('mx-auto max-w-6xl px-4 pt-3 print:hidden', tab === 'solution' && 'max-md:hidden')}>
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200 bg-surface p-1.5">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
           <SampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
@@ -158,8 +161,8 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
           {TABS.map(({ id, icon: Icon }, k) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={cx('relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-primary',
-                tab === id ? 'bg-surface-raised text-stone-900 ring-1 ring-stone-300' : k < idx ? 'text-stone-700 hover:text-stone-900' : 'text-stone-500 hover:text-stone-900')}>
-              <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : k < idx ? 'bg-primary-soft text-primary' : 'bg-stone-200/70 text-stone-500')}>
+                tab === id ? 'bg-surface-raised text-stone-900 ring-1 ring-stone-300' : 'text-stone-600 hover:text-stone-900')}>
+              <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : 'bg-stone-200/70 text-stone-500')}>
                 {tab === id ? <Icon size={14} aria-hidden /> : toLocaleDigits(String(k + 1), lang)}
               </span>
               {t(`editor.tab.${id}`)}
@@ -190,7 +193,7 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
 
         {tab === 'data' && guide && <GuideBanner prefix="intro" steps={TABS.map(({ id, icon }) => ({ id, icon, label: t(`editor.tab.${id}`), text: t(`intro.step.${id}`) }))} onSamples={() => setSamplesOpen(true)} onClose={() => setGuide(false)} />}
         {tab === 'data' && <DataPanel p={problem} update={update} errors={cellErrors} needed={needed} />}
-        {tab === 'weights' && <WeightsPanel p={problem} update={update} />}
+        {tab === 'weights' && <WeightsPanel p={problem} update={update} run={run} />}
         {tab === 'methods' && <MethodsPanel p={problem} update={update} />}
         {tab === 'solution' && (
           <Suspense fallback={<div className="h-64 rounded-2xl border border-stone-200 bg-surface" aria-busy="true" />}>

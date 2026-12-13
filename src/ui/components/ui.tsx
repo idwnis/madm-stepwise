@@ -117,12 +117,15 @@ export function Field({ label, children, hint, className }: { label: ReactNode; 
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label, size = 'md', className }: {
-  value: T; options: { value: T; text: ReactNode; title?: string }[]; onChange: (v: T) => void; label: string; size?: 'sm' | 'md'; className?: string;
+  value: T; options: { value: T; text: ReactNode; title?: string; label?: string }[]; onChange: (v: T) => void; label: string; size?: 'sm' | 'md'; className?: string;
 }) {
+  // an option is announced by its own name: `label`, else its text when that is plain. A `title` stays a tooltip and
+  // description, never the name (some browsers otherwise read the tooltip in place of a short label like «کیفی»)
+  const nameOf = (o: { text: ReactNode; label?: string }) => o.label ?? (typeof o.text === 'string' ? o.text : undefined);
   return (
     <div role="radiogroup" aria-label={label} className={cx('inline-flex rounded-xl bg-muted p-1 ring-1 ring-inset ring-border/70', className)}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} onClick={() => onChange(o.value)}
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} title={o.title} aria-label={nameOf(o)} aria-description={o.title} onClick={() => onChange(o.value)}
           className={cx('flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium outline-none transition-all duration-150 focus-visible:ring-4 focus-visible:ring-ring/20',
             size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm',
             value === o.value ? 'bg-surface-raised text-title ring-1 ring-stone-300' : 'text-muted-foreground hover:text-title')}>

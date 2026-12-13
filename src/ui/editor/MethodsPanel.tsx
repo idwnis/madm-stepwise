@@ -22,7 +22,7 @@ export function MethodsPanel({ p, update }: { p: Problem; update: Update }) {
       <Advisor p={p} update={update} />
       <Card title={t('editor.methods.title')}>
         <p className="mb-3 text-sm text-stone-600">{t('editor.methods.help')}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
           {METHODS.map((m) => (
             <ChoiceCard key={m} type="checkbox" checked={p.methods.includes(m)} onChange={() => toggle(m)} title={t(`method.${m}`)} description={t(`editor.method.desc.${m}`)} />
           ))}

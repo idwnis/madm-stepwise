@@ -151,7 +151,7 @@ export function MethodPanel({ p, update }: { p: ModmProblem; update: ModmUpdate 
   return (
     <div className="space-y-4">
       <Card title={t('modm.ui.method')}>
-        <div role="radiogroup" aria-label={t('modm.ui.method')} className="grid gap-2 sm:grid-cols-2">
+        <div role="radiogroup" aria-label={t('modm.ui.method')} className="grid gap-2 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
           {METHODS.map((id) => (
             <ChoiceCard key={id} name="modm-method" checked={p.method.id === id} title={t(`modm.method.${id}`)} description={t(`modm.method.${id}.desc`)}
               onChange={() => update((q) => (q.method.id === id ? q : { ...q, method: defaultMethod(q, id) }))} />

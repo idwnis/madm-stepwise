@@ -70,7 +70,7 @@ describe('MADM | MODM switch', () => {
 
   it('switching back keeps the MADM matrix and its undo history', async () => {
     render(<App />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های کتاب/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های چندشاخصه/ })); });
     await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: /خرید خودرو با سه روش/ })); });
     await toModm();
     expect(screen.queryAllByRole('textbox', { name: /پراید/ }).length).toBe(0);
@@ -229,13 +229,16 @@ describe('MADM | MODM switch', () => {
     await act(async () => { fireEvent.click(within(guide).getByRole('button', { name: 'مشاهده‌ی مثال‌ها' })); });
     const items = await screen.findAllByRole('menuitem');
     expect(items.length).toBeGreaterThan(5);
-    // picking an example closes the menu and loads it; the guide stays until it is closed
+    // picking an example closes the menu, loads it and closes the guide (its job is done)
     await act(async () => { fireEvent.click(items[2]!); });
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(screen.getByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeTruthy();
-    await act(async () => { fireEvent.click(within(guide).getByRole('button', { name: 'بستن راهنما' })); });
     expect(screen.queryByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeNull();
-    // a new problem brings it back
+    // a new problem brings it back, and its close button hides it
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'مسئله‌ی جدید' }).find((b) => !b.closest('[hidden]'))!); });
+    expect(screen.getByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'بستن راهنما' })); });
+    expect(screen.queryByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeNull();
+    // and a new problem brings it back again
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'مسئله‌ی جدید' }).find((b) => !b.closest('[hidden]'))!); });
     expect(screen.getByRole('heading', { name: 'چهار گام تا جواب چندهدفه' })).toBeTruthy();
   });

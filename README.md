@@ -72,7 +72,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 
 ## مثال‌های کتاب
 
-همه‌ی مثال‌ها با یک کلیک از منوی **«مثال‌های کتاب»** باز می‌شوند و نتیجه‌شان با کتاب تطبیق داده شده است.
+همه‌ی مثال‌ها با یک کلیک از منوی **«مثال‌های چندشاخصه»** (و در بخش چندهدفه، **«مثال‌های چندهدفه»**) باز می‌شوند و نتیجه‌شان با کتاب تطبیق داده شده است.
 
 | مثال | موضوع | روش | صفحه |
 |---|---|---|---|
@@ -175,7 +175,7 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 
 ## Textbook examples
 
-Every example opens with one click from the **Textbook examples** menu and is checked against the book.
+Every example opens with one click from the **Multi-attribute examples** menu (on the MODM side, **Multi-objective examples**) and is checked against the book.
 
 | Example | Topic | Method | Page |
 |---|---|---|---|

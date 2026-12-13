@@ -145,13 +145,16 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
     const s = MODM_SAMPLES.find((x) => x.id === id);
     if (!s) return;
     update(() => s.problem(lang));
+    // the guide's job is done once an example is open: it would only push the example's data down
+    setGuide(false);
     if (tab !== 'model') setTab('model');
     setToast(t('editor.loaded', { title: `${t(s.titleKey)} · ${t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}` }));
   };
 
   return (
     <div className="pb-8">
-      <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
+      {/* on phones the editing toolbar steps aside on the solution tab, where it has nothing to act on */}
+      <div className={cx('mx-auto max-w-6xl px-4 pt-3 print:hidden', tab === 'solution' && 'max-md:hidden')}>
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200 bg-surface p-1.5">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
           <ModmSampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
@@ -176,8 +179,8 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
             {TABS.map(({ id, icon: Icon }, k) => (
               <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
                 className={cx('relative flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-primary',
-                  tab === id ? 'bg-surface-raised text-stone-900 ring-1 ring-stone-300' : k < idx ? 'text-stone-700 hover:text-stone-900' : 'text-stone-500 hover:text-stone-900')}>
-                <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : k < idx ? 'bg-primary-soft text-primary' : 'bg-stone-200/70 text-stone-500')}>
+                  tab === id ? 'bg-surface-raised text-stone-900 ring-1 ring-stone-300' : 'text-stone-600 hover:text-stone-900')}>
+                <span className={cx('grid h-6 w-6 place-items-center rounded-lg text-xs tabular-nums transition-colors', tab === id ? 'bg-primary text-primary-foreground' : 'bg-stone-200/70 text-stone-500')}>
                   {tab === id ? <Icon size={14} aria-hidden /> : toLocaleDigits(String(k + 1), lang)}
                 </span>
                 {t(`modm.tab.${id}`)}

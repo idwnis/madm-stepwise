@@ -1,10 +1,29 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 
-/** KaTeX formula. Always rendered left-to-right (Latin digits), even inside Persian text. */
+const FA = '۰۱۲۳۴۵۶۷۸۹';
+
+/**
+ * Persian digits inside rendered KaTeX, so a formula's numbers match the tables around it (۰٫۸۳۸, not 0.838).
+ * Only the text between tags changes (never attributes or character entities); each number is wrapped
+ * in `.fa-num` so it is drawn in the Persian font, which KaTeX's own fonts lack. Letters stay Latin.
+ */
+export function persianDigits(html: string): string {
+  return html.replace(/>([^<]+)</g, (_, text: string) => '>' + text.split(/(&[#\w]+;)/).map((part) => (part.startsWith('&') && part.endsWith(';')
+    ? part
+    : part.replace(/\d+(?:\.\d+)?/g, (n) => `<span class="fa-num">${n.replace(/\d/g, (c) => FA[Number(c)]!).replace('.', '٫')}</span>`))).join('') + '<');
+}
+
+/** KaTeX formula. Always laid out left-to-right, even inside Persian text; in Persian its digits are Persian. */
 export function Formula({ latex, block = false }: { latex: string; block?: boolean }) {
-  const html = useMemo(() => katex.renderToString(latex, { displayMode: block, throwOnError: false, strict: false, output: 'html' }), [latex, block]);
+  const { i18n } = useTranslation();
+  const fa = i18n.language === 'fa';
+  const html = useMemo(() => {
+    const out = katex.renderToString(latex, { displayMode: block, throwOnError: false, strict: false, output: 'html' });
+    return fa ? persianDigits(out) : out;
+  }, [latex, block, fa]);
   return block
     ? <div className="formula-block py-1" dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />
     : <span dir="ltr" style={{ unicodeBidi: 'isolate' }} dangerouslySetInnerHTML={{ __html: html }} />;

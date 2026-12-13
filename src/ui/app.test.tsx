@@ -16,7 +16,7 @@ beforeEach(() => {
 
 /** Opens the textbook-examples menu and picks the item whose name matches. */
 const loadSample = async (name: RegExp) => {
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های کتاب/ })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /فهرست مثال‌های چندشاخصه/ })); });
   const item = await screen.findByRole('menuitem', { name });
   await act(async () => { fireEvent.click(item); });
 };
@@ -67,6 +67,37 @@ describe('app', () => {
     await loadSample(CARS);
     expect(screen.getAllByText(/بهترین گزینه/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('textbox', { name: /پراید/ }).length).toBeGreaterThan(0);
+    // the guide closes once an example is open
+    expect(screen.queryByRole('heading', { name: GUIDE })).toBeNull();
+  });
+
+  it('names each choice by its own label, not by its tooltip', () => {
+    render(<App />);
+    // «کیفی» carries a warning tooltip; it is still announced as «کیفی»
+    const qual = screen.getAllByRole('radio', { name: 'کیفی' });
+    expect(qual.length).toBeGreaterThan(0);
+    expect(qual[0]!.getAttribute('title')).toMatch(/خالی می‌کند/);
+    // direction is announced in words, not as "+" / "−"
+    expect(screen.getAllByRole('radio', { name: 'منفی (هزینه)' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('radio', { name: 'مثبت (سود)' }).length).toBeGreaterThan(0);
+    // the MADM | MODM switch too
+    expect(screen.getByRole('radio', { name: 'چندهدفه' })).toBeTruthy();
+  });
+
+  it('names the source in the footer without a chapter', () => {
+    render(<App />);
+    expect(screen.getByText('منبع: مومنی، «مباحث نوین تحقیق در عملیات»')).toBeTruthy();
+  });
+
+  it('shows the weights the chosen method gives, on the weights tab', async () => {
+    render(<App />);
+    await act(async () => { fireEvent.click(tab(/اوزان/)); });
+    expect(screen.getByText(/اوزان پس از تکمیل ورودی‌ها/)).toBeTruthy();
+    await loadSample(CARS);
+    expect(screen.queryByText(/اوزان پس از تکمیل ورودی‌ها/)).toBeNull();
+    const list = screen.getByText(/همین اوزان/).nextElementSibling as HTMLElement;
+    expect(within(list).getAllByRole('listitem').length).toBe(4);
+    expect(within(list).getByText('خدمات پس از فروش')).toBeTruthy();
   });
 
   it('switches to English and left-to-right', async () => {
@@ -109,7 +140,30 @@ describe('app', () => {
     await loadSample(MACHINE);
     await act(async () => { fireEvent.click(tab(/راه‌حل/)); });
     expect(await screen.findByText(/آلمان \(G\) انتخاب می‌شود/)).toBeTruthy();
+    // the steps start closed: the page opens on the answer
+    const toggles = screen.getAllByRole('button', { name: /نمایش مراحل/ });
+    expect(toggles.every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(document.querySelectorAll('[id^="step-"]').length).toBe(0);
+    // opening a method shows its steps
+    await act(async () => { fireEvent.click(toggles[0]!); });
+    expect(toggles[0]!.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getAllByText(/نرخ ناسازگاری|IR/).length).toBeGreaterThan(0);
+    // the contents list shows the steps of the open method only, and picking one marks it
+    const nav = screen.getByRole('navigation', { name: 'فهرست مراحل' });
+    const stepLinks = () => within(nav).queryAllByRole('listitem').map((li) => within(li).getByRole('button'));
+    const cards = () => document.querySelectorAll('[id^="step-"]').length;
+    expect(cards()).toBeGreaterThan(0);
+    expect(stepLinks().length).toBe(cards());
+    const last = stepLinks().at(-1)!;
+    await act(async () => { fireEvent.click(last); });
+    expect(last.getAttribute('aria-current')).toBe('location');
+    // closing the method takes its steps out of the list
+    await act(async () => { fireEvent.click(toggles[0]!); });
+    expect(stepLinks().length).toBe(0);
+    // and "Expand all" opens every method, each step listed once
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /باز کردن همه/ })); });
+    expect(screen.queryAllByRole('button', { name: /نمایش مراحل/ }).length).toBe(0);
+    expect(stepLinks().length).toBe(cards());
   });
 
   it('AHP examples label the cells fed by pairwise comparisons instead of leaving them empty', async () => {

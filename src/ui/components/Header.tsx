@@ -78,8 +78,9 @@ export function Header({ onStudy, studyOpen, side, onSide }: { onStudy: () => vo
       <a href={skipTo} className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-pop">{t('app.skip')}</a>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-5 pb-2 sm:flex-nowrap sm:gap-3 sm:pt-6">
         <Logo />
-        <div className="me-auto min-w-0">
-          <h1 className="truncate text-base font-bold leading-tight tracking-tight text-stone-900 sm:text-lg">{t(modm ? 'app.title.modm' : 'app.title')}</h1>
+        {/* the title shrinks (and wraps to two lines on phones) so the buttons beside it never drop to a row of their own */}
+        <div className="me-auto min-w-0 flex-1 basis-0">
+          <h1 className="line-clamp-2 text-[15px] font-bold leading-snug tracking-tight text-stone-900 sm:truncate sm:text-lg sm:leading-tight">{t(modm ? 'app.title.modm' : 'app.title')}</h1>
           <p className="hidden truncate text-[13px] text-stone-600 sm:block">{t(modm ? 'app.subtitle.modm' : 'app.subtitle')}</p>
         </div>
         {/* MADM | MODM: its own full-width row on phones, beside the title from sm up */}

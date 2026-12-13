@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { WEIGHT_KINDS, parseNumber, type Problem } from '../../problem/model';
+import type { RunResult } from '../../problem/run';
 import { formatNumber, toLocaleDigits } from '../../i18n';
 import { identity } from '../../problem/model';
 import { useSettings } from '../settings';
@@ -155,14 +156,43 @@ function GroupPairwise({ p, update }: { p: Problem; update: Update }) {
   );
 }
 
-export function WeightsPanel({ p, update }: { p: Problem; update: Update }) {
+/** The weights the current choice produces, live: no trip to the solution tab to see what entropy or AHP gave. */
+function WeightsPreview({ p, weights }: { p: Problem; weights: number[] | undefined }) {
+  const { t } = useTranslation();
+  const { lang, shown } = useSettings();
+  const sum = weights?.reduce((a, x) => a + x, 0) ?? 0;
+  const w = weights && weights.length === p.criteria.length && sum > 0 ? weights.map((x) => x / sum) : null;
+  const top = w ? Math.max(...w) : 0;
+  return (
+    <Card title={t('editor.weights.preview')}>
+      {!w ? <p className="text-sm text-stone-500">{t('editor.weights.preview.pending')}</p> : (
+        <>
+          <p className="mb-3 text-sm text-stone-600">{t('editor.weights.preview.help')}</p>
+          <ul className="max-w-2xl space-y-2" aria-live="polite">
+            {w.map((x, j) => (
+              <li key={j} className="grid grid-cols-[minmax(5rem,10rem)_1fr_4rem] items-center gap-3 text-sm">
+                <span className="truncate text-stone-800">{p.criteria[j]!.name || '—'}</span>
+                <span className="h-2.5 rounded-full bg-stone-100" aria-hidden>
+                  <span className={cx('block h-full rounded-full', x === top ? 'bg-primary' : 'bg-stone-400')} style={{ width: `${top > 0 ? (x / top) * 100 : 0}%` }} />
+                </span>
+                <span className="text-end tabular-nums text-stone-700">{formatNumber(x, lang, shown)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function WeightsPanel({ p, update, run }: { p: Problem; update: Update; run?: RunResult }) {
   const { t } = useTranslation();
   const W = p.weights;
   const setW = (patch: Partial<Problem['weights']>) => update((q) => ({ ...q, weights: { ...q.weights, ...patch } }));
   return (
     <div className="space-y-4">
       <Card title={t('editor.weights.title')}>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 sm:[&>:last-child:nth-child(odd)]:col-span-2">
           {WEIGHT_KINDS.map((k) => (
             <ChoiceCard key={k} name="weights" checked={W.kind === k} onChange={() => setW({ kind: k })}
               title={t(`editor.weights.kind.${k}`)} description={t(`editor.weights.desc.${k}`)} />
@@ -194,6 +224,7 @@ export function WeightsPanel({ p, update }: { p: Problem; update: Update }) {
         )}
         {W.kind === 'linmap' && <Preferences p={p} update={update} />}
       </Card>
+      {run && <WeightsPreview p={p} weights={run.weights} />}
     </div>
   );
 }
