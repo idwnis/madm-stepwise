@@ -60,10 +60,12 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 | **راه‌حل تشریحی** | کارت‌های شماره‌دار با فرمول‌های KaTeX، جدول‌های برجسته، «ایده‌ی روش» و نمودار امتیاز |
 | **گزارش تصمیم** | یک صفحه‌ی قابل چاپ با پیشنهاد نهایی، داده‌ها، وزن‌ها، رتبه‌ها و استواری |
 | **ذخیره و اشتراک** | ذخیره و بازکردن فایل مسئله، یا کپی پیوندی که همان مسئله را باز می‌کند |
-| **تصمیم‌گیری چندهدفه (MODM)** | ویرایشگر مدل با چند تابع هدف، محدودیت سیستمی و آرمان؛ متغیر صحیح با شاخه و کران؛ حل دقیق با کسرهای گویا؛ زبانه‌های مدل، آرمان‌ها، روش و راه‌حل |
+| **تصمیم‌گیری چندهدفه (MODM)** | ویرایشگر مدل با چند تابع هدف، محدودیت سیستمی و آرمان؛ متغیر صحیح با شاخه و کران؛ حل دقیق با کسرهای گویا؛ زبانه‌های مدل، آرمان‌ها، روش و راه‌حل؛ راهنمای سریع چهارگامی مانند بخش چندشاخصه |
 | **روش‌های MODM** | محدودیت ε، وزن‌دهی (با بی‌مقیاس‌سازی اختیاری)، اولویت مطلق، معیار جامع (p برابر ۱ یا ۲) و برنامه‌ریزی آرمانی با اولویت‌های پیشینی، به دو شیوه: جدول چنداولویتی و حل سطح‌به‌سطح، همراه با بررسی هم‌خوانی آن‌ها |
-| **راه‌حل MODM** | جدول‌های کامل سیمپلکس (بیگ‌ام یا دوفازی)، نمودار ناحیه‌ی شدنی و گوشه‌های مسئله‌های دومتغیره، و درخت شاخه و کران؛ هر جا مثال کتاب با داده‌های چاپ‌شده فرق دارد، یادداشتی برچسب‌دار کنار آن آمده است |
-| **مطالعه** | واژه‌نامه‌ی دوزبانه‌ی مفاهیم فصل اول و دوم، و آزمون خودسنجی ۴۳ پرسشی؛ هر دو با فیلتر فصل |
+| **راه‌حل MODM** | جدول‌های کامل سیمپلکس (بیگ‌ام یا دوفازی)، نمودار ناحیه‌ی شدنی و گوشه‌های مسئله‌های دومتغیره، و درخت شاخه و کران؛ فهرست مراحل در کنار صفحه برای پرش به هر کارت؛ هر جا مثال کتاب با داده‌های چاپ‌شده فرق دارد، یادداشتی برچسب‌دار کنار آن آمده است |
+| **درس‌نامه** | ۲۱ درس برای آمادگی امتحان (۱۴ درس فصل اول، ۷ درس فصل دوم)، هر درس با ایده‌ی روش، فرمول‌ها همراه با معنای نمادها و طرز استفاده، یک مثال حل‌شده که اعدادش با موتور برنامه بررسی شده، دام‌های امتحانی و پیوند به واژه‌نامه، آزمون و زبانه‌ی مربوط؛ علامت «خواندم» و پیشرفت ذخیره می‌شود |
+| **برگه‌ی فرمول** | همه‌ی ۵۱ فرمول درس‌ها در یک صفحه‌ی قابل چاپ، با جدول مقایسه‌ی روش‌ها (خروجی، ورودی لازم، نکته‌ی مهم) |
+| **واژه‌نامه و آزمون** | واژه‌نامه‌ی دوزبانه‌ی ۴۵ مفهوم فصل اول و دوم، و آزمون خودسنجی ۴۳ پرسشی؛ همه با فیلتر فصل |
 | **دقت محاسبه** | دقت کامل، یا گرد کردن در هر مرحله به ۲ تا ۶ رقم اعشار (۳ رقم، دقیقاً اعداد کتاب را می‌سازد) |
 | **ظاهر** | حالت روشن و تاریک، راست‌به‌چپ کامل، سازگار با موبایل و صفحه‌خوان |
 | **آفلاین** | پس از اولین بازدید، بدون اینترنت هم باز می‌شود؛ روی موبایل و رایانه قابل نصب است و نسخه‌های تازه را با یک کلیک دریافت می‌کند |
@@ -120,7 +122,9 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 <br />
 ۳. **روش:** محدودیت ε، وزن‌دهی، اولویت مطلق، معیار جامع یا برنامه‌ریزی آرمانی را انتخاب کنید.
 <br />
-۴. **راه‌حل:** جدول‌های سیمپلکس، نمودار ناحیه (برای دو متغیر)، درخت شاخه و کران و جواب نهایی را ببینید.
+۴. **راه‌حل:** جدول‌های سیمپلکس، نمودار ناحیه (برای دو متغیر)، درخت شاخه و کران و جواب نهایی را ببینید؛ با فهرست مراحل کنار صفحه به هر کارت بروید.
+
+**آمادگی امتحان:** دکمه‌ی «درس‌نامه، واژه‌نامه و آزمون» در سرصفحه، درس‌ها را باز می‌کند. درس‌ها را به ترتیب بخوانید و علامت «خواندم» بزنید، پیش از امتحان «برگه‌ی فرمول» را مرور یا چاپ کنید و با آزمون خودسنجی، خودتان را بسنجید.
 
 ## مجوز
 
@@ -159,10 +163,12 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 | **Worked solution** | Numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method and a score chart |
 | **Decision report** | One printable page with the recommendation, data, weights, rankings, robustness and caveats |
 | **Save and share** | Save / open problem files, or copy a link that opens the same problem |
-| **Multi-objective decisions (MODM)** | A model editor with several objectives, system constraints and goals; integer variables through branch and bound; exact rational arithmetic; model, goals, method and solution tabs |
+| **Multi-objective decisions (MODM)** | A model editor with several objectives, system constraints and goals; integer variables through branch and bound; exact rational arithmetic; model, goals, method and solution tabs; a four-step quick guide like the MADM side's |
 | **MODM methods** | ε-constraint, weighting (with optional normalization), absolute priorities, global criterion (p = 1 or 2) and goal programming with pre-emptive priorities, solved two ways (multi-priority tableau and level-by-level LPs) with an agreement check |
-| **MODM solution** | Full simplex tableaux (Big-M or two-phase), the feasible region and corner points of two-variable problems, and the branch-and-bound tree; where an example differs from the printed book, a labelled note says so |
-| **Study** | A bilingual glossary of the key terms of Chapters 1 and 2 and a 43-question self-check quiz, both with a chapter filter |
+| **MODM solution** | Full simplex tableaux (Big-M or two-phase), the feasible region and corner points of two-variable problems, and the branch-and-bound tree; a contents list beside the steps that jumps to any card; where an example differs from the printed book, a labelled note says so |
+| **Lessons** | 21 exam-revision lessons (14 for Chapter 1, 7 for Chapter 2), each with the idea of the method, its formulas with what every symbol means and how to use them, a worked example whose numbers are checked against the engine, exam traps, and links to the glossary, the quiz and the matching editor tab; read marks and progress are saved |
+| **Formula sheet** | All 51 lesson formulas on one printable page, with a table comparing the methods (output, required input, key point) |
+| **Glossary and quiz** | A bilingual glossary of 45 key terms from Chapters 1 and 2 and a 43-question self-check quiz, all with a chapter filter |
 | **Precision** | Full precision, or rounding at every step to 2–6 decimals (3 reproduces the textbook) |
 | **Look and feel** | Light and dark themes, full right-to-left support, mobile-friendly, screen-reader tested (axe) |
 | **Offline** | After the first visit it opens with no internet connection; installable on phones and desktops, with a one-click prompt when a new version is out |
@@ -215,7 +221,9 @@ These open from the **Chapter 2 examples** menu on the MODM side. Printed errata
 1. **Model:** enter the variables (continuous or integer), the objectives and the system constraints, or open a Chapter 2 example.
 2. **Goals:** for goal programming, set each goal's target, unwanted deviation, priority and weight.
 3. **Method:** pick ε-constraint, weighting, lexicographic, global criterion or goal programming.
-4. **Solution:** see the simplex tableaux, the region plot (for two variables), the branch-and-bound tree and the final answer.
+4. **Solution:** see the simplex tableaux, the region plot (for two variables), the branch-and-bound tree and the final answer; the contents list beside the steps takes you to any card.
+
+**Exam revision:** the **Lessons, glossary & quiz** button in the header opens the lessons. Read them in order and mark each one read, review or print the **Formula sheet** before the exam, and test yourself with the quiz.
 
 <p align="center"><img src="docs/solution-dark.png" alt="The AHP solution in dark mode, with weight sensitivity and robustness" width="820" /></p>
 
@@ -249,7 +257,7 @@ src/
 ├── problem/     the editable problem model, sharing and the pipeline runner
 ├── samples/     the textbook examples
 ├── i18n/        all wording, Persian and English
-├── study/       glossary and quiz
+├── study/       lessons, formula sheet data, glossary and quiz
 ├── components/  TailGrids UI components
 └── ui/          React screens: editor, solution, report, study (MODM screens in ui/modm)
 ```
