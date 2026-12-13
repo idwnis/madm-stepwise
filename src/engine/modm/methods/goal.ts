@@ -150,22 +150,22 @@ function runSequential(p: PriorityLP, priorities: number[], o: ModmOptions, befo
     const { sol } = solved;
     steps.push(solved.step);
     issues.push(...solved.issues);
+    // never unbounded (Min of non-negative weights over x, d ≥ 0): not optimal means infeasible
     if (sol.status !== 'optimal') return { ok: false, fail: failLP(sol, [...before, ...steps], issues) };
     achievement.push(sol.value!);
-    fixed.push({ coeffs: p.levels[k]!, rel: '<=', rhs: sol.value!, label: `P${priorities[k]}` });
     x = sol.x!;
+    // a level that weights nothing (no unwanted deviation) would fix the empty row 0 ≤ 0: skip it
+    if (p.levels[k]!.every(isZero)) {
+      solved.step.notes = [...(solved.step.notes ?? []), { key: 'modm.note.emptyLevel', params: { level: priorities[k]! } }];
+      continue;
+    }
+    fixed.push({ coeffs: p.levels[k]!, rel: '<=', rhs: sol.value!, label: `P${priorities[k]}` });
   }
   return { ok: true, x, achievement, steps, issues };
 }
 
 const achievementText = (a: Q[], priorities: number[], o: ModmOptions) => a.map((v, k) => `P${priorities[k]} = ${fmt(v, o)}`).join(', ');
 
-/**
- * Goal programming with pre-emptive priorities. Mode 'priorityTableau' (A)
- * solves one multi-priority tableau; 'sequential' (B) one LP per level;
- * 'both' runs A then B, reports A's solution and compares the two.
- * Integer variables go through branch-and-bound in either mode.
- */
 /** First problem in the goals' data (user input), or null. */
 function goalIssue(m: ModmModel): Issue | null {
   const n = m.varNames.length;
@@ -177,6 +177,12 @@ function goalIssue(m: ModmModel): Issue | null {
   return null;
 }
 
+/**
+ * Goal programming with pre-emptive priorities. Mode 'priorityTableau' (A)
+ * solves one multi-priority tableau; 'sequential' (B) one LP per level;
+ * 'both' runs A then B, reports A's solution and compares the two.
+ * Integer variables go through branch-and-bound in either mode.
+ */
 export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome<ModmResult> {
   if (m.goals.length === 0) return fail([err('modm.noGoals')]);
   const issue = goalIssue(m);
@@ -244,7 +250,7 @@ export function solveGoal(m: ModmModel, mode: GoalMode, o: ModmOptions): Outcome
     values: r.deviations!.map((d) => [fmt(d.minus, o), fmt(d.plus, o)]),
   });
   const unreachable = r.achievement!.flatMap((v, k) => (isZero(v) ? [] : [{ key: 'modm.goal.unreachable', params: { level: priorities[k]!, value: fmt(v, o) } }]));
-  if (unreachable.length) result.notes = unreachable;
+  if (unreachable.length) result.notes = [...(result.notes ?? []), ...unreachable];
   steps.push(result);
   return succeed(r, steps, issues);
 }

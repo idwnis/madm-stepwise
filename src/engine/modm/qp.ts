@@ -9,6 +9,13 @@
  * a zero step with all inequality multipliers ≥ 0 is optimal, otherwise the
  * most negative multiplier leaves; a non-zero step is cut at the first
  * blocking constraint, which joins the working set. Everything is exact (Q).
+ *
+ * Anti-cycling: at a degenerate point a zero step can add a constraint that a
+ * later iteration drops again. Once an iterate (point and working set) repeats,
+ * the rest of the run uses Bland-style lowest-index choices: the lowest-index
+ * constraint with a negative multiplier leaves, and ties among blocking
+ * constraints go to the lowest index (always the case). The iteration cap
+ * stays as the last resort.
  */
 import { add, cmp, div, isZero, mul, neg, q, sign, sub, toNumber, fromNumber, type Q } from './rational';
 import { solveLPLogged } from './tableau';
@@ -133,8 +140,13 @@ export function solveQPExact(H: Q[][], c: Q[], rows: LinRow[], mode: ArtificialM
   cons.forEach((con, i) => !con.eq && cmp(dot(con.a, x), con.b) === 0 && tryAdd(i));
 
   const steps: QPIteration<Q>[] = [];
+  const seen = new Set<string>();
+  let bland = false;
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
     W.sort((a, b) => a - b);
+    const key = `${W.join(',')}|${x.map((v) => `${v.n}/${v.d}`).join(',')}`;
+    if (seen.has(key)) bland = true;
+    seen.add(key);
     const k = W.length;
     const A = W.map((i) => cons[i]!.a);
     const g = H.map((row, i) => add(dot(row, x), c[i]!));
@@ -166,7 +178,8 @@ export function solveQPExact(H: Q[][], c: Q[], rows: LinRow[], mode: ArtificialM
       let worst = -1;
       W.forEach((i, idx) => {
         if (cons[i]!.eq || sign(lambda[idx]!) >= 0) return;
-        if (worst < 0 || cmp(lambda[idx]!, lambda[worst]!) < 0) worst = idx;
+        // W is ascending, so under Bland the first negative multiplier is the lowest index
+        if (worst < 0 || (!bland && cmp(lambda[idx]!, lambda[worst]!) < 0)) worst = idx;
       });
       if (worst < 0) {
         const value = add(mul(q(1, 2), dot(x, H.map((row) => dot(row, x)))), dot(c, x));

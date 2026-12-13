@@ -229,8 +229,9 @@ describe('plot step with integer variables', () => {
   it('notes that the region is the LP relaxation; a continuous model has no such note', () => {
     const plotNotes = (o: Outcome<ModmResult>) => o.steps.find((s) => s.id === 'plot')?.notes ?? []
     const w: ModmMethod = { id: 'weighting', weights: [q(1), q(0)], normalize: false }
-    expect(plotNotes(solveModm(intModel(), w, precise))).toEqual([{ key: 'modm.note.plotRelaxation' }])
-    expect(plotNotes(solveModm({ ...intModel(), integer: [false, false] }, w, precise))).toEqual([])
+    // (both also carry the corner-dominance note of every corner plot)
+    expect(plotNotes(solveModm(intModel(), w, precise))).toEqual([{ key: 'modm.note.cornerDominance' }, { key: 'modm.note.plotRelaxation' }])
+    expect(plotNotes(solveModm({ ...intModel(), integer: [false, false] }, w, precise))).toEqual([{ key: 'modm.note.cornerDominance' }])
   })
 })
 

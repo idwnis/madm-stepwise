@@ -105,7 +105,16 @@ export function failLP(sol: LPSolution, steps: Step[], issues: Issue[] = []): Ou
   return fail(hasError ? issues : [...issues, statusIssue(sol)!], steps);
 }
 
+/** Denominators beyond this make a fraction unreadable: such values are shown as decimals, with a note. */
+const LONG_DENOMINATOR = 10n ** 12n;
+
+/**
+ * The result table. When a reported value's exact denominator exceeds 10¹², a
+ * note says the values are still exact but shown as decimals (the engine never
+ * switches to floats).
+ */
 export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, o: ModmOptions, params: Params = {}): Step {
+  const long = [...r.x, ...r.objectives, ...(r.value ? [r.value] : [])].some((v) => v.d > LONG_DENOMINATOR);
   const rowLabels: LabelRef[] = [
     ...m.varNames.map((_, index): LabelRef => ({ kind: 'var', index })),
     ...m.objectives.map((_, index): LabelRef => ({ kind: 'obj', index })),
@@ -124,6 +133,7 @@ export function resultStep(m: ModmModel, r: ModmResult, explanationKey: string, 
       },
     ],
     explanation: { key: explanationKey, params: { ...params, ...(r.value ? { value: fmt(r.value, o) } : {}) } },
+    ...(long ? { notes: [{ key: 'modm.note.longFractions' }] } : {}),
   };
 }
 
@@ -134,13 +144,17 @@ export function finalResult(m: ModmModel, x: Q[], value?: Q): ModmResult {
 /** The 2-variable plot step, or null for any other number of variables. `x` is the method's chosen point. */
 export function plotStep(m: ModmModel, x: Q[]): Step | null {
   if (m.varNames.length !== 2) return null;
+  const notes: NonNullable<Step['notes']> = [];
+  // the corner table judges dominance at the corners only (points between them are not listed)
+  if (m.goals.length === 0) notes.push({ key: 'modm.note.cornerDominance' });
+  // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
+  if (m.integer.some(Boolean)) notes.push({ key: 'modm.note.plotRelaxation' });
   return {
     id: 'plot',
     titleKey: 'modm.step.plot',
     plot: regionPlot(m, [toNumber(x[0]!), toNumber(x[1]!)]),
     explanation: { key: m.goals.length > 0 ? 'modm.explain.plotGoal' : 'modm.explain.plot', params: {} },
-    // the region (and the dominance shown on it) is the LP relaxation's; the chosen point is integer
-    ...(m.integer.some(Boolean) ? { notes: [{ key: 'modm.note.plotRelaxation' }] } : {}),
+    ...(notes.length ? { notes } : {}),
   };
 }
 

@@ -38,16 +38,25 @@ export function weighting(m: ModmModel, method: Weighting, o: ModmOptions): Outc
     let scale = q(1);
     if (method.normalize) {
       const s = coeffs.reduce((acc, x) => add(acc, absQ(x)), q(0));
-      if (!isZero(s)) scale = s;
-      notes.push({ key: 'modm.note.normalized', params: { objective: f.name, scale: fmt(scale, o) } });
+      // an all-zero objective has no scale to remove: it is left as it is, with its own note
+      if (isZero(s)) notes.push({ key: 'modm.note.zeroObjective', params: { objective: f.name } });
+      else {
+        scale = s;
+        notes.push({ key: 'modm.note.normalized', params: { objective: f.name, scale: fmt(scale, o) } });
+      }
     }
     const w = div(weights[i]!, scale);
     c = c.map((cj, j) => add(cj, mul(w, coeffs[j] ?? q(0))));
   });
   if (o.rounding.mode === 'rounded') {
     const { decimals } = o.rounding;
+    const exact = c;
     c = c.map((cj) => roundQ(cj, decimals));
     notes.push({ key: 'modm.note.weightsRounded', params: { decimals } });
+    // rounding can erase a variable from the combined objective: say which
+    c.forEach((cj, j) => {
+      if (isZero(cj) && !isZero(exact[j]!)) notes.push({ key: 'modm.note.roundedToZero', params: { variable: m.varNames[j]!, decimals } });
+    });
   }
 
   const lp: LP = { sense: 'max', c, varNames: m.varNames, rows: m.system };

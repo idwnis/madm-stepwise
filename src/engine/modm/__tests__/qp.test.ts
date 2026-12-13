@@ -74,3 +74,18 @@ describe('global criterion p = 2 (Ex 2-5)', () => {
     expect(o.issues).toContainEqual(expect.objectContaining({ code: 'modm.zeroIdeal' }))
   })
 })
+
+describe('active set at degenerate points', () => {
+  const rows = (rs: [number[], LinRow['rel'], number][]): LinRow[] => rs.map(([co, rel, rhs]) => ({ coeffs: qs(...co), rel, rhs: fromNumber(rhs) }))
+  it('many constraints active at the optimum: min (x − 1)² + (y − 1)² → (1, 1)', () => {
+    const r = solveQP([[2, 0], [0, 2]], [-2, -2], rows([[[1, 1], '<=', 2], [[1, 0], '<=', 1], [[0, 1], '<=', 1], [[2, 1], '<=', 3], [[1, 2], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.x).toEqual([1, 1])
+  })
+  it('a degenerate start vertex with a linear objective (H = 0) does not loop', () => {
+    // vertex (0, 0) has x ≥ 0, y ≥ 0 and two rows through it active
+    const r = solveQP([[0, 0], [0, 0]], [-1, -1], rows([[[1, -1], '<=', 0], [[-1, 1], '<=', 0], [[1, 1], '<=', 4], [[1, 0], '<=', 3]]))
+    expect(r.status).toBe('optimal')
+    expect(r.value).toBe(-4)
+  })
+})

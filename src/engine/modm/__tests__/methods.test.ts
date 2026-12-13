@@ -89,6 +89,38 @@ describe('weighting (Ex 2-3)', () => {
   })
 })
 
+describe('weighting notes', () => {
+  const sys = ex2_3.model.system
+  const model = (objectives: ModmModel['objectives']): ModmModel => ({ ...ex2_3.model, objectives, system: sys })
+  const notesOf = (o: Outcome<ModmResult>) => o.steps.flatMap((s) => s.notes ?? [])
+  it('rounded mode: a combined coefficient rounded to 0 (exact one is not) is named', () => {
+    const m = model([{ name: 'f1', sense: 'max', coeffs: [q(1), q(1, 10000)] }])
+    const o = solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, book)
+    expect(notesOf(o)).toContainEqual({ key: 'modm.note.roundedToZero', params: { variable: ex2_3.model.varNames[1]!, decimals: 3 } })
+    // precise mode rounds nothing
+    expect(notesOf(solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, precise)).map((n) => n.key)).not.toContain('modm.note.roundedToZero')
+  })
+  it('normalize: an all-zero objective is not scaled and gets its own note', () => {
+    const m = model([ex2_3.model.objectives[0]!, { name: 'f0', sense: 'max', coeffs: [q(0), q(0)] }])
+    const o = solveModm(m, { id: 'weighting', weights: [q(1, 2), q(1, 2)], normalize: true }, precise)
+    const ns = notesOf(o)
+    expect(ns).toContainEqual({ key: 'modm.note.zeroObjective', params: { objective: 'f0' } })
+    expect(ns.filter((n) => n.key === 'modm.note.normalized').map((n) => n.params!.objective)).toEqual([ex2_3.model.objectives[0]!.name])
+  })
+})
+
+describe('very long exact fractions', () => {
+  it('a result whose denominator exceeds 10¹² gets a note (values stay exact)', () => {
+    const big = 10_000_000_000_037n
+    const m: ModmModel = { varNames: ['x1'], integer: [false], objectives: [{ name: 'f', sense: 'max', coeffs: [q(1)] }], system: [{ coeffs: [q(big)], rel: '<=', rhs: q(1) }], goals: [] }
+    const o = solveModm(m, { id: 'weighting', weights: [q(1)], normalize: false }, precise)
+    expect(eqQ(value(o).x[0], q(1n, big))).toBe(true)
+    const result = o.steps[o.steps.length - 1]!
+    expect(result.notes).toContainEqual({ key: 'modm.note.longFractions' })
+    expect(noteKeys(solveModm(ex2_3.model, ex2_3.method!, precise).steps)).not.toContain('modm.note.longFractions')
+  })
+})
+
 describe('absolute priority (Ex 2-4)', () => {
   it('order [1, 0]: stage 1 f2 = 5100, stage 2 adds 6x1 + 3x2 = 5100, f1 = 2800', () => {
     const o = solveModm(ex2_4.model, ex2_4.method!, precise)

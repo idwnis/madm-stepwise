@@ -67,15 +67,28 @@ export function feasiblePolygon(rows: LinRow[]): Pt[] {
 const isFar = (p: Pt) => p[0] >= BIG * 0.999 || p[1] >= BIG * 0.999;
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const cornerName = (i: number) => (i < 26 ? LETTERS[i]! : `${LETTERS[i % 26]}${Math.floor(i / 26)}`);
+/** Corner name of the i-th corner (0-based): A … Z, then AA, AB, …, ZZ, AAA (spreadsheet columns). */
+export function cornerName(i: number): string {
+  let s = '';
+  for (let n = i; n >= 0; n = Math.floor(n / 26) - 1) s = LETTERS[n % 26]! + s;
+  return s;
+}
 
-/** Exact coordinates of a corner: the intersection (Cramer) of two boundary lines through the float point. */
+/**
+ * Exact coordinates of a corner: the intersection (Cramer) of two boundary lines through the float point.
+ * A line counts as through the point when its residual is within a tolerance scaled by the row
+ * (|a| + |b| + |c|, as in the clipping), so large coefficients do not hide an active row.
+ */
 export function exactCorner(m: ModmModel, p: Pt): [Q, Q] {
+  const through = (l: { a: Q; b: Q; c: Q }) => {
+    const [a, b, c] = [toNumber(l.a), toNumber(l.b), toNumber(l.c)];
+    return Math.abs(a * p[0] + b * p[1] - c) <= 1e-6 * Math.max(1, Math.abs(a) + Math.abs(b) + Math.abs(c));
+  };
   const lines = [
     ...m.system.map((r) => ({ a: r.coeffs[0]!, b: r.coeffs[1]!, c: r.rhs })),
     { a: q(1), b: q(0), c: q(0) },
     { a: q(0), b: q(1), c: q(0) },
-  ].filter((l) => Math.abs(toNumber(l.a) * p[0] + toNumber(l.b) * p[1] - toNumber(l.c)) <= 1e-6 * Math.max(1, Math.abs(toNumber(l.c))));
+  ].filter(through);
   for (let i = 0; i < lines.length; i++)
     for (let j = i + 1; j < lines.length; j++) {
       const u = lines[i]!;
@@ -148,7 +161,11 @@ export function cornerTable(m: ModmModel): RegionPlot['corners'] {
   return ordered.map((x, i) => ({ name: cornerName(i), x, f: f[i]!, status: status[i]! }));
 }
 
-/** Half-planes of the goal's satisfied side, from its unwanted deviations. */
+/**
+ * Half-planes of the goal's satisfied side, from its unwanted deviations. A goal
+ * with neither deviation unwanted accepts every point (both sides are fine), so
+ * it does not cut the region: that is correct, not a missing case.
+ */
 function goalHalves(g: Goal): Half[] {
   const a = num(g, 0);
   const b = num(g, 1);
@@ -199,10 +216,12 @@ export function regionPlot(m: ModmModel, chosen?: Pt): RegionPlot {
     }),
   ];
 
-  // box: far enough to hold every finite vertex, axis intercept and the chosen point
+  // box: far enough to hold every finite vertex (of the system region and of each goal region),
+  // axis intercept and the chosen point; a vertex at the far edge only marks an open direction
+  const goalVertices = goalMode ? goalRegions(m).flatMap((r) => r.points) : [];
   const xs: number[] = [];
   const ys: number[] = [];
-  for (const p of [...system.filter((p) => !isFar(p)), ...(chosen ? [chosen] : [])]) (xs.push(p[0]), ys.push(p[1]));
+  for (const p of [...system, ...goalVertices].filter((p) => !isFar(p)).concat(chosen ? [chosen] : [])) (xs.push(p[0]), ys.push(p[1]));
   for (const l of lines) {
     if (Math.abs(l.a) > EPS && l.c / l.a > 0) xs.push(l.c / l.a);
     if (Math.abs(l.b) > EPS && l.c / l.b > 0) ys.push(l.c / l.b);
