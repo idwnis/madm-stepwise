@@ -70,6 +70,10 @@
   --shadow-pop: 0 10px 30px -10px oklch(0.25 0.04 255 / 0.3);
 }
 
+/* the light theme says so: the <meta name="color-scheme" content="light dark"> alone would let native
+   controls (checkboxes, radios, scrollbars) follow a dark OS and paint black on the light page */
+html { color-scheme: light; }
+
 html.dark {
   color-scheme: dark;
 
