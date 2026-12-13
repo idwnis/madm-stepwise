@@ -166,6 +166,22 @@ describe('MADM | MODM switch', () => {
     expect(document.title).toMatch(/^تصمیم‌گیری چندشاخصه/);
   });
 
+  it('removing a row removes its own inputs: the rows below keep theirs (stable keys)', async () => {
+    render(<App />);
+    await toModm();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن تابع هدف' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن تابع هدف' })); });
+    const third = screen.getByRole('textbox', { name: 'ضریب x1 در f3' });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'حذف تابع هدف f1' })); });
+    // f3's input is the same DOM element, now in the second row
+    expect(screen.getByRole('textbox', { name: 'ضریب x1 در f3' })).toBe(third);
+    expect(third.isConnected).toBe(true);
+    // undo brings f1 back in front, and f3 still keeps its element
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'بازگشت' })); });
+    expect(screen.getByRole('textbox', { name: 'ضریب x1 در f1' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'ضریب x1 در f3' })).toBe(third);
+  });
+
   it('the model tab lists the decision variables first', async () => {
     render(<App />);
     await toModm();

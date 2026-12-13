@@ -11,6 +11,7 @@ import { NumCell, RelSelect, badNumber, nextName } from './cells';
 import { parseQ } from '../../engine/modm/rational';
 import { goalLabel, varLabel } from './ModelPanel';
 import type { ModmUpdate } from './useModmProblem';
+import { rowKeys } from './rowKeys';
 
 const CHECK = 'h-4 w-4 accent-[var(--color-primary)]';
 const CAPTION = 'text-[11px] text-stone-500';
@@ -50,6 +51,7 @@ export function GoalsPanel({ p, update }: { p: ModmProblem; update: ModmUpdate }
   // a bad weight is always shown, so the error it counts can be seen and fixed
   const badWeight = p.goals.some((g) => (g.unwantedMinus && badNumber(g.weightMinus)) || (g.unwantedPlus && badNumber(g.weightPlus)));
   const showWeights = shared || weightsOpen || badWeight;
+  const keys = rowKeys(p);
   const set = (i: number, f: (g: ModmProblemGoal) => ModmProblemGoal, coalesce?: string) =>
     update((q) => ({ ...q, goals: q.goals.map((g, k) => (k === i ? f(g) : g)) }), coalesce);
 
@@ -68,7 +70,7 @@ export function GoalsPanel({ p, update }: { p: ModmProblem; update: ModmUpdate }
         {p.goals.map((g, i) => {
           const name = goalLabel(p, i);
           return (
-            <li key={i} className="rounded-xl border border-stone-200 bg-stone-50/60 p-3">
+            <li key={keys.goals[i]} className="rounded-xl border border-stone-200 bg-stone-50/60 p-3">
               <div className="flex items-center gap-2">
                 <input value={g.name} dir="ltr" autoComplete="off" aria-label={t('modm.ui.goalName', { no: toLocaleDigits(String(i + 1), lang) })}
                   className="h-9 w-20 rounded-md border border-stone-200 bg-surface px-2 text-center font-medium text-stone-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
@@ -83,7 +85,7 @@ export function GoalsPanel({ p, update }: { p: ModmProblem; update: ModmUpdate }
               {/* left-hand side, then relation + target kept together: one wrapped row that reads like the goal's equation */}
               <div className="mt-2 flex flex-wrap items-end gap-1.5" dir="ltr">
                 {p.variables.map((_, k) => (
-                  <label key={k} className="flex w-20 flex-col items-center gap-0.5">
+                  <label key={keys.variables[k]} className="flex w-20 flex-col items-center gap-0.5">
                     <span className={CAPTION} aria-hidden>{varLabel(p, k)}</span>
                     <NumCell value={g.coeffs[k] ?? ''} label={t('modm.ui.coeff', { var: varLabel(p, k), row: name })}
                       onChange={(x) => set(i, (h) => ({ ...h, coeffs: h.coeffs.map((c, j) => (j === k ? x : c)) }), `goal-${i}-${k}`)} />

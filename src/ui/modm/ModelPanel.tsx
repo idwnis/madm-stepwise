@@ -7,6 +7,7 @@ import { useSettings } from '../settings';
 import { Button, Card, IconButton, TextInput } from '../components/ui';
 import { NumCell, RelSelect, nextName } from './cells';
 import type { ModmUpdate } from './useModmProblem';
+import { rowKeys } from './rowKeys';
 
 type Props = { p: ModmProblem; update: ModmUpdate };
 
@@ -20,13 +21,14 @@ const TH = 'border-b border-stone-200 bg-stone-100 px-2 py-2 text-center text-xs
 function Variables({ p, update }: Props) {
   const { t } = useTranslation();
   const { lang } = useSettings();
+  const keys = rowKeys(p);
   return (
     <Card title={t('modm.ui.variables')}
       action={<Button size="sm" onClick={() => update((q) => addVariable(q, nextName('x', q.variables.map((v) => v.name))))}><Plus size={16} />{t('modm.ui.addVariable')}</Button>}>
       <p className="mb-3 text-sm leading-6 text-stone-600">{t('modm.ui.variablesHelp')}</p>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {p.variables.map((v, k) => (
-          <li key={k} className="flex items-center gap-2">
+          <li key={keys.variables[k]} className="flex items-center gap-2">
             <TextInput value={v.name} dir="ltr" className="!h-9 min-w-0 flex-1" aria-invalid={!v.name.trim()}
               aria-label={t('modm.ui.varName', { no: toLocaleDigits(String(k + 1), lang) })}
               onChange={(e) => { const x = e.target.value; update((q) => ({ ...q, variables: setAt(q.variables, k, { ...q.variables[k]!, name: x }) }), `var-${k}`); }} />
@@ -48,6 +50,7 @@ function Variables({ p, update }: Props) {
 function Objectives({ p, update }: Props) {
   const { t } = useTranslation();
   const { lang } = useSettings();
+  const keys = rowKeys(p);
   return (
     <Card title={t('modm.ui.objectives')}
       action={<Button size="sm" onClick={() => update((q) => addObjective(q, nextName('f', q.objectives.map((o) => o.name))))}><Plus size={16} />{t('modm.ui.addObjective')}</Button>}>
@@ -58,13 +61,13 @@ function Objectives({ p, update }: Props) {
             <tr>
               <th scope="col" className={TH}>{t('modm.ui.name')}</th>
               <th scope="col" className={TH}>{t('modm.ui.senseShort')}</th>
-              {p.variables.map((_, k) => <th key={k} scope="col" className={TH} dir="ltr">{varLabel(p, k)}</th>)}
+              {p.variables.map((_, k) => <th key={keys.variables[k]} scope="col" className={TH} dir="ltr">{varLabel(p, k)}</th>)}
               <th className={TH}><span className="sr-only">{t('editor.remove')}</span></th>
             </tr>
           </thead>
           <tbody>
             {p.objectives.map((o, i) => (
-              <tr key={i}>
+              <tr key={keys.objectives[i]}>
                 <td className="border-b border-stone-100 p-1">
                   <input value={o.name} dir="ltr" autoComplete="off" aria-label={t('modm.ui.objName', { no: toLocaleDigits(String(i + 1), lang) })}
                     className="h-9 w-20 rounded-md border border-stone-200 bg-surface px-2 text-center font-medium text-stone-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
@@ -79,7 +82,7 @@ function Objectives({ p, update }: Props) {
                   </select>
                 </td>
                 {p.variables.map((_, k) => (
-                  <td key={k} className="border-b border-stone-100 p-1">
+                  <td key={keys.variables[k]} className="border-b border-stone-100 p-1">
                     <NumCell value={o.coeffs[k] ?? ''} label={t('modm.ui.coeff', { var: varLabel(p, k), row: objLabel(p, i) })}
                       onChange={(x) => update((q) => ({ ...q, objectives: setAt(q.objectives, i, { ...q.objectives[i]!, coeffs: setAt(q.objectives[i]!.coeffs, k, x) }) }), `obj-${i}-${k}`)} />
                   </td>
@@ -101,6 +104,7 @@ function System({ p, update }: Props) {
   const { t } = useTranslation();
   const { lang } = useSettings();
   const rowName = (i: number) => t('modm.ui.constraint', { no: toLocaleDigits(String(i + 1), lang) });
+  const keys = rowKeys(p);
   return (
     <Card title={t('modm.ui.system')}
       action={<Button size="sm" onClick={() => update((q) => addConstraint(q))}><Plus size={16} />{t('modm.ui.addConstraint')}</Button>}>
@@ -111,7 +115,7 @@ function System({ p, update }: Props) {
             <thead>
               <tr>
                 <th className={TH}><span className="sr-only">{t('modm.ui.system')}</span></th>
-                {p.variables.map((_, k) => <th key={k} scope="col" className={TH} dir="ltr">{varLabel(p, k)}</th>)}
+                {p.variables.map((_, k) => <th key={keys.variables[k]} scope="col" className={TH} dir="ltr">{varLabel(p, k)}</th>)}
                 <th scope="col" className={TH}>{t('modm.ui.relShort')}</th>
                 <th scope="col" className={TH}>{t('modm.ui.rhsShort')}</th>
                 <th className={TH}><span className="sr-only">{t('editor.remove')}</span></th>
@@ -119,10 +123,10 @@ function System({ p, update }: Props) {
             </thead>
             <tbody>
               {p.system.map((r, i) => (
-                <tr key={i}>
+                <tr key={keys.system[i]}>
                   <th scope="row" className="whitespace-nowrap border-b border-stone-100 px-2 text-start text-xs font-medium text-stone-500">{rowName(i)}</th>
                   {p.variables.map((_, k) => (
-                    <td key={k} className="border-b border-stone-100 p-1">
+                    <td key={keys.variables[k]} className="border-b border-stone-100 p-1">
                       <NumCell value={r.coeffs[k] ?? ''} label={t('modm.ui.coeff', { var: varLabel(p, k), row: rowName(i) })}
                         onChange={(x) => update((q) => ({ ...q, system: setAt(q.system, i, { ...q.system[i]!, coeffs: setAt(q.system[i]!.coeffs, k, x) }) }), `sys-${i}-${k}`)} />
                     </td>

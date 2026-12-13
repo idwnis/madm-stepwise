@@ -1,10 +1,9 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Goal, Link2, Redo2, Sigma, SquareFunction, Trophy, Undo2 } from 'lucide-react';
 import { emptyModm, type ModmProblem } from '../../problem/modm/model';
 import { runModm, type ModmRun } from '../../problem/modm/run';
 import { encodeProblem, fromJSON, isModm, toJSON } from '../../problem/share';
-import type { EngineOptions } from '../../engine/core/types';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
 import { Button, IconButton, cx } from '../components/ui';
@@ -54,21 +53,23 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   const fileInput = useRef<HTMLInputElement>(null);
 
   // A cold load straight onto the solution tab (a link or a reload of #modm/solution) paints the page
-  // first and solves just after, so even a slow solve never blocks the first paint.
+  // first and solves just after, so even a slow solve never blocks the first paint: the timer is set from
+  // an animation frame, i.e. it fires after the frame has been painted.
   const [solveReady, setSolveReady] = useState(() => tab !== 'solution');
   useEffect(() => {
     if (solveReady) return;
-    const id = setTimeout(() => setSolveReady(true), 0);
-    return () => clearTimeout(id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => setSolveReady(true), 0); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [solveReady]);
 
-  // solved only while the solution tab is open, and only again when the problem or the options change
-  const cache = useRef<{ p: ModmProblem; o: EngineOptions; r: ModmRun } | null>(null);
-  let run: ModmRun | null = null;
-  if (tab === 'solution' && solveReady) {
-    if (cache.current?.p !== problem || cache.current.o !== opts) cache.current = { p: problem, o: opts, r: runModm(problem, { ...opts, artificial: problem.artificial }) };
-    run = cache.current.r;
-  }
+  // solved only while the solution tab is open, and only again when the problem or the options change:
+  // one lazy solve per (problem, options), so leaving the tab and coming back does not solve again
+  const solve = useMemo(() => {
+    let r: ModmRun | undefined;
+    return () => (r ??= runModm(problem, opts));
+  }, [problem, opts]);
+  const run: ModmRun | null = tab === 'solution' && solveReady ? solve() : null;
 
   const setTab = (id: ModmTab) => {
     if (id !== tab) history.pushState(null, '', `#modm/${id}`);

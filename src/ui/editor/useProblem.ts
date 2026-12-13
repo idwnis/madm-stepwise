@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useUndoable } from '../useUndoable';
 import { blankProblem, problemSchema, type Problem } from '../../problem/model';
 
 const KEY = 'madm.problem.v1';
-const LIMIT = 100;
 
 type DefaultNames = Parameters<typeof blankProblem>[0];
 
@@ -19,36 +18,10 @@ function load(names: DefaultNames): Problem {
 }
 
 /**
- * Editor state with undo / redo and automatic saving to localStorage.
+ * Editor state with undo / redo and automatic saving to localStorage (see `useUndoable`).
  * Typing in one field merges into a single undo entry (`coalesce` key) so undo is not one keystroke at a time.
  */
 export function useProblem(names: DefaultNames) {
-  const [state, setState] = useState(() => ({ past: [] as Problem[], present: load(names), future: [] as Problem[] }));
-  const lastKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    const id = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(state.present)), 250);
-    return () => clearTimeout(id);
-  }, [state.present]);
-
-  const update = useCallback((f: (p: Problem) => Problem, coalesce?: string) => {
-    setState((s) => {
-      const next = f(s.present);
-      if (next === s.present) return s;
-      const merge = coalesce !== undefined && coalesce === lastKey.current;
-      lastKey.current = coalesce ?? null;
-      return { past: merge ? s.past : [...s.past, s.present].slice(-LIMIT), present: next, future: [] };
-    });
-  }, []);
-
-  const undo = useCallback(() => {
-    lastKey.current = null;
-    setState((s) => (s.past.length ? { past: s.past.slice(0, -1), present: s.past.at(-1)!, future: [s.present, ...s.future] } : s));
-  }, []);
-  const redo = useCallback(() => {
-    lastKey.current = null;
-    setState((s) => (s.future.length ? { past: [...s.past, s.present], present: s.future[0]!, future: s.future.slice(1) } : s));
-  }, []);
-
-  return { problem: state.present, update, undo, redo, canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
+  const { value, ...rest } = useUndoable<Problem>(KEY, () => load(names));
+  return { problem: value, ...rest };
 }

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { useUndoable } from '../useUndoable';
+import { carryRowKeys } from './rowKeys';
 import { emptyModm, modmProblemSchema, type ModmProblem } from '../../problem/modm/model';
 
 const KEY = 'modm-problem-v1';
-const LIMIT = 100;
 
 /** The saved MODM problem, or the small starter model. */
 function load(): ModmProblem {
@@ -17,38 +18,15 @@ function load(): ModmProblem {
 }
 
 /**
- * MODM editor state with undo / redo and automatic saving to localStorage (mirrors `useProblem`).
+ * MODM editor state with undo / redo and automatic saving to localStorage (the same `useUndoable` as MADM).
  * Typing in one field merges into a single undo entry (`coalesce` key).
  */
 export function useModmProblem() {
-  const [state, setState] = useState(() => ({ past: [] as ModmProblem[], present: load(), future: [] as ModmProblem[] }));
-  const lastKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    const id = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(state.present)), 250);
-    return () => clearTimeout(id);
-  }, [state.present]);
-
-  const update = useCallback((f: (p: ModmProblem) => ModmProblem, coalesce?: string) => {
-    setState((s) => {
-      const next = f(s.present);
-      if (next === s.present) return s;
-      const merge = coalesce !== undefined && coalesce === lastKey.current;
-      lastKey.current = coalesce ?? null;
-      return { past: merge ? s.past : [...s.past, s.present].slice(-LIMIT), present: next, future: [] };
-    });
-  }, []);
-
-  const undo = useCallback(() => {
-    lastKey.current = null;
-    setState((s) => (s.past.length ? { past: s.past.slice(0, -1), present: s.past.at(-1)!, future: [s.present, ...s.future] } : s));
-  }, []);
-  const redo = useCallback(() => {
-    lastKey.current = null;
-    setState((s) => (s.future.length ? { past: [...s.past, s.present], present: s.future[0]!, future: s.future.slice(1) } : s));
-  }, []);
-
-  return { problem: state.present, update, undo, redo, canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
+  const { value, update: raw, ...rest } = useUndoable<ModmProblem>(KEY, load);
+  // every edit hands the rows it kept their React keys (see rowKeys.ts)
+  const update = useCallback((f: (p: ModmProblem) => ModmProblem, coalesce?: string) =>
+    raw((p) => { const next = f(p); carryRowKeys(p, next); return next; }, coalesce), [raw]);
+  return { problem: value, update, ...rest };
 }
 
 export type ModmUpdate = ReturnType<typeof useModmProblem>['update'];
