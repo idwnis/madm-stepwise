@@ -153,6 +153,8 @@ describe('app', () => {
   it('opens the glossary and the quiz, answers a question and returns to the editor', async () => {
     const { container } = render(<App />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const studyTab = await screen.findByRole('radio', { name: 'واژه‌نامه' }, { timeout: 12000 });
+    await act(async () => { fireEvent.click(studyTab); });
     expect(await screen.findByText(/فرایند تحلیل سلسله‌مراتبی/)).toBeTruthy();
     expect(location.hash).toBe('#glossary');
     const r1 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
@@ -165,11 +167,13 @@ describe('app', () => {
     const r2 = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
     expect(r2.violations.map((v) => v.id)).toEqual([]);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به مسئله/ })); });
-  });
+  }, 20000);
 
   it('filters the study pages by chapter and links a chapter 2 term to the MODM goals tab', async () => {
     const { container } = render(<App />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const studyTab = await screen.findByRole('radio', { name: 'واژه‌نامه' }, { timeout: 4000 });
+    await act(async () => { fireEvent.click(studyTab); });
     const group = await screen.findByRole('radiogroup', { name: 'فیلتر فصل' });
     expect(within(group).getByRole('radio', { name: 'همه' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/فرایند تحلیل سلسله‌مراتبی/)).toBeTruthy();
@@ -214,6 +218,8 @@ describe('app', () => {
   it('a #modm/goals link from the glossary, opened on the MADM side, lands on the MODM goals tab', async () => {
     render(<App />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const studyTab = await screen.findByRole('radio', { name: 'واژه‌نامه' }, { timeout: 4000 });
+    await act(async () => { fireEvent.click(studyTab); });
     const group = await screen.findByRole('radiogroup', { name: 'فیلتر فصل' });
     await act(async () => { fireEvent.click(within(group).getByRole('radio', { name: 'فصل ۲' })); });
     const link = document.querySelector('#term-goal a') as HTMLAnchorElement;
@@ -222,6 +228,65 @@ describe('app', () => {
     await act(async () => { dispatchEvent(new PopStateEvent('popstate')); });
     expect(await screen.findByRole('heading', { name: 'آرمان‌ها' }, { timeout: 4000 })).toBeTruthy();
     expect(location.hash).toBe('#modm/goals');
+  });
+
+  it('opens the lessons first, marks a lesson read (kept after a remount), goes to its quiz questions and back', async () => {
+    localStorage.removeItem('madm.lessons.v1');
+    const { container, unmount } = render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    expect(location.hash).toBe('#lessons');
+    expect(await screen.findByRole('heading', { name: 'مفاهیم پایه‌ی تصمیم‌گیری چندمعیاره' }, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText(/۰ از ۲۱ درس خوانده شده/)).toBeTruthy();
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    // open TOPSIS from the contents, mark it read
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^۹\s*روش TOPSIS/ })); });
+    const card = screen.getByRole('article', { name: 'روش TOPSIS' });
+    expect(within(card).getByText('دام‌های امتحانی')).toBeTruthy();
+    await act(async () => { fireEvent.click(within(card).getByRole('button', { name: 'خواندم' })); });
+    expect(screen.getByText(/۱ از ۲۱ درس خوانده شده/)).toBeTruthy();
+    // next lesson
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'درس بعدی' })); });
+    expect(screen.getByRole('article', { name: 'روش ELECTRE' })).toBeTruthy();
+    // the chapter filter applies to the lessons
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'فصل ۲' })); });
+    expect(screen.getByText(/۰ از ۷ درس خوانده شده/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /روش TOPSIS/ })).toBeNull();
+    // a lesson's quiz button opens the quiz at its question
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /پرسش آزمون درباره‌ی این درس/ })); });
+    expect(location.hash).toBe('#quiz');
+    expect((scroll.mock.contexts.at(-1) as Element).id).toBe('question-34');
+    unmount();
+    // read marks survive
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    const studyTab = await screen.findByRole('radio', { name: 'درس‌نامه' }, { timeout: 4000 });
+    await act(async () => { fireEvent.click(studyTab); });
+    expect(await screen.findByText(/۱ از ۲۱ درس خوانده شده/)).toBeTruthy();
+  });
+
+  it('a broken saved lesson state does not break the lessons', async () => {
+    localStorage.setItem('madm.lessons.v1', '{"read": 5, "current": 7');
+    render(<App />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /واژه‌نامه و آزمون/ })); });
+    expect(await screen.findByText(/۰ از ۲۱ درس خوانده شده/, {}, { timeout: 4000 })).toBeTruthy();
+    localStorage.removeItem('madm.lessons.v1');
+  });
+
+  it('opens the formula sheet from its address, with the method table and no accessibility violations', async () => {
+    history.replaceState(null, '', '#formulas');
+    const { container } = render(<App />);
+    expect(await screen.findByRole('heading', { name: 'مقایسه‌ی روش‌ها' }, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: 'TOPSIS' })).toBeTruthy();
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThan(40);
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'فصل ۱' })); });
+    expect(screen.queryByRole('rowheader', { name: 'برنامه‌ریزی آرمانی' })).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /بازگشت به مسئله/ })); });
+    expect(document.getElementById('study')).toBeNull();
   });
 
   it('opens the decision report, with robustness and no accessibility violations, and goes back', async () => {

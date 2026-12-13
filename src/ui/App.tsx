@@ -6,6 +6,8 @@ import { Header } from './components/Header';
 import { EditorPage } from './EditorPage';
 import { OfflineNotice } from './offline';
 import type { StudyView } from './study/StudyPage';
+
+const STUDY_HASHES: readonly string[] = ['lessons', 'formulas', 'glossary', 'quiz'];
 import { decodeProblem, isModm } from '../problem/share';
 import type { Problem } from '../problem/model';
 import type { ModmProblem } from '../problem/modm/model';
@@ -34,7 +36,7 @@ function Footer({ side }: { side: Side }) {
 
 const studyFromHash = (): StudyView | null => {
   const h = location.hash.slice(1);
-  return h === 'glossary' || h === 'quiz' ? h : null;
+  return STUDY_HASHES.includes(h) ? (h as StudyView) : null;
 };
 
 export function App() {
@@ -100,7 +102,7 @@ export function App() {
   };
   return (
     <SettingsProvider>
-      <Header onStudy={() => openStudy('glossary')} studyOpen={!!study} side={side} onSide={(s) => showSide(s)} />
+      <Header onStudy={() => openStudy('lessons')} studyOpen={!!study} side={side} onSide={(s) => showSide(s)} />
       <div hidden={!!study || side !== 'madm'}>
         <EditorPage active={!study && side === 'madm'} incoming={madmIn} onOpenElsewhere={(q, m) => deliver(q, m)} />
       </div>

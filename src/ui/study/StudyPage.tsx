@@ -6,13 +6,14 @@ import { QUIZ, type Question } from '../../study/quiz';
 import { toLocaleDigits, type Lang } from '../../i18n';
 import { rich } from '../components/RichText';
 import { Badge, Button, Card, Segmented, TextInput, cx } from '../components/ui';
+import { FormulaSheet, LessonsView, type ChapterFilter } from './Lessons';
 
-export type StudyView = 'glossary' | 'quiz';
-type ChapterFilter = 'all' | '1' | '2';
+export type StudyView = 'lessons' | 'formulas' | 'glossary' | 'quiz';
+export const STUDY_VIEWS: readonly StudyView[] = ['lessons', 'formulas', 'glossary', 'quiz'];
 const inFilter = (chapter: 1 | 2, f: ChapterFilter) => f === 'all' || String(chapter) === f;
 const QUIZ_KEY = 'madm.quiz.v1';
 
-/** Glossary and self-check quiz. `onBack` returns to the problem editor. */
+/** Lessons, formula sheet, glossary and self-check quiz. `onBack` returns to the problem editor. */
 export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (v: StudyView) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const [chapter, setChapter] = useState<ChapterFilter>('all');
@@ -31,16 +32,34 @@ export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (
     document.getElementById(`term-${pendingTerm}`)?.scrollIntoView({ block: 'center' });
     setPendingTerm(null);
   }, [pendingTerm, view, chapter]);
+  /** A quiz question to scroll to once the quiz has rendered it (from a lesson). */
+  const [pendingQuestion, setPendingQuestion] = useState<number | null>(null);
+  const toQuestion = (id: number) => {
+    const q = QUIZ.find((x) => x.id === id);
+    if (q && !inFilter(q.chapter, chapter)) setChapter(String(q.chapter) as ChapterFilter);
+    onView('quiz');
+    setPendingQuestion(id);
+  };
+  useEffect(() => {
+    if (pendingQuestion === null || view !== 'quiz') return;
+    document.getElementById(`question-${pendingQuestion}`)?.scrollIntoView({ block: 'center' });
+    setPendingQuestion(null);
+  }, [pendingQuestion, view, chapter]);
   return (
     <main id="study" className="mx-auto max-w-3xl px-4 pb-16 pt-4 md:pt-6">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <Button size="sm" variant="ghost" onClick={onBack}><ArrowLeft size={16} className="rtl:-scale-x-100" />{t('study.back')}</Button>
-        <Segmented className="ms-auto" label={t('study.title')} value={view} onChange={onView}
-          options={[{ value: 'glossary', text: t('study.glossary') }, { value: 'quiz', text: t('study.quiz') }]} />
+        <div className="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:ms-auto sm:mx-0 sm:w-auto sm:px-0">
+          <Segmented className="min-w-full" label={t('study.title')} value={view} onChange={onView}
+            options={STUDY_VIEWS.map((v) => ({ value: v, text: t(`study.${v}`) }))} />
+        </div>
       </div>
-      <Segmented size="sm" className="mb-4" label={t('study.chapter')} value={chapter} onChange={setChapter}
+      <Segmented size="sm" className="mb-4 print:hidden" label={t('study.chapter')} value={chapter} onChange={setChapter}
         options={[{ value: 'all', text: t('study.chapter.all') }, { value: '1', text: t('study.chapter.1') }, { value: '2', text: t('study.chapter.2') }]} />
-      {view === 'glossary' ? <Glossary chapter={chapter} onQuiz={() => onView('quiz')} /> : <Quiz chapter={chapter} onTerm={toTerm} />}
+      {view === 'lessons' && <LessonsView chapter={chapter} onTerm={toTerm} onQuestion={toQuestion} />}
+      {view === 'formulas' && <FormulaSheet chapter={chapter} />}
+      {view === 'glossary' && <Glossary chapter={chapter} onQuiz={() => onView('quiz')} />}
+      {view === 'quiz' && <Quiz chapter={chapter} onTerm={toTerm} />}
     </main>
   );
 }
@@ -133,7 +152,7 @@ function QuestionCard({ q, lang, chosen, onChoose, onTerm }: { q: Question; lang
   const answered = chosen !== undefined;
   const ok = chosen === q.answer;
   return (
-    <section className="rounded-2xl border border-stone-200 bg-surface p-4 shadow-card" aria-labelledby={`q-${q.id}`}>
+    <section id={`question-${q.id}`} className="scroll-mt-24 rounded-2xl border border-stone-200 bg-surface p-4 shadow-card" aria-labelledby={`q-${q.id}`}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-6 min-w-6 place-items-center rounded-full bg-stone-100 px-1.5 text-xs font-medium tabular-nums text-stone-600">{toLocaleDigits(String(q.id), lang)}</span>
         <h2 id={`q-${q.id}`} className="flex-1 text-[15px] font-medium leading-7 text-stone-900">{rich(lang === 'fa' ? q.fa : q.en)}</h2>
