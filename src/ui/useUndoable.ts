@@ -19,11 +19,12 @@ export function useUndoable<T>(key: string, load: () => T) {
   }, [key, state.present]);
 
   const update = useCallback((f: (v: T) => T, coalesce?: string) => {
+    // decide merging outside the updater: React may run updaters twice (StrictMode), so they must be pure
+    const merge = coalesce !== undefined && coalesce === lastKey.current;
+    lastKey.current = coalesce ?? null;
     setState((s) => {
       const next = f(s.present);
       if (next === s.present) return s;
-      const merge = coalesce !== undefined && coalesce === lastKey.current;
-      lastKey.current = coalesce ?? null;
       return { past: merge ? s.past : [...s.past, s.present].slice(-LIMIT), present: next, future: [] };
     });
   }, []);
