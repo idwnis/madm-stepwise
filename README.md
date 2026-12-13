@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="88" height="88" alt="MADM Stepwise logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png" />
+  <img src="docs/banner-light.png" width="900" alt="Stepwise: decision analysis, step by step (MADM and MODM)" />
+</picture>
 
 # تصمیم‌گیری چندشاخصه، گام‌به‌گام
 ### MADM Stepwise — a step-by-step solver for multi-attribute (MADM) and multi-objective (MODM) decision making
@@ -11,15 +14,15 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 
 <br />
 
-[![Live app](https://img.shields.io/badge/%D9%86%D8%B3%D8%AE%D9%87%E2%80%8C%DB%8C_%D8%A2%D9%86%D9%84%D8%A7%DB%8C%D9%86-Live_app-14213d?style=for-the-badge)](https://idwnis.github.io/madm-stepwise/)
-[![Deploy](https://img.shields.io/github/actions/workflow/status/idwnis/madm-stepwise/deploy.yml?branch=main&style=for-the-badge&label=deploy)](https://github.com/idwnis/madm-stepwise/actions/workflows/deploy.yml)
+[![Live app](https://img.shields.io/badge/%D9%86%D8%B3%D8%AE%D9%87%E2%80%8C%DB%8C_%D8%A2%D9%86%D9%84%D8%A7%DB%8C%D9%86-Live_app-14213d?style=flat-square)](https://idwnis.github.io/madm-stepwise/)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/idwnis/madm-stepwise/deploy.yml?branch=main&style=flat-square&label=deploy&labelColor=14213d)](https://github.com/idwnis/madm-stepwise/actions/workflows/deploy.yml)
 
-![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0b1120?logo=tailwindcss&logoColor=38bdf8)
-[![License: MIT](https://img.shields.io/badge/license-MIT-14213d)](LICENSE)
-![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-b08d57)
+![React](https://img.shields.io/badge/React_19-14213d?style=flat-square&logo=react&logoColor=f4efe6)
+![TypeScript](https://img.shields.io/badge/TypeScript-14213d?style=flat-square&logo=typescript&logoColor=f4efe6)
+![Vite](https://img.shields.io/badge/Vite-14213d?style=flat-square&logo=vite&logoColor=f4efe6)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-14213d?style=flat-square&logo=tailwindcss&logoColor=f4efe6)
+[![License: MIT](https://img.shields.io/badge/license-MIT-7a1f2b?style=flat-square)](LICENSE)
+![Languages](https://img.shields.io/badge/lang-%D9%81%D8%A7%D8%B1%D8%B3%DB%8C_%7C_English-b08d57?style=flat-square)
 
 **[فارسی](#فارسی)** · **[English](#english)**
 
@@ -230,7 +233,7 @@ These open from the **Chapter 2 examples** menu on the MODM side. Printed errata
 ## Tech stack
 
 - **React 19** + **TypeScript**, built with **Vite**
-- **Tailwind CSS 4** with a custom "Firouzeh & Lajevard" (turquoise and lapis) palette, light and dark
+- **Tailwind CSS 4** with the flat "Ink & Parchment" design system (ink, parchment, antique gold and oxblood), light and dark; brand kit and guide in [`brand/kit`](brand/kit/brand-guide.md)
 - **TailGrids** components on **React Aria** for accessible menus, popovers and controls
 - **KaTeX** for formulas, **i18next** for Persian and English, **Vazirmatn** and **Inter** fonts
 - **Vitest** + **Testing Library** + **axe-core** for engine, editor, app and accessibility tests
