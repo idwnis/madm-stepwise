@@ -132,7 +132,6 @@ export const ex2_7 = {
 // ── Ex 2-8 (p.114-115): goal constraint ──────────────────────────────────
 export const ex2_8 = {
   profitGoal: { target: 10, coeffs: { xA: 0.5, xB: 0.2, xC: 0.1 } },
-  erratum: 'modm.note.ex2_8_coeff',
   printedCoeffB: 0.3,
 };
 

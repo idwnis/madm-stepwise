@@ -25,6 +25,11 @@ export interface Settings {
 
 const Ctx = createContext<Settings | null>(null);
 
+/** Saves a setting; a browser that refuses (private mode, full storage) just does not remember it. */
+const save = (k: string, v: unknown) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* not remembered */ }
+};
+
 const stored = <T,>(k: string, fallback: T): T => {
   try {
     const v = localStorage.getItem(k);
@@ -54,7 +59,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', dark);
-    localStorage.setItem('theme', JSON.stringify(theme));
+    save('theme', theme);
     // print on paper colours whatever the screen theme
     const before = () => root.classList.remove('dark');
     const after = () => root.classList.toggle('dark', dark);
@@ -63,9 +68,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after); };
   }, [dark, theme]);
 
-  useEffect(() => { applyLanguage(lang); localStorage.setItem('lang', JSON.stringify(lang)); }, [lang]);
-  useEffect(() => { localStorage.setItem('rounded', JSON.stringify(rounded)); }, [rounded]);
-  useEffect(() => { localStorage.setItem('decimals', JSON.stringify(decimals)); }, [decimals]);
+  useEffect(() => { applyLanguage(lang); save('lang', lang); }, [lang]);
+  useEffect(() => { save('rounded', rounded); }, [rounded]);
+  useEffect(() => { save('decimals', decimals); }, [decimals]);
 
   const value = useMemo<Settings>(() => {
     const opts: EngineOptions = rounded ? { rounding: { mode: 'rounded', decimals } } : { rounding: { mode: 'precise' }, displayDecimals: 4 };

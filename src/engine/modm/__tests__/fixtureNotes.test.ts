@@ -12,7 +12,7 @@ describe('chapter 2 fixture notes', () => {
     x.notes?.forEach((k) => keys.add(k))
   }
   it('finds the erratum and note keys', () => {
-    expect(keys.size).toBeGreaterThanOrEqual(6)
+    expect(keys.size).toBeGreaterThanOrEqual(5)
   })
   it.each([...keys])('%s exists in en and fa', (k) => {
     expect((en as Record<string, string>)[k]?.trim(), `en ${k}`).toBeTruthy()

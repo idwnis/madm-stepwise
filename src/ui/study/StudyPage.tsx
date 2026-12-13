@@ -16,13 +16,21 @@ const QUIZ_KEY = 'madm.quiz.v1';
 export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (v: StudyView) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const [chapter, setChapter] = useState<ChapterFilter>('all');
+  /** A glossary entry to scroll to once the glossary (with a widened filter, if needed) has rendered it. */
+  const [pendingTerm, setPendingTerm] = useState<string | null>(null);
   /** Jump from a quiz question to its glossary entry, widening the chapter filter if the entry would be hidden. */
   const toTerm = (id: string) => {
     const term = GLOSSARY.find((x) => x.id === id);
     if (term && !inFilter(term.chapter, chapter)) setChapter('all');
     onView('glossary');
-    setTimeout(() => document.getElementById(`term-${id}`)?.scrollIntoView({ block: 'center' }), 50);
+    setPendingTerm(id);
   };
+  // runs after the commit that shows the glossary with the new filter, so the entry is in the DOM
+  useEffect(() => {
+    if (!pendingTerm || view !== 'glossary') return;
+    document.getElementById(`term-${pendingTerm}`)?.scrollIntoView({ block: 'center' });
+    setPendingTerm(null);
+  }, [pendingTerm, view, chapter]);
   return (
     <main id="study" className="mx-auto max-w-3xl px-4 pb-16 pt-4 md:pt-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">

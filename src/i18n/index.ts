@@ -101,4 +101,5 @@ export function displayParams(params: Params | undefined, names: Names, t: T, la
   return out;
 }
 
-export const hasKey = (k: string): k is MessageKey => k in en;
+/** True when `k` has a text in both languages. */
+export const hasKey = (k: string): k is MessageKey => k in en && k in fa;

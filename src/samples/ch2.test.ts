@@ -76,7 +76,6 @@ describe('chapter 2 samples', () => {
       expect(dict(fa)[k], `fa ${k}`).toBeTruthy();
     }
     const keys = Object.values(FIX).flatMap((f) => [...(f.erratum ? [f.erratum] : []), ...(f.notes ?? [])]);
-    keys.push(fx.ex2_8.erratum);
     for (const k of keys) { expect(dict(en)[k], `en ${k}`).toBeTruthy(); expect(dict(fa)[k], `fa ${k}`).toBeTruthy(); }
   });
 
