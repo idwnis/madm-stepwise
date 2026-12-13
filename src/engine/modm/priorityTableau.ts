@@ -15,7 +15,7 @@
  * which terminates); those snapshots are labelled `rule: 'bland'`.
  */
 import { type Q, add, cmp, isZero, mul, q, sign, sub } from './rational';
-import { nonNegativeRhs, pivot, ratioTest } from './tableau';
+import { checkRows, nonNegativeRhs, pivot, ratioTest } from './tableau';
 import type { PriorityLP, PrioritySnapshot, PrioritySolution } from './types';
 
 const ZERO = q(0);
@@ -93,10 +93,11 @@ const isUnitCol = (body: Q[][], j: number, i: number): boolean =>
 function initialWork(p: PriorityLP): Work {
   const n = p.varNames.length;
   p.levels.forEach((level, k) => {
-    if (level.length !== n)
-      throw new RangeError(`levels[${k}] has ${level.length} weights; expected ${n} (one per varNames column)`);
-    if (level.some((w) => sign(w) < 0)) throw new RangeError('Priority weights must be non-negative');
+    // one weight per column: a longer or shorter level would be cut or padded silently
+    if (level.length !== n) throw new RangeError(`Priority simplex: level ${k + 1} has ${level.length} weights, expected ${n}`);
+    if (level.some((w) => sign(w) < 0)) throw new RangeError(`Priority simplex: level ${k + 1} has a negative weight`);
   });
+  checkRows(p.rows, n, 'Priority simplex');
   const rows = p.rows.map(nonNegativeRhs);
   const m = rows.length;
   const colNames = [...p.varNames];
@@ -118,7 +119,7 @@ function initialWork(p: PriorityLP): Work {
     const j = p.initialBasis?.[i];
     if (j === undefined || j < 0) return;
     if (j >= n || !isUnitCol(body, j, i) || used.has(j))
-      throw new RangeError(`initialBasis[${i}] is not a unit column of row ${i + 1}`);
+      throw new RangeError(`Priority simplex: initial basis of row ${i + 1} is not a unit column`);
     take(i, j);
   });
   // Inequality rows always get their slack / surplus column, even when an
@@ -171,7 +172,7 @@ export function solvePriorityLP(p: PriorityLP): PrioritySolution {
     const { ratios, row } = ratioTest(w, choice.col);
     // with non-negative weights every level is bounded below by 0, so an
     // eligible column always has a positive entry
-    if (row < 0) throw new Error('Priority simplex: eligible column without a positive entry');
+    if (row < 0) throw new Error('Priority simplex: eligible column has no positive entry');
     snap.entering = choice.col;
     snap.enteringLevel = choice.level;
     snap.ratios = ratios;
@@ -179,5 +180,5 @@ export function solvePriorityLP(p: PriorityLP): PrioritySolution {
     if (bland) snap.rule = 'bland';
     pivot(w, row, choice.col);
   }
-  throw new Error('Priority simplex did not terminate');
+  throw new Error(`Priority simplex: no optimum after ${MAX_PIVOTS} pivots`);
 }

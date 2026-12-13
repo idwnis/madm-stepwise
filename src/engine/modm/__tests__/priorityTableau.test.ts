@@ -251,6 +251,14 @@ describe('solvePriorityLP', () => {
 
   it('rejects a level whose length differs from varNames', () => {
     expect(() => solvePriorityLP({ ...ex212, levels: [Qs([0, 0, 1])] })).toThrow(RangeError)
+    // longer than varNames is not cut silently either
+    const long = [...ex212.levels[0]!, q(1)]
+    expect(() => solvePriorityLP({ ...ex212, levels: [long] })).toThrow(/level 1 has \d+ weights/)
+  })
+
+  it('rejects a row whose length differs from varNames', () => {
+    const rows = [{ ...ex212.rows[0]!, coeffs: [...ex212.rows[0]!.coeffs, q(1)] }, ...ex212.rows.slice(1)]
+    expect(() => solvePriorityLP({ ...ex212, rows })).toThrow(/row 1 has/)
   })
 
   it('honours an explicit initial basis', () => {

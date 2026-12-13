@@ -1,6 +1,6 @@
 import type { Q } from './rational';
 import type { BM } from './bigm';
-import type { EngineOptions, LabelRef } from '../core/types';
+import type { EngineOptions, LabelRef, Params } from '../core/types';
 
 export type Sense = 'max' | 'min';
 export type Rel = '<=' | '>=' | '=';
@@ -50,6 +50,8 @@ export interface TableauSnapshot {
    * 'driveOut' = pivoting a zero-level artificial out after phase 1.
    */
   rule?: 'bland' | 'driveOut';
+  /** Labelled remarks on this tableau (message keys), e.g. a redundant row dropped after it. */
+  notes?: { key: string; params?: Params }[];
 }
 
 export interface LPSolution {

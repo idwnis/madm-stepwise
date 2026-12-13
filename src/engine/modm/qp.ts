@@ -193,7 +193,7 @@ export function solveQPExact(H: Q[][], c: Q[], rows: LinRow[], mode: ArtificialM
     x = x.map((xj, j) => add(xj, mul(step, p[j]!)));
     if (blocking >= 0) W.push(blocking);
   }
-  throw new Error('Active-set QP did not terminate');
+  throw new Error(`Active-set QP: no optimum after ${MAX_ITERATIONS} iterations`);
 }
 
 /** Active-set QP on numbers (converted to exact rationals inside). */

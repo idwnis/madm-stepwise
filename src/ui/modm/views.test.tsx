@@ -33,6 +33,10 @@ describe('tableau rule labels', () => {
     wrap(<TableauTable snap={{ ...snap, rule: 'driveOut' }} index={0} />);
     expect(screen.getByText(/خارج کردن متغیر مصنوعی/).closest('p')!.textContent).toMatch(/فاز ۱/);
   });
+  it('a snapshot note is shown with locale digits', () => {
+    wrap(<TableauTable snap={{ ...snap, notes: [{ key: 'modm.note.redundantRow', params: { row: 2 } }] }} index={0} />);
+    expect(screen.getByText(/سطر ۲ فقط قیدهای دیگر را تکرار/)).toBeTruthy();
+  });
   it('ineligible rows show — in the ratio column; P₀ … P₄ label the Cj − Zj rows', () => {
     wrap(<TableauTable snap={snap} index={0} />);
     expect(screen.getAllByRole('rowheader', { name: 'P₀' }).length).toBe(2);

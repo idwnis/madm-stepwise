@@ -12,10 +12,19 @@
  *   it, e.g. Chvátal's example), the rest of that phase enters the lowest
  *   improving column (Bland's rule), which always terminates.
  * - 'driveOut': after phase 1, an artificial still basic at zero is pivoted out
- *   on a non-zero non-artificial entry, whatever its Cj − Zj.
+ *   on a non-zero non-artificial entry, whatever its Cj − Zj. Its ratio is
+ *   recorded only when that entry is positive (as in the ratio test).
+ *
+ * Snapshot `notes` explain what the numbers alone do not: a redundant row
+ * dropped after phase 1 (`modm.note.redundantRow`), and a Big-M log that ends
+ * on a ray while an artificial is still positive (`modm.note.infeasibleNotUnbounded`).
+ *
+ * Errors thrown here (a malformed LP, a loop that did not end) are caught by
+ * `runModm` as `modm.engineError`; their messages are short and English.
  */
 import { type Q, add, cmp, div, isZero, mul, neg, q, sign, sub } from './rational';
 import { type BM, bm, cmpBM, mulBMQ, subBM, addBM } from './bigm';
+import type { Params } from '../core/types';
 import type { ArtificialMode, LinRow, LP, LPSolution, Sense, TableauSnapshot } from './types';
 
 const ZERO = q(0);
@@ -133,7 +142,7 @@ function runSimplex(w: Work, sense: Sense, phase: 1 | 2 | undefined, log: Log): 
     snap.leaving = r;
     pivot(w, r, e);
   }
-  throw new Error('Simplex did not terminate');
+  throw new Error(`Simplex: no optimum after ${MAX_PIVOTS} pivots`);
 }
 
 /** A row with a negative rhs multiplied by −1, its relation flipped. */
@@ -143,10 +152,22 @@ export function nonNegativeRhs(row: LinRow): LinRow {
   return { ...row, coeffs: row.coeffs.map(neg), rhs: neg(row.rhs), rel };
 }
 
+/** Every row has exactly one coefficient per column; anything else is a caller bug, not a model. */
+export function checkRows(rows: LinRow[], n: number, who = 'Simplex'): void {
+  rows.forEach((row, i) => {
+    if (row.coeffs.length !== n) throw new RangeError(`${who}: row ${i + 1} has ${row.coeffs.length} coefficients, expected ${n}`);
+  });
+}
+
+const addNote = (snap: TableauSnapshot, key: string, params?: Params): void => {
+  (snap.notes ??= []).push(params ? { key, params } : { key });
+};
+
 /** Builds the starting tableau: decision columns, slack/surplus per row, then artificials. */
 function initialWork(lp: LP, artCost: BM): Work {
   const n = lp.c.length;
   // rows with a negative rhs are multiplied by −1 and their relation flipped
+  checkRows(lp.rows, n);
   const rows = lp.rows.map(nonNegativeRhs);
   const m = rows.length;
   const colNames = lp.c.map((_, j) => lp.varNames[j] ?? `x${j + 1}`);
@@ -179,9 +200,14 @@ function finish(lp: LP, w: Work, last: TableauSnapshot, iterations: Log): LPSolu
   });
   const value = x.reduce((s, xi, j) => add(s, mul(lp.c[j]!, xi)), ZERO);
   const basic = new Set(w.basis);
-  const alternativeOptima = last.cjMinusZj.some(
-    (d, j) => !basic.has(j) && !w.isArt[j] && isZero(d.a) && isZero(d.m),
-  );
+  // A non-basic column with Cj − Zj = 0 marks another optimum only when entering it moves the
+  // point: a positive minimum ratio, or no positive entry at all (an optimal ray). A zero ratio
+  // is a degenerate pivot that changes the basis but not the solution.
+  const alternativeOptima = last.cjMinusZj.some((d, j) => {
+    if (basic.has(j) || w.isArt[j] || !isZero(d.a) || !isZero(d.m)) return false;
+    const { ratios, row } = ratioTest(w, j);
+    return row < 0 || sign(ratios[row]!) > 0;
+  });
   return { status: 'optimal', x, value, alternativeOptima, iterations };
 }
 
@@ -210,6 +236,8 @@ export function solveLPLogged(lp: LP, mode: ArtificialMode): LPSolution {
     // prove the system feasible: settle it with a silent phase 1.
     if (status === 'unbounded') {
       const infeasible = artAtPositiveLevel(w) && !isFeasible(lp);
+      // the last tableau shows a ray (all ratios empty); say why the verdict is not "unbounded"
+      if (infeasible) addNote(log[log.length - 1]!, 'modm.note.infeasibleNotUnbounded');
       return { status: infeasible ? 'infeasible' : 'unbounded', iterations: log };
     }
     if (artAtPositiveLevel(w)) return { status: 'infeasible', iterations: log };
@@ -223,20 +251,25 @@ export function solveLPLogged(lp: LP, mode: ArtificialMode): LPSolution {
   if (artAtPositiveLevel(w)) return { status: 'infeasible', iterations: log };
 
   // Artificials still basic at zero: pivot them out, or drop a redundant row.
+  const rowNo = w.basis.map((_, i) => i + 1); // original (1-based) number of each remaining row
   for (;;) {
     const r = w.basis.findIndex((j) => w.isArt[j]);
     if (r < 0) break;
     const e = w.body[r]!.findIndex((x, j) => !w.isArt[j] && !isZero(x));
     if (e < 0) {
+      // no real column reaches this row: it repeats the others, and the tableau before shows it
+      addNote(log[log.length - 1]!, 'modm.note.redundantRow', { row: rowNo[r]! });
       w.basis.splice(r, 1);
       w.b.splice(r, 1);
       w.body.splice(r, 1);
+      rowNo.splice(r, 1);
       continue;
     }
     const last = log[log.length - 1]!;
     last.entering = e;
     last.leaving = r;
-    last.ratios = w.b.map((bi, i) => (i === r ? div(bi, w.body[r]![e]!) : null));
+    // b is 0 here; a negative entry has no ratio (shown as "—"), as in the ratio test
+    last.ratios = w.b.map((bi, i) => (i === r && sign(w.body[r]![e]!) > 0 ? div(bi, w.body[r]![e]!) : null));
     last.rule = 'driveOut';
     pivot(w, r, e);
     log.push(snapshot(w, 1));
