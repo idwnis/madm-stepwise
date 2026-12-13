@@ -953,7 +953,7 @@ export const fa = {
   'modm.ui.addVariable': "افزودن متغیر",
   'modm.ui.removeVariable': "حذف متغیر {{name}}",
   'modm.ui.objectives': "توابع هدف",
-  'modm.ui.objectivesHelp': "برای هر تابع هدف یک سطر: نام، بیشینه یا کمینه، و ضریب هر متغیر. کسرهایی مثل 1/2 و اعشارهایی مثل 0.5 هر دو پذیرفته می‌شوند.",
+  'modm.ui.objectivesHelp': "برای هر تابع هدف یک سطر: نام، بیشینه یا کمینه، و ضریب هر متغیر. کسرهایی مثل ۱/۲ و اعشارهایی مثل ۰٫۵ هر دو پذیرفته می‌شوند.",
   'modm.ui.objName': "نام تابع هدف {{no}}",
   'modm.ui.name': "نام",
   'modm.ui.sense': "جهت {{name}}",

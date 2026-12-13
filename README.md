@@ -3,11 +3,11 @@
 <img src="docs/logo.svg" width="88" height="88" alt="MADM Stepwise logo" />
 
 # تصمیم‌گیری چندشاخصه، گام‌به‌گام
-### MADM Stepwise — a step-by-step multi-attribute decision making solver
+### MADM Stepwise — a step-by-step solver for multi-attribute (MADM) and multi-objective (MODM) decision making
 
-حل تشریحی TOPSIS، AHP، SAW، ELECTRE و روش‌های دیگر، با فرمول، جدول و توضیح هر مرحله
+حل تشریحی TOPSIS، AHP، SAW، ELECTRE و روش‌های دیگر، و در بخش چندهدفه: محدودیت ε، وزن‌دهی، اولویت مطلق، معیار جامع و برنامه‌ریزی آرمانی؛ با فرمول، جدول سیمپلکس و توضیح هر مرحله
 <br />
-Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and explanation
+Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, lexicographic, global criterion and goal programming, with every formula, simplex tableau and explanation
 
 <br />
 
@@ -112,6 +112,16 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, with every formula, table and e
 <br />
 ۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز گزارش تصمیم را چاپ کنید.
 
+**بخش چندهدفه (MODM):** با کلید «چندهدفه» در سرصفحه وارد شوید.
+<br />
+۱. **مدل:** متغیرها (پیوسته یا صحیح)، توابع هدف و محدودیت‌های سیستمی را وارد کنید، یا یکی از «مثال‌های فصل ۲» را باز کنید.
+<br />
+۲. **آرمان‌ها:** برای برنامه‌ریزی آرمانی، مقدار هدف، انحراف نامطلوب، اولویت و وزن هر آرمان را تعیین کنید.
+<br />
+۳. **روش:** محدودیت ε، وزن‌دهی، اولویت مطلق، معیار جامع یا برنامه‌ریزی آرمانی را انتخاب کنید.
+<br />
+۴. **راه‌حل:** جدول‌های سیمپلکس، نمودار ناحیه (برای دو متغیر)، درخت شاخه و کران و جواب نهایی را ببینید.
+
 ## مجوز
 
 این پروژه تحت مجوز [MIT](LICENSE) منتشر شده است؛ © ۲۰۲۶ دنیس عمادی. استفاده، کپی، تغییر و انتشار آن آزاد است، به شرط حفظ نام صاحب اثر.
@@ -200,6 +210,13 @@ These open from the **Chapter 2 examples** menu on the MODM side. Printed errata
 3. **Methods:** pick the ranking methods: SAW, TOPSIS, ELECTRE, AHP or ANP.
 4. **Solution:** see the best alternative with every step of the calculation, and print the decision report if you need it.
 
+**The MODM side:** switch to it with **MODM** in the header.
+
+1. **Model:** enter the variables (continuous or integer), the objectives and the system constraints, or open a Chapter 2 example.
+2. **Goals:** for goal programming, set each goal's target, unwanted deviation, priority and weight.
+3. **Method:** pick ε-constraint, weighting, lexicographic, global criterion or goal programming.
+4. **Solution:** see the simplex tableaux, the region plot (for two variables), the branch-and-bound tree and the final answer.
+
 <p align="center"><img src="docs/solution-dark.png" alt="The AHP solution in dark mode, with weight sensitivity and robustness" width="820" /></p>
 
 ## Tech stack
@@ -228,12 +245,13 @@ Every push to `main` runs the tests and deploys to GitHub Pages.
 offline.ts       Vite plugin that writes the offline service worker (sw.js)
 src/
 ├── engine/      pure TypeScript math; every method returns a step trace
+│   └── modm/    exact rationals, Big-M / two-phase / priority simplex, QP, branch and bound
 ├── problem/     the editable problem model, sharing and the pipeline runner
 ├── samples/     the textbook examples
 ├── i18n/        all wording, Persian and English
 ├── study/       glossary and quiz
 ├── components/  TailGrids UI components
-└── ui/          React screens: editor, solution, report, study
+└── ui/          React screens: editor, solution, report, study (MODM screens in ui/modm)
 ```
 
 ## Author
