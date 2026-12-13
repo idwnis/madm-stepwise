@@ -7,11 +7,12 @@ import { SettingsProvider } from '../settings';
 import { solveModm } from '../../engine/modm';
 import { ex2_12 } from '../../engine/modm/__fixtures__/ch2';
 import type { BBNode, PrioritySnapshot } from '../../engine/modm/types';
-import { TableauTable } from './TableauTable';
+import { TableauTable, levelSumText } from './TableauTable';
 import { BBTree } from './BBTree';
-import { modmParams } from './ModmSolutionView';
+import { modmParams, withProblemNotes } from './ModmSolutionView';
 import { RegionPlot, plotFrame } from './RegionPlot';
 import { loc } from './format';
+import { formatQ, q, type Q } from '../../engine/modm/rational';
 import { cornerTable, regionPlot } from '../../engine/modm/geometry2d';
 import { ex2_1a, ex2_2, ex2_3, ex2_13 } from '../../engine/modm/__fixtures__/ch2';
 import { act, fireEvent } from '@testing-library/react';
@@ -158,5 +159,65 @@ describe('list params in Persian prose (bounds, weights, ideals)', () => {
     const r = runModm(s.problem('en'), { rounding: { mode: 'precise' }, artificial: 'bigM' });
     const p = r.outcome!.steps.find((x) => x.explanation.params.bounds !== undefined)!.explanation.params;
     expect(modmParams(p, 'en')!.bounds).toBe(`${LRI}${FSI}Profit${PDI} ≥ 18${PDI}`);
+  });
+});
+
+describe('a sample\'s book notes', () => {
+  const s = MODM_SAMPLES.find((x) => x.id === 'ex2-12')!;
+  const p = s.problem('fa');
+  const steps = runModm(p, { rounding: { mode: 'precise' } }).outcome!.steps;
+  const count = (st: typeof steps, id: string, key: string) => st.find((x) => x.id === id)!.notes?.filter((n) => n.key === key).length ?? 0;
+  it('are shown on the model step (step 1) and the result step, once each', () => {
+    const key = p.notes![0]!;
+    const out = withProblemNotes(steps, p.notes!);
+    expect(out[0]!.id).toBe('model');
+    expect(count(out, 'model', key)).toBe(1);
+    expect(count(out, 'result', key)).toBe(1);
+  });
+  it('a note a step already has is not added again', () => {
+    const key = p.notes![0]!;
+    const once = withProblemNotes(steps, p.notes!);
+    expect(count(withProblemNotes(once, p.notes!), 'model', key)).toBe(1);
+    expect(withProblemNotes(steps, [])).toBe(steps);
+  });
+});
+
+describe('note and step params in prose', () => {
+  const LRI = '\u2066', FSI = '\u2068', PDI = '\u2069';
+  it('in Persian, names (objective, variable, goal) get a first-strong isolate; English keeps them plain', () => {
+    expect(modmParams({ objective: 'سود' }, 'fa')!.objective).toBe(`${FSI}سود${PDI}`);
+    expect(modmParams({ variable: 'x1', decimals: 2 }, 'fa')).toEqual({ variable: `${FSI}x1${PDI}`, decimals: 2 });
+    expect(modmParams({ goal: 'G2' }, 'fa')!.goal).toBe(`${FSI}G2${PDI}`);
+    expect(modmParams({ goal: 'G2', order: 'f1 > f2' }, 'en')).toEqual({ goal: 'G2', order: 'f1 > f2' });
+  });
+  it('an unnamed ideal objective (index only) is isolated too', () => {
+    expect(modmParams({ index: 0 }, 'fa')).toEqual({ index: 1, objective: `${FSI}f1${PDI}` });
+  });
+  it('the lexicographic order is one LTR run with each name isolated', () => {
+    expect(modmParams({ order: 'سود > هزینه' }, 'fa')!.order).toBe(`${LRI}${FSI}سود${PDI} > ${FSI}هزینه${PDI}${PDI}`);
+  });
+  it('the QP starting vertex gets Persian digits in an LTR isolate', () => {
+    expect(modmParams({ x: '1.5, -2' }, 'fa')!.x).toBe(`${LRI}۱٫۵, −۲${PDI}`);
+  });
+  it('a snapshot note names its variable in a first-strong isolate', () => {
+    const snap = solveModm(ex2_12.model, { id: 'goal', mode: 'priorityTableau' }, { rounding: { mode: 'precise' }, artificial: 'bigM' })
+      .steps.find((s) => s.tableaux)!.tableaux![0]!;
+    wrap(<TableauTable snap={{ ...snap, notes: [{ key: 'modm.note.roundedToZero', params: { variable: 'سود', decimals: 2 } }] }} index={0} />);
+    expect(screen.getByText(/با گرد کردن تا ۲ رقم اعشار/).textContent).toContain(`${FSI}سود${PDI}`);
+  });
+});
+
+describe('levelSumText (Cj / CB of a goal tableau)', () => {
+  const f = (x: Q) => loc(formatQ(x, 4), 'en');
+  const P = [1, 2, 3, 4];
+  it('signs go between the terms, a weight of ±1 prints bare', () => {
+    expect(levelSumText([q(1), q(-1), q(3), q(-6)], P, f, '0')).toBe('P₁ − P₂ + 3P₃ − 6P₄');
+  });
+  it('a leading negative weight has a minus and no plus', () => {
+    expect(levelSumText([q(0), q(-1), q(0), q(2)], P, f, '0')).toBe('−P₂ + 2P₄');
+    expect(levelSumText([q(-5, 2)], P, f, '0')).toBe('−5/2P₁');
+  });
+  it('all zero gives the zero text', () => {
+    expect(levelSumText([q(0), q(0)], P, f, '۰')).toBe('۰');
   });
 });

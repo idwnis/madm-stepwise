@@ -1060,7 +1060,7 @@ export const en = {
   'modm.tableau.byLevel': "The entering column is chosen at level {{level}}.",
   'modm.tableau.final': "No column can improve the objective: this tableau is final.",
   'modm.tableau.rule.bland.title': "Bland's rule",
-  'modm.tableau.rule.bland': "a basis repeated, so to avoid cycling the lowest-numbered improving column enters instead of the most improving one.",
+  'modm.tableau.rule.bland': "after a basis repeated, the lowest-numbered improving column enters (instead of the most improving one) at this and every later pivot, so the simplex cannot cycle.",
   'modm.tableau.rule.driveOut.title': "Driving out an artificial",
   'modm.tableau.rule.driveOut': "phase 1 ended with an artificial variable still in the basis at level zero; this pivot swaps it for a real column without changing any value.",
   'modm.plot.label': "Feasible region in the {{x}}–{{y}} plane",

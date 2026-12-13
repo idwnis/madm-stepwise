@@ -6,10 +6,10 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PrioritySnapshot, TableauSnapshot } from '../../engine/modm/types';
 import { addBM, bm, mulBMQ, type BM } from '../../engine/modm/bigm';
-import { isZero, q, type Q } from '../../engine/modm/rational';
+import { absQ, isZero, q, sign, type Q } from '../../engine/modm/rational';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
-import { bmText, colLabel, ltr, pLabel, qText } from './format';
+import { bmText, colLabel, fsi, ltr, NAME_PARAMS, pLabel, qText } from './format';
 
 export type Snapshot = TableauSnapshot | PrioritySnapshot;
 const isPriority = (s: Snapshot): s is PrioritySnapshot => 'priorities' in s;
@@ -28,6 +28,21 @@ export function Disclosure({ summary, defaultOpen, children }: { summary: ReactN
   );
 }
 
+/**
+ * Σ wₖ·Pₖ over levels as one formula, e.g. "P₁", "6P₅ + P₆", "P₁ − 2P₂" (a negative weight takes the sign
+ * between terms; a weight of ±1 prints bare); `zero` when every weight is 0. `fmt` formats a magnitude.
+ */
+export function levelSumText(ws: Q[], priorities: number[], fmt: (x: Q) => string, zero: string): string {
+  let out = '';
+  ws.forEach((w, k) => {
+    if (isZero(w)) return;
+    const m = absQ(w);
+    const term = `${m.n === 1n && m.d === 1n ? '' : fmt(m)}${pLabel(priorities[k]!)}`;
+    out += out ? `${sign(w) < 0 ? ' − ' : ' + '}${term}` : `${sign(w) < 0 ? '−' : ''}${term}`;
+  });
+  return out || zero;
+}
+
 const th = 'border-b border-stone-200 px-2.5 py-1.5 text-center text-xs font-semibold text-stone-600 whitespace-nowrap';
 const td = 'px-2.5 py-1.5 text-center whitespace-nowrap';
 
@@ -42,12 +57,7 @@ export function TableauTable({ snap, index, names }: { snap: Snapshot; index: nu
   const { entering: e, leaving: l } = snap;
   const pivot = e !== undefined && l !== undefined;
 
-  /** Σ wₖ·Pₖ over levels, e.g. "P₁", "6P₅", "0". */
-  const levelSum = (ws: Q[]): string => {
-    if (!pr) return '';
-    const terms = ws.flatMap((w, k) => (isZero(w) ? [] : [`${w.n === 1n && w.d === 1n ? '' : Q(w)}${pLabel(snap.priorities[k]!)}`]));
-    return terms.length ? terms.join(' + ') : toLocaleDigits('0', lang);
-  };
+  const levelSum = (ws: Q[]): string => (pr ? levelSumText(ws, snap.priorities, Q, toLocaleDigits('0', lang)) : '');
   const cjCell = (j: number) => (pr ? levelSum(snap.cj.map((r) => r[j]!)) : B(snap.cj[j]!));
   const cbCell = (i: number) => (pr ? levelSum(snap.cb.map((r) => r[i]!)) : B(snap.cb[i]!));
   const hasRatio = !!snap.ratios;
@@ -82,7 +92,7 @@ export function TableauTable({ snap, index, names }: { snap: Snapshot; index: nu
       )}
       {snap.notes?.map((n) => (
         <p key={n.key} className="mb-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm leading-6 text-stone-700">
-          {t(n.key, Object.fromEntries(Object.entries(n.params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? toLocaleDigits(String(v), lang) : ltr(v)])))}
+          {t(n.key, Object.fromEntries(Object.entries(n.params ?? {}).map(([k, v]) => [k, typeof v === 'number' ? toLocaleDigits(String(v), lang) : NAME_PARAMS.has(k) ? fsi(v) : ltr(v)])))}
         </p>
       ))}
       <figcaption className="mb-1.5 text-sm text-stone-700">

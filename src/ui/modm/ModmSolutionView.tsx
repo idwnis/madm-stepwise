@@ -20,7 +20,7 @@ import { Badge, Button, Card } from '../components/ui';
 import { ModmReport } from './ModmReport';
 import type { ModmTab } from './cells';
 import { goalLabel, objLabel, varLabel } from './ModelPanel';
-import { loc, ltr, pLabel, qText } from './format';
+import { fsi, loc, ltr, NAME_PARAMS, pLabel, qText } from './format';
 import { useGoalSentences } from './sentences';
 import { TableauList } from './TableauTable';
 import { RegionPlot } from './RegionPlot';
@@ -30,7 +30,7 @@ import { AgreementCard } from './AgreementCard';
 const NAMES: Names = { alternatives: [], criteria: [] };
 const TAB_OF: Record<string, ModmTab> = { objectives: 'model', system: 'model', goals: 'goals', method: 'method' };
 /** String params holding engine-formatted numbers: shown with locale digits, `P3` as P₃. */
-const NUMERIC_TEXT = new Set(['value', 'achievement', 'achievementA', 'achievementB', 'constant', 'scale', 'sum']);
+const NUMERIC_TEXT = new Set(['value', 'achievement', 'achievementA', 'achievementB', 'constant', 'scale', 'sum', 'x']);
 
 /**
  * List params the engine writes as plain text (`name ≥ value; …`, `name* = value; …`, `w, …`), with the
@@ -38,7 +38,6 @@ const NUMERIC_TEXT = new Set(['value', 'achievement', 'achievementA', 'achieveme
  * first-strong isolate, so a Persian name keeps its order) and locale digits; Persian joins with ؛ / ،.
  */
 const LIST_TEXT: Record<string, { sep: string; fa: string }> = { bounds: { sep: '; ', fa: '؛ ' }, ideals: { sep: '; ', fa: '؛ ' }, weights: { sep: ', ', fa: '، ' } };
-const fsi = (s: string) => `\u2068${s}\u2069`;
 function listItem(item: string, lang: Lang): string {
   const named = /^(.*?)(\*? (?:≤|≥|=) )(\S+)$/.exec(item);
   return ltr(named ? `${fsi(named[1]!)}${named[2]}${loc(named[3]!, lang)}` : loc(item, lang));
@@ -46,8 +45,8 @@ function listItem(item: string, lang: Lang): string {
 
 /**
  * Engine params made ready for display: ideal indices (0-based in the engine) become 1-based
- * and name the objective when it has no name; formatted numbers get locale digits; list params
- * (bounds, ideals, weights) are isolated item by item.
+ * and name the objective when it has no name; formatted numbers get locale digits; in Persian, names
+ * (objective, variable, goal) get a first-strong isolate; list params (bounds, ideals, weights, order) are isolated item by item.
  */
 export function modmParams(p: Params | undefined, lang: Lang): Params | undefined {
   if (!p) return p;
@@ -56,8 +55,11 @@ export function modmParams(p: Params | undefined, lang: Lang): Params | undefine
     out.index = p.index + 1;
     if (!p.objective) out.objective = `f${p.index + 1}`;
   }
-  for (const k of Object.keys(p)) {
-    const v = p[k];
+  for (const k of Object.keys(out)) {
+    const v = out[k];
+    // in RTL prose a name (Latin like f1, or Persian) gets its own first-strong isolate; `order` is names joined by ' > '
+    if (lang === 'fa' && typeof v === 'string' && NAME_PARAMS.has(k)) out[k] = fsi(v);
+    if (lang === 'fa' && typeof v === 'string' && k === 'order') out[k] = ltr(v.split(' > ').map(fsi).join(' > '));
     if (typeof v === 'string' && NUMERIC_TEXT.has(k)) out[k] = ltr(loc(v.replace(/\bP(\d+)\b/g, (_, d: string) => pLabel(Number(d))), lang));
     const list = LIST_TEXT[k];
     if (typeof v === 'string' && list) out[k] = v.split(list.sep).map((item) => listItem(item, lang)).join(lang === 'fa' ? list.fa : list.sep);
@@ -70,6 +72,19 @@ const fixStep = (s: Step, lang: Lang): Step => ({
   ...(s.notes ? { notes: s.notes.map((n) => ({ key: n.key, ...(n.params ? { params: modmParams(n.params, lang)! } : {}) })) } : {}),
   ...(s.children ? { children: s.children.map((c) => fixStep(c, lang)) } : {}),
 });
+/**
+ * The problem's own notes (book errata of a sample) join the model step (step 1, where the model they
+ * describe is shown) and the result step (so the result card and the report show them too). A step that
+ * already has a note does not get it twice.
+ */
+export function withProblemNotes(steps: Step[], keys: readonly string[]): Step[] {
+  if (!keys.length) return steps;
+  return steps.map((s) => {
+    if (s.id !== 'model' && s.id !== 'result') return s;
+    const add = keys.filter((key) => !s.notes?.some((n) => n.key === key)).map((key) => ({ key }));
+    return add.length ? { ...s, notes: [...(s.notes ?? []), ...add] } : s;
+  });
+}
 const fixIssue = (i: Issue, lang: Lang): Issue => ({ ...i, ...(i.params ? { params: modmParams(i.params, lang)! } : {}) });
 
 /** Where a bad cell is, in the words of its input's label ("Coefficient of x2 in f1"). */
@@ -134,11 +149,7 @@ export function ModmSolutionView({ problem, run, onGoTo }: { problem: ModmProble
   const cells = run.issues.filter((i) => i.code === 'modm.cell.notANumber');
   const other = run.issues.filter((i) => i.code !== 'modm.cell.notANumber');
   const o = run.outcome;
-  // the problem's own notes (book errata of a sample) join the result step, so the step, the result card and the report all show them
-  const steps = useMemo(() => {
-    const own = (problem.notes ?? []).map((key) => ({ key }));
-    return o?.steps.map((s) => fixStep(s.id === 'result' && own.length ? { ...s, notes: [...(s.notes ?? []), ...own.filter((n) => !s.notes?.some((m) => m.key === n.key))] } : s, lang)) ?? [];
-  }, [o, lang, problem.notes]);
+  const steps = useMemo(() => (o ? withProblemNotes(o.steps, problem.notes ?? []).map((s) => fixStep(s, lang)) : []), [o, lang, problem.notes]);
   const issues = useMemo(() => o?.issues.map((i) => fixIssue(i, lang)) ?? [], [o, lang]);
   const agreementView = steps.find((s) => s.id === 'agreement')?.tables?.[0];
   const varNames = problem.variables.map((_, j) => varLabel(problem, j));
