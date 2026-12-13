@@ -14,7 +14,7 @@ import { sideFromHash, storedSide, type Incoming, type Side } from './side';
 const StudyPage = lazy(() => import('./study/StudyPage').then((m) => ({ default: m.StudyPage })));
 const ModmEditorPage = lazy(() => import('./modm/ModmEditorPage').then((m) => ({ default: m.ModmEditorPage })));
 
-function Footer() {
+function Footer({ side }: { side: Side }) {
   const { t } = useTranslation();
   return (
     <footer className="mx-auto max-w-6xl px-4 pb-28 md:pb-10">
@@ -26,7 +26,7 @@ function Footer() {
             <p className="mt-0.5 text-xs leading-5 text-stone-500">{t('app.credit.thanks')}</p>
           </div>
         </div>
-        <p className="max-w-md text-xs leading-5 text-stone-500 sm:text-end">{t('app.footer')}</p>
+        <p className="max-w-md text-xs leading-5 text-stone-500 sm:text-end">{t(side === 'modm' ? 'app.footer.modm' : 'app.footer')}</p>
       </div>
     </footer>
   );
@@ -112,7 +112,7 @@ export function App() {
         </div>
       )}
       {study && <Suspense fallback={null}><StudyPage view={study} onView={openStudy} onBack={back} /></Suspense>}
-      <Footer />
+      <Footer side={side} />
       <OfflineNotice />
     </SettingsProvider>
   );

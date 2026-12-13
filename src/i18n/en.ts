@@ -14,6 +14,7 @@ export const en = {
   'app.rounding.decimals': "Decimals",
   'app.rounding.help': "As in the book rounds every intermediate result, so the numbers match the textbook. Full precision never rounds.",
   'app.footer': "Source: Momeni, “New Topics in Operations Research”, Chapter 1: Multi-attribute decision making (MADM)",
+  'app.footer.modm': "Source: Momeni, “New Topics in Operations Research”, Chapter 2: Multi-objective decision making (MODM)",
   'preview.example': 'Textbook example',
   'preview.method': 'Method',
   'preview.data': 'Problem data',
