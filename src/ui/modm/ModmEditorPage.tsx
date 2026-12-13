@@ -16,6 +16,7 @@ import { GoalsPanel } from './GoalsPanel';
 import { MethodPanel } from './MethodPanel';
 import { ModmSampleMenu } from './ModmSampleMenu';
 import { ModmErrorBoundary } from './ModmErrorBoundary';
+import { GuideBanner } from '../components/GuideBanner';
 import { MODM_SAMPLES } from '../../samples/ch2';
 
 const ModmSolutionView = lazy(() => import('./ModmSolutionView').then((m) => ({ default: m.ModmSolutionView })));
@@ -50,6 +51,9 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   }, coalesce), [update]);
   const [tab, setTabState] = useState<ModmTab>(() => tabFromHash() ?? 'model');
   const [toast, setToast] = useState<string | null>(null);
+  const [samplesOpen, setSamplesOpen] = useState(false);
+  // the guide opens on every load and with every new problem; closing it hides it until then (as on the MADM side)
+  const [guide, setGuide] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // A cold load straight onto the solution tab (a link or a reload of #modm/solution) paints the page
@@ -132,6 +136,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   const newProblem = () => {
     if (!confirm(t('editor.confirmNew'))) return;
     update(() => emptyModm());
+    setGuide(true);
     if (tab !== 'model') setTab('model');
     setToast(t('editor.created'));
   };
@@ -149,7 +154,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
       <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-surface/80 p-1.5 shadow-card backdrop-blur">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
-          <ModmSampleMenu onPick={loadSample} />
+          <ModmSampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
           <span className="flex-1" />
           <div className="flex items-center gap-0.5">
             <IconButton label={t('share.save')} onClick={saveFile}><Download size={18} /></IconButton>
@@ -184,6 +189,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
       </nav>
 
       <main id={active ? 'main' : undefined} className="mx-auto max-w-6xl px-4 pt-4 md:pt-4">
+        {tab === 'model' && guide && <GuideBanner prefix="modm.intro" steps={TABS.map(({ id, icon }) => ({ id, icon, label: t(`modm.tab.${id}`), text: t(`modm.intro.step.${id}`) }))} onSamples={() => setSamplesOpen(true)} onClose={() => setGuide(false)} />}
         {tab === 'model' && <ModelPanel p={problem} update={edit} />}
         {tab === 'goals' && <GoalsPanel p={problem} update={edit} />}
         {tab === 'method' && <MethodPanel p={problem} update={edit} />}

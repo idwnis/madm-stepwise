@@ -9,11 +9,11 @@ import { useSettings } from '../settings';
 import { Button } from '../components/ui';
 
 /** The chapter 2 textbook examples, a dropdown like the MADM `SampleMenu`. */
-export function ModmSampleMenu({ onPick }: { onPick: (id: string) => void }) {
+export function ModmSampleMenu({ open, onOpenChange, onPick }: { open?: boolean; onOpenChange?: (open: boolean) => void; onPick: (id: string) => void }) {
   const { t } = useTranslation();
   const { lang } = useSettings();
   return (
-    <DropdownMenuTrigger>
+    <DropdownMenuTrigger isOpen={open} onOpenChange={onOpenChange}>
       <Button size="sm" variant="secondary" className="gap-1.5" aria-label={t('modm.samples.open')}>
         <BookOpen size={16} />
         <span>{t('modm.samples.trigger')}</span>
