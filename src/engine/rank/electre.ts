@@ -133,6 +133,12 @@ export function electre(input: RankingInput, opts: EngineOptions): Outcome<Elect
     {
       id: 'electre.rank',
       titleKey: 'electre.rank.title',
+      // Same names as the book's Table 1-37: ΣC = wins (row), ΣR = losses (column).
+      formula: '\\Sigma C_k = \\sum_{l \\ne k} F_{kl}, \\qquad \\Sigma R_k = \\sum_{l \\ne k} F_{lk}',
+      substitutions: wins.map((x, k) => {
+        const terms = (f: (l: number) => number) => F.flatMap((_, l) => (l === k ? [] : [f(l)])).join(' + ');
+        return { target: { kind: 'row' as const, row: k }, latex: `\\begin{aligned} \\Sigma C_{${k + 1}} &= ${terms((l) => F[k]![l]!)} = ${x} \\\\ \\Sigma R_{${k + 1}} &= ${terms((l) => F[l]![k]!)} = ${losses[k]!} \\end{aligned}` };
+      }),
       tables: [
         { id: 'dominance', titleKey: 'electre.dominance.table', rowLabels: altLabels(m), colLabels: [keyLabel('electre.wins'), keyLabel('electre.losses'), keyLabel('electre.net')], values: wins.map((x, i) => [x, losses[i]!, net[i]!]) },
         rankingTable(ranking, 'electre.net'),

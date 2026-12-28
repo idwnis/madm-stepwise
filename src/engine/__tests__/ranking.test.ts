@@ -89,6 +89,20 @@ describe('ELECTRE (T p.30–39, Example 1-7)', () => {
     expect(v.ranking.ranks).toEqual(ex1_7.ranks);
     expect(v.kernel).toEqual([0]);
   });
+
+  it('shows where each win and loss comes from: row sums and column sums of F', () => {
+    const o = electre(ex16, BOOK);
+    unwrap(o);
+    const step = o.steps.find((x) => x.id === 'electre.rank')!;
+    expect(step.formula).toContain('F_{kl}');
+    expect(step.formula).toContain('F_{lk}');
+    expect(step.substitutions!.map((x) => x.latex)).toEqual([
+      '\\begin{aligned} \\Sigma C_{1} &= 1 + 1 = 2 \\\\ \\Sigma R_{1} &= 0 + 0 = 0 \\end{aligned}',
+      '\\begin{aligned} \\Sigma C_{2} &= 0 + 1 = 1 \\\\ \\Sigma R_{2} &= 1 + 0 = 1 \\end{aligned}',
+      '\\begin{aligned} \\Sigma C_{3} &= 0 + 0 = 0 \\\\ \\Sigma R_{3} &= 1 + 1 = 2 \\end{aligned}',
+    ]);
+    expect(step.tables![0]!.values).toEqual([[2, 0, 2], [1, 1, 0], [0, 2, -2]]);
+  });
 });
 
 describe('AHP ranking (T p.45–50, Example 1-8)', () => {
