@@ -1,9 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Goal, Link2, Redo2, Sigma, SquareFunction, Trophy, Undo2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileDown, FilePlus2, FolderOpen, Goal, Link2, Redo2, Sigma, SquareFunction, Trophy, Undo2 } from 'lucide-react';
 import { emptyModm, type ModmProblem } from '../../problem/modm/model';
 import { runModm, type ModmRun } from '../../problem/modm/run';
-import { encodeProblem, fromJSON, isModm, toJSON } from '../../problem/share';
+import { encodeProblem, isModm, toJSON } from '../../problem/share';
 import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
 import { Button, IconButton, cx } from '../components/ui';
@@ -18,7 +18,11 @@ import { ModmSampleMenu } from './ModmSampleMenu';
 import { ModmErrorBoundary } from './ModmErrorBoundary';
 import { GuideBanner } from '../components/GuideBanner';
 import { MODM_SAMPLES } from '../../samples/ch2';
+import { ExcelMenu } from '../io/ExcelMenu';
+import { useImport } from '../io/useImport';
+import { saveAs } from '../io/save';
 
+const ExportDialog = lazy(() => import('../io/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const ModmSolutionView = lazy(() => import('./ModmSolutionView').then((m) => ({ default: m.ModmSolutionView })));
 
 const SOLVING = <div className="h-64 rounded-2xl border border-stone-200 bg-surface" aria-busy="true" />;
@@ -52,6 +56,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   const [tab, setTabState] = useState<ModmTab>(() => tabFromHash() ?? 'model');
   const [toast, setToast] = useState<string | null>(null);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  const [exporting, setExporting] = useState<ModmRun | null>(null);
   // the guide opens on every load and with every new problem; closing it hides it until then (as on the MADM side)
   const [guide, setGuide] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -114,21 +119,15 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
   const next = TABS[idx + 1];
   const Next = dir === 'rtl' ? ChevronLeft : ChevronRight;
 
-  const saveFile = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toJSON(problem)], { type: 'application/json' }));
-    a.download = 'modm-problem.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-  const openFile = (file: File | undefined) => {
-    if (!file) return;
-    void file.text().then((text) => {
-      const q = fromJSON(text);
-      const message = t('editor.loaded', { title: file.name });
-      if (q && isModm(q)) { update(() => q); setToast(message); } else if (q) onOpenElsewhere(q, message); else setToast(t('share.badFile'));
-    });
-  };
+  const saveFile = () => saveAs(toJSON(problem), 'modm-problem.json');
+  const { openFile, errors } = useImport({ modm: problem }, (q, message) => {
+    if (!isModm(q)) { onOpenElsewhere(q, message); return; }
+    update(() => q);
+    setGuide(false);
+    setToast(message);
+  }, setToast);
+  // no solution to export: the solution tab says why
+  const openExport = () => { const r = solve(); if (r.outcome?.ok) setExporting(r); else setTab('solution'); };
   const copyLink = async () => {
     const url = `${location.origin}${location.pathname}?p=${await encodeProblem(problem)}#modm/model`;
     try { await navigator.clipboard.writeText(url); setToast(t('share.copied')); } catch { prompt(t('share.link'), url); }
@@ -158,11 +157,13 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200 bg-surface p-1.5">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
           <ModmSampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
+          <ExcelMenu side="modm" onFile={openFile} onError={setToast} />
           <span className="flex-1" />
+          <Button size="sm" variant="primary" disabled={Object.values(issuesPerTab).some((n) => n > 0)} onClick={openExport}><FileDown size={16} />{t('export.open')}</Button>
           <div className="flex items-center gap-0.5">
             <IconButton label={t('share.save')} onClick={saveFile}><Download size={18} /></IconButton>
             <IconButton label={t('share.open')} onClick={() => fileInput.current?.click()}><FolderOpen size={18} /></IconButton>
-            <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" tabIndex={-1} aria-hidden
+            <input ref={fileInput} type="file" accept="application/json,.json,.xlsx" className="hidden" tabIndex={-1} aria-hidden
               onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = ''; }} />
             <IconButton label={t('share.link')} onClick={() => void copyLink()}><Link2 size={18} /></IconButton>
             <Separator orientation="vertical" className="mx-1 h-5" />
@@ -200,7 +201,7 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
         {tab === 'solution' && run && (
           <ModmErrorBoundary resetKey={run} fallback={<p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm leading-6 text-rose-900">{t('modm.ui.viewError')}</p>}>
             <Suspense fallback={SOLVING}>
-              <ModmSolutionView problem={problem} run={run} onGoTo={setTab} />
+              <ModmSolutionView problem={problem} run={run} onGoTo={setTab} onExport={openExport} active={active} />
             </Suspense>
           </ModmErrorBoundary>
         )}
@@ -226,6 +227,9 @@ export function ModmEditorPage({ active, incoming, onOpenElsewhere }: {
           ))}
         </div>
       </nav>
+
+      {errors}
+      {exporting && <Suspense fallback={null}><ExportDialog source={{ side: 'modm', problem, run: exporting }} onClose={() => setExporting(null)} onDone={setToast} /></Suspense>}
 
       {toast && (
         <div role="status" className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 shadow-pop md:bottom-6">{toast}</div>

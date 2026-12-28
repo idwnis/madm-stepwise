@@ -28,13 +28,13 @@ function niceStep(x: number): number {
   const p = 10 ** Math.floor(Math.log10(x));
   return [5, 2, 1].map((k) => k * p).find((s) => s <= x) ?? p;
 }
-const ticks = (max: number) => {
+export const ticks = (max: number) => {
   const s = niceStep(max / 5) * (max / niceStep(max / 5) > 8 ? 2 : 1);
   return Array.from({ length: Math.floor(max / s + 1e-9) + 1 }, (_, i) => Number((i * s).toFixed(10)));
 };
 
 /** Segment of a·x + b·y = c inside [0, xMax] × [0, yMax], or null. */
-function segment(a: number, b: number, c: number, xMax: number, yMax: number): [[number, number], [number, number]] | null {
+export function segment(a: number, b: number, c: number, xMax: number, yMax: number): [[number, number], [number, number]] | null {
   const pts: [number, number][] = [];
   const add = (x: number, y: number) => {
     if (x >= -1e-9 && x <= xMax + 1e-9 && y >= -1e-9 && y <= yMax + 1e-9 && !pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < 1e-9)) pts.push([x, y]);

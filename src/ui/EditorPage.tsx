@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronLeft, ChevronRight, Download, FilePlus2, FolderOpen, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
-import { encodeProblem, fromJSON, isModm, toJSON } from '../problem/share';
+import { AlertCircle, ChevronLeft, ChevronRight, Download, FileDown, FilePlus2, FolderOpen, Link2, Redo2, Scale, Sigma, Table2, Trophy, Undo2 } from 'lucide-react';
+import { encodeProblem, isModm, toJSON } from '../problem/share';
 import { SAMPLES } from '../samples';
 import { blankProblem, type Problem } from '../problem/model';
 import { needsMatrix, runProblem } from '../problem/run';
@@ -14,7 +14,11 @@ import { MethodsPanel } from './editor/MethodsPanel';
 import { SampleMenu, sampleSource } from './editor/SampleMenu';
 import { issueTab, type TabId } from './solution/issueTab';
 import { sideFromHash, type Incoming, type OpenElsewhere } from './side';
+import { ExcelMenu } from './io/ExcelMenu';
+import { useImport } from './io/useImport';
+import { saveAs } from './io/save';
 
+const ExportDialog = lazy(() => import('./io/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const SolutionView = lazy(() => import('./solution/SolutionView').then((m) => ({ default: m.SolutionView })));
 import { Button, IconButton, cx } from './components/ui';
 import { GuideBanner } from './components/GuideBanner';
@@ -43,6 +47,7 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
   const [tab, setTabState] = useState<TabId>(tabFromHash);
   const [toast, setToast] = useState<string | null>(null);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   // the guide opens on every load and with every new problem; closing it hides it until then
   const [guide, setGuide] = useState(true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -95,22 +100,14 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
   const next = TABS[idx + 1];
   const Next = dir === 'rtl' ? ChevronLeft : ChevronRight;
 
-  const saveFile = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toJSON(problem)], { type: 'application/json' }));
-    a.download = 'madm-problem.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-  const openFile = (file: File | undefined) => {
-    if (!file) return;
-    void file.text().then((text) => {
-      const q = fromJSON(text);
-      const message = t('editor.loaded', { title: file.name });
-      if (q && isModm(q)) { if (onOpenElsewhere) onOpenElsewhere(q, message); else setToast(t('share.wrongSide')); }
-      else if (q) { update(() => q); setToast(message); } else setToast(t('share.badFile'));
-    });
-  };
+  const saveFile = () => saveAs(toJSON(problem), 'madm-problem.json');
+  const { openFile, errors } = useImport({ madm: problem }, (q, message) => {
+    if (isModm(q)) { if (onOpenElsewhere) onOpenElsewhere(q, message); else setToast(t('share.wrongSide')); return; }
+    update(() => q);
+    setGuide(false);
+    setToast(message);
+  }, setToast);
+  const openExport = () => setExporting(true);
   const copyLink = async () => {
     const url = `${location.origin}${location.pathname}?p=${await encodeProblem(problem)}#data`;
     try { await navigator.clipboard.writeText(url); setToast(t('share.copied')); } catch { prompt(t('share.link'), url); }
@@ -140,11 +137,13 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200 bg-surface p-1.5">
           <Button size="sm" variant="secondary" onClick={newProblem}><FilePlus2 size={16} />{t('editor.new')}</Button>
           <SampleMenu open={samplesOpen} onOpenChange={setSamplesOpen} onPick={loadSample} />
+          <ExcelMenu side="madm" onFile={openFile} onError={setToast} />
           <span className="flex-1" />
+          <Button size="sm" variant="primary" disabled={run.results.length === 0} onClick={openExport}><FileDown size={16} />{t('export.open')}</Button>
           <div className="flex items-center gap-0.5">
             <IconButton label={t('share.save')} onClick={saveFile}><Download size={18} /></IconButton>
             <IconButton label={t('share.open')} onClick={() => fileInput.current?.click()}><FolderOpen size={18} /></IconButton>
-            <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" tabIndex={-1} aria-hidden
+            <input ref={fileInput} type="file" accept="application/json,.json,.xlsx" className="hidden" tabIndex={-1} aria-hidden
               onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = ''; }} />
             <IconButton label={t('share.link')} onClick={() => void copyLink()}><Link2 size={18} /></IconButton>
             <Separator orientation="vertical" className="mx-1 h-5" />
@@ -197,7 +196,7 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
         {tab === 'methods' && <MethodsPanel p={problem} update={update} />}
         {tab === 'solution' && (
           <Suspense fallback={<div className="h-64 rounded-2xl border border-stone-200 bg-surface" aria-busy="true" />}>
-            <SolutionView problem={problem} run={run} onGoTo={setTab} />
+            <SolutionView problem={problem} run={run} onGoTo={setTab} onExport={openExport} active={active} />
           </Suspense>
         )}
 
@@ -222,6 +221,9 @@ export function EditorPage({ active = true, incoming = null, onOpenElsewhere }: 
           ))}
         </div>
       </nav>
+
+      {errors}
+      {exporting && <Suspense fallback={null}><ExportDialog source={{ side: 'madm', problem, run }} onClose={() => setExporting(false)} onDone={setToast} /></Suspense>}
 
       {toast && (
         <div role="status" className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 shadow-pop md:bottom-6">{toast}</div>

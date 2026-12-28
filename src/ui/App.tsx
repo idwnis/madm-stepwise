@@ -19,8 +19,8 @@ const ModmEditorPage = lazy(() => import('./modm/ModmEditorPage').then((m) => ({
 function Footer() {
   const { t } = useTranslation();
   return (
-    <footer className="mx-auto max-w-6xl px-4 pb-28 md:pb-10">
-      <div className="flex flex-col gap-4 border-t border-stone-200/80 pt-6 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="print:break-inside-avoid print:!mt-3 print:!py-2 mx-auto max-w-6xl px-4 pb-28 md:pb-10">
+      <div className="flex flex-col gap-4 border-t border-stone-200/80 pt-6 print:flex-row print:items-center print:justify-between print:pt-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           {/* the brand oxblood (#7A1F2B), in both themes, as the navy Σ tile of the logo */}
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#7A1F2B] text-[#F4EFE6] dark:ring-1 dark:ring-white/15 print:hidden" aria-hidden><Heart size={16} fill="currentColor" /></span>

@@ -16,12 +16,16 @@ export function persianDigits(html: string): string {
     : part.replace(/\d+(?:\.\d+)?/g, (n) => `<span class="fa-num">${n.replace(/\d/g, (c) => FA[Number(c)]!).replace('.', '٫')}</span>`))).join('') + '<');
 }
 
+/** A Persian (or Arabic, Hebrew) name in a formula as one isolated word: otherwise the terms around it are drawn right to left. */
+const NAME = /[\u0590-\u05ff\u0620-\u064a\u066e-\u06d3](?:[^<+=]*[\u0590-\u05ff\u0620-\u064a\u066e-\u06d3])?(?:[\s\u00a0]*[\d۰-۹]+)?/g;
+export const isolateNames = (html: string) => html.replace(/>([^<]+)</g, (_, text: string) => `>${text.replace(NAME, '<bdi>$&</bdi>')}<`);
+
 /** KaTeX formula. Always laid out left-to-right, even inside Persian text; in Persian its digits are Persian. */
 export function Formula({ latex, block = false }: { latex: string; block?: boolean }) {
   const { i18n } = useTranslation();
   const fa = i18n.language === 'fa';
   const html = useMemo(() => {
-    const out = katex.renderToString(latex, { displayMode: block, throwOnError: false, strict: false, output: 'html' });
+    const out = isolateNames(katex.renderToString(latex, { displayMode: block, throwOnError: false, strict: false, output: 'html' }));
     return fa ? persianDigits(out) : out;
   }, [latex, block, fa]);
   return block

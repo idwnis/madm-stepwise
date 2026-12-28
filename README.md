@@ -61,7 +61,9 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 | **مشاور روش** | با چهار پرسش، روش وزن‌دهی و رتبه‌بندی مناسب را همراه با دلیل پیشنهاد می‌دهد |
 | **کمک AHP** | برای ماتریس ناسازگار (IR > 0.1)، کوچک‌ترین تغییر قضاوتی که آن را سازگار می‌کند، با یک کلیک |
 | **راه‌حل تشریحی** | کارت‌های شماره‌دار با فرمول‌های KaTeX، جدول‌های برجسته، «ایده‌ی روش» و نمودار امتیاز |
-| **گزارش تصمیم** | یک صفحه‌ی قابل چاپ با پیشنهاد نهایی، داده‌ها، وزن‌ها، رتبه‌ها و استواری |
+| **گزارش تصمیم** | پیشنهاد نهایی، داده‌ها، وزن‌ها، رتبه‌ها و استواری در یک نگاه |
+| **ورود از اکسل** | فایل نمونه با راهنما، برگه‌ی خالی و یک مثال پرشده برای هر دو بخش MADM و MODM؛ اگر خانه‌ای اشتباه باشد، برنامه نشانی همان خانه را می‌گوید |
+| **خروجی PDF، Word و Excel** | گزارش خلاصه یا کامل با همه‌ی مراحل حل: PDF در قطع A4، Word با فرمول‌های قابل ویرایش، و اکسل با عددهای واقعی که دوباره در برنامه باز می‌شود |
 | **ذخیره و اشتراک** | ذخیره و بازکردن فایل مسئله، یا کپی پیوندی که همان مسئله را باز می‌کند |
 | **تصمیم‌گیری چندهدفه (MODM)** | ویرایشگر مدل با چند تابع هدف، محدودیت سیستمی و آرمان؛ متغیر صحیح با شاخه و کران؛ حل دقیق با کسرهای گویا؛ زبانه‌های مدل، آرمان‌ها، روش و راه‌حل؛ راهنمای سریع چهارگامی مانند بخش چندشاخصه |
 | **روش‌های MODM** | محدودیت ε، وزن‌دهی (با بی‌مقیاس‌سازی اختیاری)، اولویت مطلق، معیار جامع (p برابر ۱ یا ۲) و برنامه‌ریزی آرمانی با اولویت‌های پیشینی، به دو شیوه: جدول چنداولویتی و حل سطح‌به‌سطح، همراه با بررسی هم‌خوانی آن‌ها |
@@ -116,7 +118,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 <br />
 ۳. **روش‌ها:** روش‌های رتبه‌بندی را انتخاب کنید؛ SAW، TOPSIS، ELECTRE، AHP یا ANP.
 <br />
-۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز گزارش تصمیم را چاپ کنید.
+۴. **راه‌حل:** بهترین گزینه را همراه با تمام مراحل محاسبه ببینید و در صورت نیاز با دکمه‌ی «خروجی» گزارش را به‌صورت PDF، Word یا Excel بگیرید.
 
 **بخش چندهدفه (MODM):** با کلید «چندهدفه» در سرصفحه وارد شوید.
 <br />
@@ -165,7 +167,9 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 | **Method advisor** | Four questions suggest weighting and ranking methods, with the reason for each |
 | **AHP help** | For an inconsistent matrix (IR > 0.1), the single judgment change that fixes it, applied with one click |
 | **Worked solution** | Numbered step cards with KaTeX formulas, highlighted tables, "the idea" of each method and a score chart |
-| **Decision report** | One printable page with the recommendation, data, weights, rankings, robustness and caveats |
+| **Decision report** | The recommendation, data, weights, rankings, robustness and caveats at a glance |
+| **Excel input** | A template with a guide, a blank sheet and a filled example, for both MADM and MODM; mistakes are reported by cell address |
+| **PDF, Word and Excel export** | A summary or the full worked solution: A4 PDF, Word with editable formulas, and Excel with real numbers that opens again in the app |
 | **Save and share** | Save / open problem files, or copy a link that opens the same problem |
 | **Multi-objective decisions (MODM)** | A model editor with several objectives, system constraints and goals; integer variables through branch and bound; exact rational arithmetic; model, goals, method and solution tabs; a four-step quick guide like the MADM side's |
 | **MODM methods** | ε-constraint, weighting (with optional normalization), absolute priorities, global criterion (p = 1 or 2) and goal programming with pre-emptive priorities, solved two ways (multi-priority tableau and level-by-level LPs) with an agreement check |
@@ -219,7 +223,7 @@ These open from the **Chapter 2 examples** menu on the MODM side. Printed errata
 1. **Data:** enter the alternatives, the criteria and the decision matrix, or open a textbook example.
 2. **Weights:** set how much each criterion matters, with entropy, AHP or direct input.
 3. **Methods:** pick the ranking methods: SAW, TOPSIS, ELECTRE, AHP or ANP.
-4. **Solution:** see the best alternative with every step of the calculation, and print the decision report if you need it.
+4. **Solution:** see the best alternative with every step of the calculation, and use **Export** to get the report as PDF, Word or Excel.
 
 **The MODM side:** switch to it with **MODM** in the header.
 

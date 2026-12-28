@@ -46,7 +46,7 @@ export function StudyPage({ view, onView, onBack }: { view: StudyView; onView: (
     setPendingQuestion(null);
   }, [pendingQuestion, view, chapter]);
   return (
-    <main id="study" className="mx-auto max-w-3xl px-4 pb-16 pt-4 md:pt-6">
+    <main id="study" className="mx-auto max-w-3xl px-4 pb-16 print:!pb-0 pt-4 md:pt-6">
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <Button size="sm" variant="ghost" onClick={onBack}><ArrowLeft size={16} className="rtl:-scale-x-100" />{t('study.back')}</Button>
         <div className="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:ms-auto sm:mx-0 sm:w-auto sm:px-0">

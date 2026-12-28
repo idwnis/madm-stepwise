@@ -9,7 +9,7 @@ import { ex2_12 } from '../../engine/modm/__fixtures__/ch2';
 import type { BBNode, PrioritySnapshot } from '../../engine/modm/types';
 import { TableauTable, levelSumText } from './TableauTable';
 import { BBTree } from './BBTree';
-import { modmParams, withProblemNotes } from './ModmSolutionView';
+import { modmParams, withProblemNotes } from './params';
 import { RegionPlot, plotFrame } from './RegionPlot';
 import { loc } from './format';
 import { formatQ, q, type Q } from '../../engine/modm/rational';

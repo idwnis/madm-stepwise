@@ -1,0 +1,92 @@
+#print-root .doc, #print-root .katex :is(.fa-num, bdi) { font-family: "Vazirmatn", "KaTeX_Main", "Inter Variable", sans-serif; }
+#print-root .doc .font-latin { font-family: "KaTeX_Math", "KaTeX_Main", serif; font-size: 1.08em; }
+#print-root .doc .font-latin sub { font-family: "KaTeX_Main", serif; }
+.doc sub, .doc sup { font-size: .68em; line-height: 0; }
+
+/* The report, on the screen and on paper. Paper colours are those of the Word and Excel files (src/export/doc.ts). */
+.doc {
+  --d-ink: #14213D; --d-navy: #26396B; --d-gold: #B08D57; --d-ox: #7A1F2B; --d-paper: #F4EFE6; --d-line: #DED6C7; --d-muted: #5E6675; --d-soft: #E8ECF5; --d-text: #2B3345;
+  color: var(--d-text); font-size: 14px; line-height: 1.85;
+}
+.doc-kicker { color: var(--d-gold); font-size: .82em; font-weight: 600; }
+.doc-title { color: var(--d-ink); font-size: 1.95em; font-weight: 700; line-height: 1.4; margin: .1em 0 .55em; }
+.doc-verdict { background: var(--d-paper); border-top: 2px solid var(--d-gold); padding: 1.1em 1.4em 1.2em; margin-bottom: 1.8em; break-inside: avoid; }
+.doc-verdict-label { color: var(--d-ox); font-size: .84em; font-weight: 600; }
+.doc-verdict-title { color: var(--d-ink); font-size: 1.75em; font-weight: 700; line-height: 1.55; }
+.doc-verdict-title.long { font-size: 1.2em; }
+.doc-verdict-facts { color: var(--d-muted); font-size: .86em; }
+.doc-verdict-text { margin-top: .7em; }
+
+.doc h2, .doc h3, .doc h4 { break-after: avoid; break-inside: avoid; font-weight: 700; line-height: 1.5; }
+.doc h2 { color: var(--d-ink); font-size: 1.25em; margin: 1.7em 0 .7em; padding-bottom: .35em; border-bottom: 1px solid var(--d-line); }
+.doc h3 { color: var(--d-navy); font-size: 1.12em; margin: 1.6em 0 .5em; }
+.doc h4 { color: var(--d-navy); font-size: 1em; margin: 1.3em 0 .4em; }
+.doc-no { color: var(--d-gold); margin-inline-end: .55em; }
+.doc p { margin: 0 0 .65em; orphans: 3; widows: 3; }
+/* a heading and its first sentence stay with what they announce */
+.doc :is(h2, h3, h4) + p { break-after: avoid; }
+.doc p.muted { color: var(--d-muted); font-size: .88em; break-after: avoid; }
+.doc p.note { background: var(--d-paper); border-inline-start: 3px solid var(--d-gold); padding: .5em .9em; font-size: .92em; break-inside: avoid; margin: .8em 0; }
+.doc ul { margin: 0 0 .8em; padding: 0; list-style: none; }
+.doc li { position: relative; padding-inline-start: 1.1em; margin-bottom: .3em; break-inside: avoid; }
+.doc li::before { content: ''; position: absolute; inset-inline-start: .15em; top: .78em; width: .32em; height: .32em; background: var(--d-gold); transform: rotate(45deg); }
+
+.doc-block { margin: .5em 0 1.15em; }
+.doc-block.short { break-inside: avoid; }
+.doc-caption, .doc-label { color: var(--d-muted); font-size: .88em; margin-bottom: .35em; break-after: avoid; }
+.doc-scroll { overflow-x: auto; }
+.doc table { border-collapse: collapse; margin-inline: auto; width: 100%; font-size: .9em; line-height: 1.6; }
+.doc table.few { width: auto; min-width: 55%; }
+.doc thead { display: table-header-group; }
+.doc tr { break-inside: avoid; }
+.doc thead th { background: var(--d-soft); color: var(--d-navy); font-weight: 700; border-bottom: 1.5px solid var(--d-navy); padding: .5em .6em; text-align: center; vertical-align: middle; }
+.doc tbody td, .doc tbody th { border-bottom: 1px solid var(--d-line); padding: .42em .6em; text-align: center; }
+.doc tbody tr:last-child > * { border-bottom: 1.5px solid var(--d-navy); }
+.doc .start { text-align: start; }
+.doc tbody th { color: var(--d-ink); font-weight: 600; min-width: 7em; }
+.doc td.strong { font-weight: 700; }
+.doc tbody .muted { color: var(--d-muted); font-weight: 400; }
+.doc tr.rule > * { border-top: 1.5px solid #9AA3B2; }
+.doc table.dense { font-size: .8em; }
+.doc table.dense th, .doc table.dense td { padding: .35em .3em; }
+.doc td.tie { color: var(--d-ox); }
+.doc td.zero { color: var(--d-muted); }
+.doc .t-chosen, .doc .t-pivot { background: #CDEFD9; }
+.doc .t-ideal { background: #D5EAF8; }
+.doc .t-antiIdeal { background: #F9DEDC; }
+.doc .t-max { background: #FAEBC8; }
+.doc .t-min { background: #EDE5F8; }
+.doc .t-changed { background: #E3E9F6; }
+.doc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .2em 1.4em; color: var(--d-muted); font-size: .8em; margin-top: .5em; break-before: avoid; }
+.doc-legend i { display: inline-block; width: .8em; height: .8em; margin-inline-end: .4em; vertical-align: -.05em; }
+.doc-legend .t-tie { background: var(--d-ox); }
+.doc-legend .t-zero { background: #9AA3B2; }
+
+.doc-bar { display: grid; grid-template-columns: minmax(6em, 30%) 1fr 4.5em; align-items: center; gap: 1em; border-bottom: 1px solid var(--d-line); padding: .38em 0; break-inside: avoid; }
+.doc-bar b { display: block; height: .55em; background: var(--d-navy); }
+.doc-bar strong { color: var(--d-navy); text-align: end; }
+.doc-formula { direction: ltr; text-align: left; break-inside: avoid; margin: .35em 0; overflow-x: auto; overflow-y: hidden; }
+.doc-formulas { display: flex; flex-wrap: wrap; direction: ltr; gap: 0 2.4em; }
+.doc-formulas > .doc-formula { min-width: 9em; max-width: 100%; }
+.doc-formula .katex-display { margin: .35em 0; text-align: left; }
+.doc-formula .katex-display > .katex { text-align: left; }
+.doc-figure { break-inside: avoid; text-align: center; margin: 1em 0; }
+.doc-figure svg { display: inline-block; max-width: 100%; height: auto; }
+.doc-figure p { color: var(--d-muted); font-size: .84em; margin: .3em 0 0; }
+.doc-foot { color: var(--d-muted); font-size: .8em; margin-top: 2em; }
+
+@media screen {
+  .dark .doc { --d-ink: #EDE7DB; --d-navy: #B9C7EA; --d-gold: #C9A872; --d-ox: #E0A0A8; --d-paper: #ffffff0d; --d-line: #ffffff24; --d-muted: #A9AFBD; --d-soft: #ffffff14; --d-text: #D9D7D0; }
+  .dark .doc :is(.t-chosen, .t-pivot, .t-ideal, .t-antiIdeal, .t-max, .t-min, .t-changed) { color: #14213D; }
+  .dark .doc-figure svg { background: #fff; border-radius: 12px; }
+  #print-root { position: absolute; top: 0; left: -10000px; }
+}
+
+@media print {
+  html.printing-doc body > *:not(#print-root) { display: none !important; }
+  .doc { font-size: 9.6pt; line-height: 1.75; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .doc-scroll, .doc-formula { overflow: visible; }
+  .doc-steps { break-before: page; }
+  .doc-steps.wide { page: wide; }
+  .doc-steps > .doc-title { font-size: 1.6em; }
+}

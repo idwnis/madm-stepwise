@@ -32,6 +32,9 @@ export const ltr = (s: string) => `\u2066${s}\u2069`;
 /** Wraps a name in a first-strong isolate: a Persian name reads right-to-left, a Latin one left-to-right, and neither reorders the prose around it. */
 export const fsi = (s: string) => `\u2068${s}\u2069`;
 
+/** name = value or name ≤ value: «تلویزیون = ۹» is read from the right, x₁ = 9 from the left. */
+export const relation = (name: string, sign: string, value: string) => `${/[\u0621-\u06d3]/.test(name) ? '\u2067' : '\u2066'}${fsi(name)} ${sign} ${ltr(value)}\u2069`;
+
 /** Message params that hold a name (of an objective, a variable or a goal) and are isolated with `fsi` in prose. */
 export const NAME_PARAMS = new Set(['objective', 'variable', 'goal']);
 

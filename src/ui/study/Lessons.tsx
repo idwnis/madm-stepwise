@@ -7,6 +7,7 @@ import { toLocaleDigits, type Lang } from '../../i18n';
 import { rich } from '../components/RichText';
 import { Formula } from '../components/Formula';
 import { Badge, Button, Card, cx } from '../components/ui';
+import { loadFormulaFonts, usePageStyle } from '../io/page';
 
 export type ChapterFilter = 'all' | '1' | '2';
 const inFilter = (chapter: 1 | 2, f: ChapterFilter) => f === 'all' || String(chapter) === f;
@@ -201,20 +202,24 @@ function LessonCard({ lesson: l, lang, read, onRead, onTerm, onQuestion }: {
   );
 }
 
+/** On paper a card is part of the page: a frame would be cut where the page ends. */
+const PAPER = 'print:border-0 print:bg-transparent print:shadow-none print:[--card-spacing:0px]';
+
 /** Every formula on one page, then the comparison of methods; made to be printed. */
 export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const chapters = ([1, 2] as const).filter((c) => inFilter(c, chapter));
   const rows = METHOD_TABLE.filter((r) => inFilter(r.chapter, chapter));
+  usePageStyle(t('study.formulas'), lang);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <p className="min-w-0 flex-1 text-sm leading-6 text-stone-600">{t('study.formulas.help')}</p>
-        <Button size="sm" variant="secondary" onClick={() => window.print()}><Printer size={16} />{t('study.formulas.print')}</Button>
+        <Button size="sm" variant="secondary" onClick={() => { void loadFormulaFonts().then(() => window.print()); }}><Printer size={16} />{t('study.formulas.print')}</Button>
       </div>
       {chapters.map((c, i) => (
-        <Card key={c} className={i > 0 ? 'print:break-before-page' : undefined} title={`${t(`study.chapter.${c}`)} · ${t(c === 1 ? 'study.formulas.ch1' : 'study.formulas.ch2')}`}>
+        <Card key={c} className={cx(PAPER, i > 0 && 'print:break-before-page')} title={`${t(`study.chapter.${c}`)} · ${t(c === 1 ? 'study.formulas.ch1' : 'study.formulas.ch2')}`}>
           <div className="space-y-4">
             {LESSONS.filter((l) => l.chapter === c).map((l) => (
               <section key={l.id} className="break-inside-avoid border-b border-stone-100 pb-3 last:border-0" aria-labelledby={`sheet-${l.id}`}>
@@ -232,7 +237,7 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
           </div>
         </Card>
       ))}
-      <Card className="print:break-before-page" title={t('study.compare.title')}>
+      <Card className={cx(PAPER, 'print:break-before-page')} title={t('study.compare.title')}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] text-start text-sm">
             <thead>
@@ -242,11 +247,11 @@ export function FormulaSheet({ chapter }: { chapter: ChapterFilter }) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-b border-stone-100 align-top last:border-0">
+                <tr key={r.id} className="break-inside-avoid border-b border-stone-100 align-top last:border-0">
                   <th scope="row" className="px-2 py-2 text-start font-medium text-stone-900">{pick(lang, r.fa, r.en)}</th>
-                  <td className="px-2 py-2 text-stone-700">{pick(lang, r.kindFa, r.kindEn)}</td>
-                  <td className="px-2 py-2 text-stone-700">{pick(lang, r.inputFa, r.inputEn)}</td>
-                  <td className="px-2 py-2 leading-6 text-stone-700">{md(pick(lang, r.noteFa, r.noteEn))}</td>
+                  <td className="px-2 py-2 print:py-1.5 text-stone-700">{pick(lang, r.kindFa, r.kindEn)}</td>
+                  <td className="px-2 py-2 print:py-1.5 text-stone-700">{pick(lang, r.inputFa, r.inputEn)}</td>
+                  <td className="px-2 py-2 leading-6 text-stone-700 print:py-1.5 print:leading-5">{md(pick(lang, r.noteFa, r.noteEn))}</td>
                 </tr>
               ))}
             </tbody>

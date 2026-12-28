@@ -9,14 +9,14 @@ import type { Plugin } from 'vite';
  * cache; the page asks before switching to it (see src/ui/offline.ts).
  *
  * KaTeX and Fontsource also ship .woff and .ttf copies of every font; browsers that run service workers
- * all read woff2, so those are left out of the precache.
+ * all read woff2, so those are left out of the precache. The app's own .ttf files stay: Word exports carry them.
  */
 export function offline(): Plugin {
   return {
     name: 'madm-offline',
     apply: 'build',
     generateBundle(_, bundle) {
-      const built = Object.keys(bundle).filter((f) => !/\.(woff|ttf|map)$/.test(f));
+      const built = Object.keys(bundle).filter((f) => !/\.(woff|map)$/.test(f) && !/KaTeX_.*\.ttf$/.test(f));
       const pub = readdirSync(new URL('./public', import.meta.url)).filter((f) => !f.startsWith('.') && f !== 'sitemap.xml');
       const files = ['./', ...[...built, ...pub].sort().map((f) => `./${f}`)];
       const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 10);

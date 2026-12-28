@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, FileText, Lightbulb, Printer, Trophy } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronsDownUp, ChevronsUpDown, FileDown, FileText, Lightbulb, Trophy } from 'lucide-react';
 import type { Problem } from '../../problem/model';
 import type { MethodResult, RunResult } from '../../problem/run';
 import type { Step } from '../../engine/core/types';
 import { displayParams, formatNumber, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
-import { useRangeText } from '../editor/ranges';
 import { StepCard } from '../components/StepCard';
 import { IssueList } from '../components/IssueList';
 import { Badge, Button, Card, Select, cx } from '../components/ui';
@@ -15,7 +14,9 @@ import { ScoreChart } from './ScoreChart';
 import { Hasse } from './Hasse';
 import { Sensitivity } from './Sensitivity';
 import { Robustness } from './Robustness';
-import { Report } from './Report';
+import { ReportView } from '../io/ReportView';
+import { usePrintReport } from '../io/print';
+import { madmReport } from '../../export/madm';
 import { rich } from '../components/RichText';
 
 import { issueTab, type TabId } from './issueTab';
@@ -30,7 +31,7 @@ function Conclusion({ r, names }: { r: MethodResult; names: Names }) {
   return <p className="text-[15px] leading-7 text-stone-800">{t(top.length > 1 ? 'conclusion.tie' : `conclusion.${r.method}`, params)}</p>;
 }
 
-function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names; onReport?: (() => void) | undefined }) {
+function ResultSummary({ run, names, onReport, onExport }: { run: RunResult; names: Names; onReport: () => void; onExport: () => void }) {
   const { t } = useTranslation();
   const { lang } = useSettings();
   if (run.results.length === 0) return null;
@@ -55,7 +56,10 @@ function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names;
               : t('solution.verdict.split', { count: n(share(verdict[0] ?? -1)), total: n(run.results.length) })}
           </p>
         </div>
-        {onReport && <Button size="sm" variant="secondary" className="print:hidden" onClick={onReport}><FileText size={16} />{t('report.open')}</Button>}
+        <div className="flex flex-wrap gap-2 max-sm:basis-full print:hidden">
+          <Button size="sm" variant="secondary" onClick={onReport}><FileText size={16} />{t('report.open')}</Button>
+          <Button size="sm" variant="primary" onClick={onExport}><FileDown size={16} />{t('export.open')}</Button>
+        </div>
       </div>
       <div className={cx('mt-5 grid gap-x-8 gap-y-6 border-t border-stone-100 pt-5', many && 'md:grid-cols-2', run.results.length >= 3 && 'xl:grid-cols-3')}>
         {run.results.map((r) => (
@@ -67,48 +71,6 @@ function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names;
         ))}
       </div>
     </Card>
-  );
-}
-
-/** Only on paper: the problem as entered and the pipeline, so a printed solution stands on its own. */
-function PrintHeader({ problem }: { problem: Problem }) {
-  const { t } = useTranslation();
-  const { rounded, decimals, lang } = useSettings();
-  const range = useRangeText();
-  const W = problem.weights;
-  return (
-    <div className="hidden space-y-3 print:block">
-      <h2 className="text-lg font-medium">{t('print.data')}</h2>
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            <th className="border border-stone-300 px-2 py-1"><span className="sr-only">{t('alt')}</span></th>
-            {problem.criteria.map((c, j) => (
-              <th key={j} className="border border-stone-300 px-2 py-1 font-medium">{c.name}<div className="text-xs font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}{c.range ? ` · ${range.text(c.range)}` : ''}</div></th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {problem.alternatives.map((a, i) => (
-            <tr key={i}>
-              <th className="border border-stone-300 px-2 py-1 text-start font-medium">{a}</th>
-              {problem.criteria.map((c, j) => {
-                const v = problem.values[i]?.[j] ?? '';
-                return <td key={j} className="border border-stone-300 px-2 py-1 text-center tabular-nums">{c.kind === 'qualitative' && !c.range && v ? t(`scale.${v}`) : v}</td>;
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-sm">
-        {t('print.pipeline', {
-          weights: t(`editor.weights.kind.${W.kind}`),
-          methods: problem.methods.map((m) => t(`method.${m}`)).join('، ') || '—',
-          normalization: problem.normalization === 'textbook' ? t('editor.normalization.textbook') : t(`normalization.${problem.normalization}`),
-          rounding: rounded ? t('solution.mode.rounded', { d: formatNumber(decimals, lang, 0) }) : t('solution.mode.precise'),
-        })}
-      </p>
-    </div>
   );
 }
 
@@ -165,9 +127,9 @@ function RoundingChip() {
   );
 }
 
-export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: RunResult; onGoTo: (tab: TabId) => void }) {
+export function SolutionView({ problem, run, onGoTo, onExport, active = true }: { problem: Problem; run: RunResult; onGoTo: (tab: TabId) => void; onExport: () => void; active?: boolean }) {
   const { t } = useTranslation();
-  const { lang, shown } = useSettings();
+  const { lang, shown, rounded } = useSettings();
   const [mode, setMode] = useState<{ open?: boolean; v: number }>({ v: 0 });
   const [report, setReport] = useState(false);
   // each method's section starts closed, so the page opens on the answer instead of ~20 screens of steps
@@ -182,15 +144,8 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
   const sectionCount = run.sections.length;
 
   // every hook runs before the early returns below, so the hook order never changes between renders
-  // Printing (button or Cmd/Ctrl+P): open every step and every "idea" panel first.
-  useEffect(() => {
-    const open = () => {
-      flushSync(() => { setOpenSecs(new Set(Array.from({ length: sectionCount }, (_, k) => k))); setMode((m) => ({ open: true, v: m.v + 1 })); });
-      document.querySelectorAll('details').forEach((d) => { d.open = true; });
-    };
-    addEventListener('beforeprint', open);
-    return () => removeEventListener('beforeprint', open);
-  }, [sectionCount]);
+  // printing gives the full report, whatever is open on the screen
+  usePrintReport(() => (active && run.results.length ? madmReport(problem, run, { t, lang, shown, rounded }, { detail: 'full' }) : null));
 
   // the contents list marks the section and the step being read: the last ones whose top has passed a
   // reading line just under the sticky tabs (the usual scroll-spy rule)
@@ -263,12 +218,11 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
     setMode((m) => ({ open, v: m.v + 1 }));
   };
 
-  if (report) return <Report problem={problem} run={run} names={names} onBack={() => { setReport(false); scrollTo({ top: 0 }); }} />;
+  if (report) return <ReportView source={{ side: 'madm', problem, run }} onExport={onExport} onBack={() => { setReport(false); scrollTo({ top: 0 }); }} />;
 
   return (
     <div className="space-y-5">
-      <PrintHeader problem={problem} />
-      <ResultSummary run={run} names={names} onReport={run.results.length ? () => { setReport(true); scrollTo({ top: 0 }); } : undefined} />
+      <ResultSummary run={run} names={names} onReport={() => { setReport(true); scrollTo({ top: 0 }); }} onExport={onExport} />
       <CombinedRanking run={run} names={names} />
       <Sensitivity problem={problem} run={run} />
       <Robustness problem={problem} run={run} />
@@ -311,7 +265,6 @@ export function SolutionView({ problem, run, onGoTo }: { problem: Problem; run: 
         <div className="min-w-0 space-y-6">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="me-auto text-lg font-medium">{t('solution.steps')}</h2>
-            <Button size="sm" variant="secondary" className="print:hidden" onClick={() => window.print()}><Printer size={16} />{t('print.button')}</Button>
             <Select aria-label={t('solution.jump')} value="" className="!h-8 !w-auto max-w-[14rem] text-sm lg:hidden"
               onChange={(e) => { const [k, i] = e.target.value.split('-').map(Number); if (i === undefined) jump(k!); else jumpStep(k!, i); }}>
               <option value="" disabled>{t('solution.jump')}</option>

@@ -173,8 +173,8 @@ body {
 
 /* KaTeX: always left-to-right, slightly smaller than body text */
 .katex { font-size: 1.05em; }
-/* Persian digits inside formulas (see Formula.tsx): KaTeX's fonts have none, so they take the body's Persian face */
-.katex .fa-num { font-family: "Vazirmatn Variable", sans-serif; font-style: normal; }
+/* Persian digits and names inside formulas (see Formula.tsx): KaTeX's fonts have none, so they take the body's Persian face */
+.katex :is(.fa-num, bdi) { font-family: "Vazirmatn Variable", sans-serif; font-style: normal; }
 .formula-block { direction: ltr; unicode-bidi: isolate; overflow-x: auto; overflow-y: hidden; }
 
 .hl-chosen { background: oklch(0.93 0.07 155); font-weight: 600; }
@@ -202,8 +202,17 @@ body {
   body { transition: none; }
 }
 
+/* Paper uses the plain cuts: browsers write them into a PDF as real embedded fonts, a variable font only as drawn shapes. */
+@font-face { font-family: "Vazirmatn"; font-weight: 400; font-display: block; src: url("./assets/fonts/Vazirmatn-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Vazirmatn"; font-weight: 700; font-display: block; src: url("./assets/fonts/Vazirmatn-Bold.ttf") format("truetype"); }
+
 @media print {
-  @page { margin: 14mm; }
+  @page { size: A4; margin: 16mm; }
+  :root { --font-sans: "Vazirmatn", "KaTeX_Main", "Inter Variable", sans-serif; --font-latin: var(--font-sans); }
+  .katex :is(.fa-num, bdi) { font-family: var(--font-sans); }
+  /* symbols in text (λ, S) as in the formulas */
+  .font-latin.italic { font-family: "KaTeX_Math", "KaTeX_Main", serif; }
+  .font-latin.italic sub { font-family: "KaTeX_Main", serif; }
   html.dark { color-scheme: light; }
   body { background: white; background-image: none; font-size: 11pt; }
   .step-card, figure, .formula-block { break-inside: avoid; }
