@@ -1,4 +1,4 @@
-import type { EngineOptions, MatrixView, Vector } from './types';
+import type { EngineOptions, MatrixView, Params, Vector } from './types';
 import { altLabels, keyLabel } from './outcome';
 
 export interface Ranking {
@@ -55,3 +55,9 @@ export function rankingTable(r: Ranking, scoreKey: string): MatrixView {
 }
 
 export const best = (r: Ranking) => r.ranks.flatMap((k, i) => (k === 1 ? [i] : []));
+
+/** The sentence that names the winner; when several share first place, its “.tie” form that names them all. */
+export function winnerText(key: string, r: Ranking, params: Params): { key: string; params: Params } {
+  const first = best(r);
+  return first.length > 1 ? { key: `${key}.tie`, params: { ...params, tied: first.join(',') } } : { key, params: { ...params, best: first[0]! } };
+}

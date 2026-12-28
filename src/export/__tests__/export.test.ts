@@ -64,11 +64,14 @@ describe('report document', { timeout: 30_000 }, () => {
     expect(doc.verdict.title).toContain(p.alternatives[0]);
     expect(doc.sections.every((s) => s.part === 'main')).toBe(true);
   });
-  it('the ELECTRE step names both companies that share first place', () => {
-    for (const [lang, end] of [['fa', 'هم‌رتبه‌ی اول‌اند'], ['en', 'share first place']] as const) {
+  it('ELECTRE, mean rank, Borda and Copeland name both companies that share first place', () => {
+    for (const [lang, ends] of [
+      ['fa', ['هم‌رتبه‌ی اول‌اند', 'مشترکاً بهترین میانگین', 'مشترکاً بیشترین بُرد', 'مشترکاً بیشترین امتیاز']],
+      ['en', ['share first place', 'share the best mean', 'share the most wins', 'share the highest score']],
+    ] as const) {
       const { doc, p } = madm('company', lang);
       const names = [0, 3].map((i) => p.alternatives[i]).join(i18n.getFixedT(lang)('list.sep'));
-      expect(texts(doc).some((x) => x.includes(`${names} ${end}`)), lang).toBe(true);
+      for (const end of ends) expect(texts(doc).some((x) => x.includes(`${names} ${end}`)), end).toBe(true);
     }
   });
   it('robustness joins the report once computed', () => {

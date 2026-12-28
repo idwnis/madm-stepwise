@@ -3,7 +3,7 @@ import { altLabels, err, fail, keyLabel, succeed } from '../core/outcome';
 import { sum } from '../core/matrix';
 import { displayDecimals, makeRounder } from '../core/rounding';
 import { frac, num } from '../core/latex';
-import { best, rankDescending, rankingTable, type Ranking } from '../core/ranking';
+import { best, rankDescending, rankingTable, winnerText, type Ranking } from '../core/ranking';
 import type { RankingInput } from './saw';
 import { weightedNormalized, type WeightedMatrixValue } from './topsis';
 
@@ -143,9 +143,7 @@ export function electre(input: RankingInput, opts: EngineOptions): Outcome<Elect
         { id: 'dominance', titleKey: 'electre.dominance.table', rowLabels: altLabels(m), colLabels: [keyLabel('electre.wins'), keyLabel('electre.losses'), keyLabel('electre.net')], values: wins.map((x, i) => [x, losses[i]!, net[i]!]) },
         rankingTable(ranking, 'electre.net'),
       ],
-      explanation: best(ranking).length > 1
-        ? { key: 'electre.rank.explain.tie', params: { kernelSize: kernel.length, tied: best(ranking).join(',') } }
-        : { key: 'electre.rank.explain', params: { kernelSize: kernel.length, best: ranking.order[0]! } },
+      explanation: winnerText('electre.rank.explain', ranking, { kernelSize: kernel.length }),
       notes: [{ key: 'electre.note.netRankingDerived' }, { key: 'electre.note.partialOrder' }],
     },
   ];

@@ -7,7 +7,7 @@ import type { EngineOptions, MatrixView, Outcome, Step } from '../core/types';
 import { altLabels, err, fail, keyLabel, succeed } from '../core/outcome';
 import { displayDecimals, makeRounder } from '../core/rounding';
 import { frac, num } from '../core/latex';
-import { rank, rankingTable, type Ranking } from '../core/ranking';
+import { rank, rankingTable, winnerText, type Ranking } from '../core/ranking';
 
 export interface MethodRanks { method: string; ranks: number[] }
 
@@ -78,7 +78,7 @@ export function aggregateRankings(list: MethodRanks[], opts: EngineOptions): Out
         highlights: meanRanking.ranks.flatMap((q, i) => (q === 1 ? [{ row: i, col: k, tag: 'chosen' as const }] : [])) },
       rankingTable(meanRanking, 'agg.meanRank'),
     ],
-    explanation: { key: 'agg.mean.explain', params: { best: meanRanking.order[0]!, methods: k } },
+    explanation: winnerText('agg.mean.explain', meanRanking, { methods: k }),
   });
 
   // ── 2. Borda: majority rule (Ex 1-15) ───────────────────────
@@ -107,7 +107,7 @@ export function aggregateRankings(list: MethodRanks[], opts: EngineOptions): Out
       },
       rankingTable(bordaRanking, 'agg.sumC'),
     ],
-    explanation: { key: 'agg.borda.explain', params: { best: bordaRanking.order[0]!, comparisons: (m * (m - 1)) / 2 } },
+    explanation: winnerText('agg.borda.explain', bordaRanking, { comparisons: (m * (m - 1)) / 2 }),
     notes: [{ key: 'agg.borda.note' }],
   });
 
@@ -120,7 +120,7 @@ export function aggregateRankings(list: MethodRanks[], opts: EngineOptions): Out
     formula: '\\text{score}_i = \\Sigma C_i - \\Sigma R_i',
     substitutions: score.map((s, i) => ({ target: { kind: 'row', row: i }, latex: `\\text{score}_{${i + 1}} = ${C[i]} - ${R[i]} = ${s}` })),
     tables: [rankingTable(copelandRanking, 'agg.copelandScore')],
-    explanation: { key: 'agg.copeland.explain', params: { best: copelandRanking.order[0]!, score: score[copelandRanking.order[0]!]! } },
+    explanation: winnerText('agg.copeland.explain', copelandRanking, { score: score[copelandRanking.order[0]!]! }),
   });
 
   // ── 4. Poset merge (T §1-10) ─────────────────────────────
