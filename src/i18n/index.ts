@@ -89,7 +89,8 @@ export function displayParams(params: Params | undefined, names: Names, t: T, la
       out[`${k}Name`] = names.criteria[v] ?? `C${v + 1}`;
       out[`${k}No`] = toLocaleDigits(String(v + 1), lang);
       out[k] = out[`${k}No`]!;
-    } else if (k === 'kind') out.kindName = t(`normalization.${v}`);
+    } else if (k === 'tied') out.tiedNames = String(v).split(',').map((i) => names.alternatives[Number(i)] ?? `A${Number(i) + 1}`).join(t('list.sep'));
+    else if (k === 'kind') out.kindName = t(`normalization.${v}`);
     else if (k === 'direction') out.directionName = t(`direction.${v}`);
     else if (k === 'formula') out.formulaName = t(`linear.formula.${v}`);
     else if (k === 'sub' && typeof v === 'number') {

@@ -64,6 +64,13 @@ describe('report document', { timeout: 30_000 }, () => {
     expect(doc.verdict.title).toContain(p.alternatives[0]);
     expect(doc.sections.every((s) => s.part === 'main')).toBe(true);
   });
+  it('the ELECTRE step names both companies that share first place', () => {
+    for (const [lang, end] of [['fa', 'هم‌رتبه‌ی اول‌اند'], ['en', 'share first place']] as const) {
+      const { doc, p } = madm('company', lang);
+      const names = [0, 3].map((i) => p.alternatives[i]).join(i18n.getFixedT(lang)('list.sep'));
+      expect(texts(doc).some((x) => x.includes(`${names} ${end}`)), lang).toBe(true);
+    }
+  });
   it('robustness joins the report once computed', () => {
     const { p, run } = madm('cars-topsis', 'en', 'summary');
     const d = madmReport(p, run, ctx('en'), { detail: 'summary', robust: robustness(p, run, OPTS) });

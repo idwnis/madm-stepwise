@@ -1,6 +1,6 @@
 /**
  * English strings. Flat keys (i18next keySeparator: false).
- * Index parameters arrive already resolved to names: {{bestName}}, {{topName}}, {{critName}}, {{rowName}}…
+ * Index parameters arrive already resolved to names: {{bestName}}, {{tiedNames}}, {{topName}}, {{critName}}, {{rowName}}…
  * and as 1-based numbers: {{rowNo}}, {{colNo}}. Numbers arrive formatted for the current language.
  */
 export const en = {
@@ -314,6 +314,7 @@ export const en = {
   'electre.losses': "ΣR (losses)",
   'electre.net': "Wins minus losses",
   'electre.rank.explain': "{{bestName}} comes first. Wins are the row sum in F (how many alternatives it outranks); losses are the column sum (how many outrank it). Alternatives with no loss: {{kernelSize}}.",
+  'electre.rank.explain.tie': "{{tiedNames}} share first place. Wins are the row sum in F (how many alternatives it outranks); losses are the column sum (how many outrank it). Alternatives with no loss: {{kernelSize}}.",
   'electre.note.netRankingDerived': "This step is not in the textbook, which reads the order directly from F. The count is added so ELECTRE can be compared with other methods. Zero in “Wins minus losses” means wins and losses are equal, not that the alternative outranks nothing.",
   'electre.note.partialOrder': 'ELECTRE is an outranking method: it does not always produce a complete ranking.',
 

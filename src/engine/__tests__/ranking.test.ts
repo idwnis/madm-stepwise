@@ -90,6 +90,13 @@ describe('ELECTRE (T p.30–39, Example 1-7)', () => {
     expect(v.kernel).toEqual([0]);
   });
 
+  it('names every alternative that shares first place, not just the first one', () => {
+    const last = (matrix: number[][]) => electre({ matrix, directions: ['positive', 'positive'], weights: [0.5, 0.5] }, PRECISE).steps.at(-1)!.explanation;
+    // A and C are the same alternative twice; both beat B
+    expect(last([[9, 8], [1, 1], [9, 8]])).toMatchObject({ key: 'electre.rank.explain.tie', params: { tied: '0,2' } });
+    expect(last([[9, 8], [1, 1], [5, 4]])).toMatchObject({ key: 'electre.rank.explain', params: { best: 0 } });
+  });
+
   it('shows where each win and loss comes from: row sums and column sums of F', () => {
     const o = electre(ex16, BOOK);
     unwrap(o);

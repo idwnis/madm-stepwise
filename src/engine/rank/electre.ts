@@ -143,7 +143,9 @@ export function electre(input: RankingInput, opts: EngineOptions): Outcome<Elect
         { id: 'dominance', titleKey: 'electre.dominance.table', rowLabels: altLabels(m), colLabels: [keyLabel('electre.wins'), keyLabel('electre.losses'), keyLabel('electre.net')], values: wins.map((x, i) => [x, losses[i]!, net[i]!]) },
         rankingTable(ranking, 'electre.net'),
       ],
-      explanation: { key: 'electre.rank.explain', params: { kernelSize: kernel.length, best: ranking.order[0]! } },
+      explanation: best(ranking).length > 1
+        ? { key: 'electre.rank.explain.tie', params: { kernelSize: kernel.length, tied: best(ranking).join(',') } }
+        : { key: 'electre.rank.explain', params: { kernelSize: kernel.length, best: ranking.order[0]! } },
       notes: [{ key: 'electre.note.netRankingDerived' }, { key: 'electre.note.partialOrder' }],
     },
   ];
