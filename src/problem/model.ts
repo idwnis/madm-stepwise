@@ -14,6 +14,7 @@ export const NEGATIVE_FORMULAS = ['auto', 'minOverA', 'oneMinusAOverMax'] as con
 export const SCALE_LABELS = ['VL', 'VL_L', 'L', 'L_M', 'M', 'M_H', 'H', 'H_VH', 'VH'] as const;
 
 const direction = z.enum(['positive', 'negative']);
+const scoreRange = z.object({ min: z.number().min(0), max: z.number() }).refine((r) => r.min < r.max);
 const pairwise = z.array(z.array(z.number().positive()));
 
 export const problemSchema = z.object({
@@ -24,8 +25,10 @@ export const problemSchema = z.object({
     kind: z.enum(['quantitative', 'qualitative']),
     direction,
     unit: z.string(),
+    /** qualitative only: scores are typed as numbers on this range; absent = the book's scale, chosen in words */
+    range: scoreRange.optional(),
   })),
-  /** values[i][j]: typed text for a quantitative cell, a scale label (VL … VH) for a qualitative one, '' = empty */
+  /** values[i][j]: typed text for a quantitative cell, a scale label (VL … VH) or, on a range, the typed score for a qualitative one, '' = empty */
   values: z.array(z.array(z.string())),
   weights: z.object({
     kind: z.enum(WEIGHT_KINDS),

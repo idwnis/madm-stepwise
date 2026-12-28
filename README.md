@@ -52,7 +52,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 
 | بخش | توضیح |
 |---|---|
-| **ویرایشگر مسئله** | گزینه‌ها و شاخص‌ها (کمّی یا کیفی، مثبت یا منفی، با واحد)، ماتریس با ورود از صفحه‌کلید و چسباندن از اکسل، مقیاس دوقطبی ۱۱ نقطه‌ای کتاب برای خانه‌های کیفی، بازگشت و ازنو، ذخیره‌ی خودکار در مرورگر |
+| **ویرایشگر مسئله** | گزینه‌ها و شاخص‌ها (کمّی یا کیفی، مثبت یا منفی، با واحد)، ماتریس با ورود از صفحه‌کلید و چسباندن از اکسل، مقیاس دوقطبی ۱۱ نقطه‌ای کتاب یا رنج امتیاز دلخواه (۱ تا ۵، ۱ تا ۱۰۰، …) برای شاخص‌های کیفی، بازگشت و ازنو، ذخیره‌ی خودکار در مرورگر |
 | **وزن‌دهی** | ورود مستقیم، آنتروپی شانون (با λ ذهنی اختیاری)، AHP (تقریبی یا بردار ویژه‌ی دقیق، با بررسی سازگاری)، AHP گروهی (میانگین هندسی وزنی)، کمترین مجذورات وزنی و LINMAP |
 | **رتبه‌بندی** | SAW، TOPSIS، ELECTRE، AHP (با زیرشاخص و AHP اصلاح‌شده برای جلوگیری از برگشت رتبه) و ANP (ابرماتریس)، با هر روش بی‌مقیاس‌سازی |
 | **وقتی روش‌ها هم‌نظر نیستند** | میانگین رتبه، بُردا، کُپلند و ترتیب جزئی (نمودار هاسه) |
@@ -75,7 +75,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 
 ## مثال‌های کتاب
 
-همه‌ی مثال‌ها با یک کلیک از منوی **«مثال‌های چندشاخصه»** (و در بخش چندهدفه، **«مثال‌های چندهدفه»**) باز می‌شوند و نتیجه‌شان با کتاب تطبیق داده شده است.
+همه‌ی مثال‌ها با یک کلیک از منوی **«مثال‌های چندشاخصه»** (و در بخش چندهدفه، **«مثال‌های چندهدفه»**) باز می‌شوند و نتیجه‌ی مثال‌های کتاب با خود کتاب تطبیق داده شده است.
 
 | مثال | موضوع | روش | صفحه |
 |---|---|---|---|
@@ -88,6 +88,7 @@ Step-by-step TOPSIS, AHP, SAW, ELECTRE and more, plus ε-constraint, weighting, 
 | ۱-۱۲ و ۱-۱۳ | مقایسه‌ی دو کالا | AHP و ANP | ۶۵ |
 | مقایسه‌ی روش‌ها | خرید خودرو با سه روش | SAW · TOPSIS · ELECTRE | ۷۳ |
 | مسئله‌ی ۲۶ (تمرین) | خرید خانه | SAW · TOPSIS · ELECTRE | ۸۲ |
+| تمرین کلاسی (بیرون از کتاب) | سرمایه‌گذاری در شرکت | SAW · TOPSIS · ELECTRE | — |
 
 ## مثال‌های فصل دوم (MODM)
 
@@ -155,7 +156,7 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 
 | Area | What it does |
 |---|---|
-| **Problem editor** | Alternatives and criteria (quantitative / qualitative, benefit / cost, units), a matrix grid with keyboard entry and paste from Excel, the textbook's 11-point bipolar scale for qualitative cells, undo / redo, autosave in the browser |
+| **Problem editor** | Alternatives and criteria (quantitative / qualitative, benefit / cost, units), a matrix grid with keyboard entry and paste from Excel, the textbook's 11-point bipolar scale or a score range of your choice (1–5, 1–100, …) for qualitative criteria, undo / redo, autosave in the browser |
 | **Weights** | Direct input, Shannon entropy (with optional subjective λ), AHP (approximate or exact eigenvector, consistency check), group AHP (weighted geometric mean), weighted least squares and LINMAP |
 | **Ranking** | SAW, TOPSIS, ELECTRE, AHP (with sub-criteria, plus revised AHP that avoids rank reversal) and ANP (supermatrix), with any normalization (vector, linear, min–max, none) |
 | **When methods disagree** | Mean rank, Borda, Copeland and the partial order (Hasse diagram) |
@@ -178,7 +179,7 @@ Main source: Mansour Momeni, ***New Topics in Operations Research*** (مباحث
 
 ## Textbook examples
 
-Every example opens with one click from the **Multi-attribute examples** menu (on the MODM side, **Multi-objective examples**) and is checked against the book.
+Every example opens with one click from the **Multi-attribute examples** menu (on the MODM side, **Multi-objective examples**) and the book’s examples are checked against the book.
 
 | Example | Topic | Method | Page |
 |---|---|---|---|
@@ -191,6 +192,7 @@ Every example opens with one click from the **Multi-attribute examples** menu (o
 | 1-12 and 1-13 | Two goods | AHP and ANP | 65 |
 | Comparing methods | Buying a car, three methods | SAW · TOPSIS · ELECTRE | 73 |
 | Problem 26 (exercise) | Buying a house | SAW · TOPSIS · ELECTRE | 82 |
+| Class exercise (not from the book) | Investing in a company | SAW · TOPSIS · ELECTRE | — |
 
 Textbook misprints found while checking the examples are noted next to the affected values in the test fixtures.
 

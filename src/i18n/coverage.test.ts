@@ -91,6 +91,7 @@ describe('i18n coverage', () => {
     const ex16 = { matrix: m(ex1_6.matrix), directions: ex1_6.directions as unknown as Direction[], weights: [...ex1_6.w] };
     collect(quantify({ criteria: ex1_1.criteria as unknown as Criterion[], raw: ex1_1.raw as unknown as (string | number)[][] }, P), keys);
     collect(quantify({ criteria: [{ id: 'a', name: 'a', kind: 'quantitative', direction: 'positive' }], raw: [[1], [2]] }, P), keys);
+    for (const x of [30, 200, 'H']) collect(quantify({ criteria: [{ id: 'a', name: 'a', kind: 'qualitative', direction: 'negative', range: { min: 1, max: 100 } }], raw: [[x]] }, P), keys);
     for (const kind of ['vector', 'linear', 'minmax', 'none'] as const) collect(normalize({ matrix: m(ex1_1.quantified), directions: ['positive', 'positive', 'positive', 'negative', 'positive'], kind }, P), keys);
     collect(normalize({ matrix: [[1, 2], [3, 4]], directions: ['negative', 'negative'], kind: 'linear' }, P), keys);
     collect(normalize({ matrix: [[1, 2], [3, 4]], directions: ['negative', 'positive'], kind: 'linear', negativeFormula: 'oneMinusAOverMax' }, P), keys);

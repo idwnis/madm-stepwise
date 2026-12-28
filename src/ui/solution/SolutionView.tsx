@@ -7,6 +7,7 @@ import type { MethodResult, RunResult } from '../../problem/run';
 import type { Step } from '../../engine/core/types';
 import { displayParams, formatNumber, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
+import { useRangeText } from '../editor/ranges';
 import { StepCard } from '../components/StepCard';
 import { IssueList } from '../components/IssueList';
 import { Badge, Button, Card, Select, cx } from '../components/ui';
@@ -73,6 +74,7 @@ function ResultSummary({ run, names, onReport }: { run: RunResult; names: Names;
 function PrintHeader({ problem }: { problem: Problem }) {
   const { t } = useTranslation();
   const { rounded, decimals, lang } = useSettings();
+  const range = useRangeText();
   const W = problem.weights;
   return (
     <div className="hidden space-y-3 print:block">
@@ -82,7 +84,7 @@ function PrintHeader({ problem }: { problem: Problem }) {
           <tr>
             <th className="border border-stone-300 px-2 py-1"><span className="sr-only">{t('alt')}</span></th>
             {problem.criteria.map((c, j) => (
-              <th key={j} className="border border-stone-300 px-2 py-1 font-medium">{c.name}<div className="text-xs font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}</div></th>
+              <th key={j} className="border border-stone-300 px-2 py-1 font-medium">{c.name}<div className="text-xs font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}{c.range ? ` · ${range.text(c.range)}` : ''}</div></th>
             ))}
           </tr>
         </thead>
@@ -92,7 +94,7 @@ function PrintHeader({ problem }: { problem: Problem }) {
               <th className="border border-stone-300 px-2 py-1 text-start font-medium">{a}</th>
               {problem.criteria.map((c, j) => {
                 const v = problem.values[i]?.[j] ?? '';
-                return <td key={j} className="border border-stone-300 px-2 py-1 text-center tabular-nums">{c.kind === 'qualitative' && v ? t(`scale.${v}`) : v}</td>;
+                return <td key={j} className="border border-stone-300 px-2 py-1 text-center tabular-nums">{c.kind === 'qualitative' && !c.range && v ? t(`scale.${v}`) : v}</td>;
               })}
             </tr>
           ))}

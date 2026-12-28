@@ -84,6 +84,58 @@ describe('app', () => {
     expect(screen.getByRole('radio', { name: 'چندهدفه' })).toBeTruthy();
   });
 
+  describe('score ranges of a qualitative criterion', () => {
+    const makeQualitative = async () => {
+      render(<App />);
+      await act(async () => { fireEvent.click(screen.getAllByRole('radio', { name: 'کیفی' })[0]!); });
+    };
+    const select = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'رنج امتیاز' });
+    const cell = () => document.querySelector<HTMLInputElement>('[data-r="0"][data-c="0"]')!;
+    const choose = (value: string) => act(async () => { fireEvent.change(select(), { target: { value } }); });
+    const addRange = async (min: string, max: string) => {
+      fireEvent.change(screen.getByRole('textbox', { name: 'کمترین امتیاز' }), { target: { value: min } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'بیشترین امتیاز' }), { target: { value: max } });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'افزودن رنج' })); });
+    };
+
+    it('starts on the book scale; a ready range takes numbers and flags one outside it', async () => {
+      await makeQualitative();
+      expect(select().value).toBe('book');
+      expect(cell().tagName).toBe('SELECT');
+      await choose('1:100');
+      expect(cell().tagName).toBe('INPUT');
+      expect(cell().placeholder).toBe('۱ تا ۱۰۰');
+      await act(async () => { fireEvent.change(cell(), { target: { value: '۱۰۱' } }); });
+      expect(cell().getAttribute('aria-invalid')).toBe('true');
+      expect(cell().title).toBe('باید بین ۱ و ۱۰۰ باشد');
+      await act(async () => { fireEvent.change(cell(), { target: { value: '۷۳' } }); });
+      expect(cell().getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('adds a range of one’s own, remembers it, and removes it only when unused', async () => {
+      await makeQualitative();
+      await choose('manage');
+      await addRange('۲۰', '۳');
+      expect(screen.getByRole('alert').textContent).toMatch(/بزرگ‌تر/);
+      await addRange('۳', '۲۰');
+      expect(select().value).toBe('3:20');
+      expect(JSON.parse(localStorage.getItem('madm.ranges.v1')!)).toEqual([{ min: 3, max: 20 }]);
+      await choose('manage');
+      const remove = () => screen.getByRole<HTMLButtonElement>('button', { name: 'حذف «۳ تا ۲۰»' });
+      expect(remove().disabled).toBe(true);
+      await choose('1:5');
+      expect(remove().disabled).toBe(false);
+      await act(async () => { fireEvent.click(remove()); });
+      expect(within(select()).queryByRole('option', { name: '۳ تا ۲۰' })).toBeNull();
+    });
+
+    it('starts with a broken saved list', async () => {
+      localStorage.setItem('madm.ranges.v1', '[{"min": 9');
+      await makeQualitative();
+      expect(within(select()).queryByRole('group', { name: 'رنج‌های شما' })).toBeNull();
+    });
+  });
+
   it('names the source in the footer without a chapter', () => {
     render(<App />);
     expect(screen.getByText('منبع: مومنی، «مباحث نوین تحقیق در عملیات»')).toBeTruthy();

@@ -43,6 +43,30 @@ describe('qualitative → quantitative (T §1-5, Example 1-1 → Table 1-3)', ()
   });
 });
 
+describe('qualitative criteria on their own range', () => {
+  const on = (min: number, max: number, direction: Direction): Criterion => ({ id: 'a', name: 'a', kind: 'qualitative', direction, range: { min, max } });
+  it('keeps a positive score and reverses a negative one (min + max − x)', () => {
+    const o = quantify({ criteria: [on(1, 100, 'positive'), on(1, 100, 'negative'), on(1, 11, 'negative')], raw: [[73, 30, 1], [5.5, 100, 11]] }, PRECISE);
+    const v = unwrap(o);
+    expect(v.matrix).toEqual([[73, 71, 11], [5.5, 1, 1]]);
+    expect(v.directions).toEqual(['positive', 'positive', 'positive']);
+    expect(o.steps.map((s) => s.id)).toEqual(['qualitative.range', 'qualitative.convert']);
+    expect(o.steps[0]!.substitutions![0]!.latex).toBe('r_{12} = 1 + 100 - 30 = 71');
+  });
+  it('has no float noise after reversing', () => {
+    expect(unwrap(quantify({ criteria: [on(0, 1, 'negative')], raw: [[0.9], [0.3]] }, PRECISE)).matrix).toEqual([[0.1], [0.7]]);
+  });
+  it('mixes with the book scale, which keeps its own step', () => {
+    const o = quantify({ criteria: [on(1, 5, 'positive'), { id: 'b', name: 'b', kind: 'qualitative', direction: 'negative' }], raw: [[4, 'H'], [2, 'L']] }, PRECISE);
+    expect(unwrap(o).matrix).toEqual([[4, 3], [2, 7]]);
+    expect(o.steps.map((s) => s.id)).toEqual(['qualitative.scale', 'qualitative.range', 'qualitative.convert']);
+  });
+  it('rejects a score outside the range and a word', () => {
+    expect(quantify({ criteria: [on(1, 5, 'positive')], raw: [[6]] }, PRECISE).issues[0]).toMatchObject({ code: 'qualitative.outsideRange', params: { row: 0, col: 0, min: 1, max: 5 } });
+    expect(quantify({ criteria: [on(1, 5, 'positive')], raw: [['H']] }, PRECISE).issues[0]?.code).toBe('input.notANumber');
+  });
+});
+
 describe('vector normalization (T p.9–10, Example 1-2)', () => {
   it('matches Table 1-4 in rounded mode', () => {
     const v = unwrap(vectorNormalize({ matrix: m(ex1_1.quantified) }, BOOK));

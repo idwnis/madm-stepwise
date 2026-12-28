@@ -9,6 +9,7 @@ import { toLocaleDigits } from '../../i18n';
 import { useSettings } from '../settings';
 import { Badge, Button, Card, Field, IconButton, Segmented, Select, TextInput, cx } from '../components/ui';
 import { toScaleLabel } from './labels';
+import { RangeField, useRangeText, useSavedRanges } from './ranges';
 
 type Update = (f: (p: Problem) => Problem, coalesce?: string) => void;
 
@@ -50,6 +51,7 @@ function Criteria({ p, update }: { p: Problem; update: Update }) {
   const { lang, dir } = useSettings();
   const names = useDefaultNames();
   const n = p.criteria.length;
+  const ranges = useSavedRanges();
   const Earlier = dir === 'rtl' ? ArrowRight : ArrowLeft;
   const Later = dir === 'rtl' ? ArrowLeft : ArrowRight;
   return (
@@ -81,6 +83,7 @@ function Criteria({ p, update }: { p: Problem; update: Update }) {
                   options={[{ value: 'positive', label: t('direction.positive'), text: <><span aria-hidden>+</span> <span className="font-normal">{t('direction.short.positive')}</span></> }, { value: 'negative', label: t('direction.negative'), text: <><span aria-hidden>−</span> <span className="font-normal">{t('direction.short.negative')}</span></> }]} />
               </Field>
             </div>
+            {c.kind === 'qualitative' && <RangeField p={p} value={c.range} ranges={ranges} onChange={(range) => update((q) => updateCriterion(q, j, { range }))} />}
             <Field label={t('editor.unit')} className="mt-2">
               <TextInput value={c.unit} placeholder={t('editor.unit.placeholder')} className="!h-9"
                 onChange={(e) => { const v = e.target.value; update((q) => updateCriterion(q, j, { unit: v }), `unit-${j}`); }} />
@@ -97,7 +100,8 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
   const { lang, dir } = useSettings();
   const names = useDefaultNames();
   const ref = useRef<HTMLTableElement>(null);
-  const errAt = new Map(errors.map((e) => [`${e.row}:${e.col}`, e.code]));
+  const range = useRangeText();
+  const errAt = new Map(errors.map((e) => [`${e.row}:${e.col}`, e]));
   // columns whose AHP priorities come from pairwise comparisons or sub-criteria: the matrix is not read there
   const source = p.criteria.map((_, j) => columnSource(p, j));
   const fromAhp = p.criteria.filter((_, j) => source[j] !== 'values').map((c) => (lang === 'fa' ? `«${c.name}»` : `“${c.name}”`));
@@ -145,7 +149,7 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
                       c.direction === 'positive' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200')}>
                       {c.direction === 'positive' ? '+' : '−'} {t(`direction.short.${c.direction}`)}
                     </span>
-                    <span>{c.kind === 'qualitative' ? t('kind.qualitative') : c.unit || t('kind.quantitative')}</span>
+                    <span>{c.kind === 'qualitative' ? `${t('kind.qualitative')}${c.range ? ` · ${range.text(c.range)}` : ''}` : c.unit || t('kind.quantitative')}</span>
                   </div>
                 </th>
               ))}
@@ -157,7 +161,8 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
                 <th scope="row" className="sticky start-0 z-10 max-w-36 truncate border-b border-e border-stone-200 bg-surface px-3 py-1.5 text-start font-medium text-stone-800">{a || '—'}</th>
                 {p.criteria.map((c, j) => {
                   const v = p.values[i]?.[j] ?? '';
-                  const err = needed ? errAt.get(`${i}:${j}`) : undefined;
+                  const cellError = needed ? errAt.get(`${i}:${j}`) : undefined;
+                  const err = cellError && t(cellError.code, c.range ? range.params(c.range) : {});
                   const label = t('editor.cell', { alt: a, crit: c.name });
                   const src = source[j]!;
                   return (
@@ -167,16 +172,16 @@ function MatrixGrid({ p, update, errors, needed }: { p: Problem; update: Update;
                           className="flex h-9 min-w-20 items-center justify-center rounded-md border border-dashed border-stone-200 px-2 text-xs text-stone-500">
                           {t(src === 'sub' ? 'editor.matrix.fromSub' : 'editor.matrix.fromPairwise')}
                         </span>
-                      ) : c.kind === 'qualitative' ? (
-                        <Select value={v} data-r={i} data-c={j} aria-label={label} aria-invalid={!!err} title={err ? t(err) : undefined}
+                      ) : c.kind === 'qualitative' && !c.range ? (
+                        <Select value={v} data-r={i} data-c={j} aria-label={label} aria-invalid={!!err} title={err}
                           className="!h-9 !px-2 text-sm" onKeyDown={(e) => onKeyDown(e, i, j)}
                           onChange={(e) => { const x = e.target.value; update((q) => setCell(q, i, j, x)); }}>
                           <option value="">{t('editor.cell.choose')}</option>
                           {SCALE_LABELS.map((s) => <option key={s} value={s}>{toLocaleDigits(String(c.direction === 'positive' ? DEFAULT_SCALE[s] : 10 - DEFAULT_SCALE[s]), lang)} · {t(`scale.${s}`)}</option>)}
                         </Select>
                       ) : (
-                        <input value={v} data-r={i} data-c={j} inputMode="decimal" dir="ltr" autoComplete="off" aria-label={label} aria-invalid={!!err} title={err ? t(err) : undefined}
-                          className={cx('h-9 w-full min-w-20 rounded-md border border-transparent bg-stone-50 px-2 text-center tabular-nums text-stone-900 hover:border-stone-300 focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/25',
+                        <input value={v} data-r={i} data-c={j} inputMode="decimal" dir="ltr" autoComplete="off" aria-label={label} placeholder={c.range && range.text(c.range)} aria-invalid={!!err} title={err}
+                          className={cx('h-9 w-full min-w-20 rounded-md border border-transparent bg-stone-50 px-2 text-center tabular-nums text-stone-900 placeholder:text-xs placeholder:text-stone-400 hover:border-stone-300 focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/25',
                             'aria-[invalid=true]:border-rose-300 aria-[invalid=true]:bg-rose-50')}
                           onKeyDown={(e) => onKeyDown(e, i, j)} onPaste={(e) => onPaste(e, i, j)}
                           onChange={(e) => { const x = e.target.value; update((q) => setCell(q, i, j, x), `cell-${i}-${j}`); }} />

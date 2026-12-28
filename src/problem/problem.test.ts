@@ -152,6 +152,17 @@ describe('runProblem reproduces the textbook through the editor pipeline', () =>
     }
   });
 
+  // expected values from a separate solution in Python (entropy → SAW, TOPSIS, ELECTRE), not from this engine
+  it('investment exercise: Novin and Aria lead, the other three keep their places in every method', () => {
+    const r = runProblem(sample('company'), { rounding: { mode: 'precise' } });
+    [0.3504, 0.2102, 0.0487, 0.1695, 0.0755, 0.1457].forEach((x, j) => expect(r.weights![j]).toBeCloseTo(x, 4));
+    const [saw, topsis, electre] = r.results.map((x) => x.ranking);
+    [0.8782, 0.7437, 0.6431, 0.8930, 0.5925].forEach((x, i) => expect(saw!.scores[i]).toBeCloseTo(x, 4));
+    [0.8379, 0.5997, 0.3577, 0.8228, 0.2514].forEach((x, i) => expect(topsis!.scores[i]).toBeCloseTo(x, 4));
+    expect(electre!.scores).toEqual([3, -1, -2, 3, -3]);
+    for (const x of [r, runProblem(sample('company'), BOOK)]) expect(x.results.map((y) => y.ranking.ranks)).toEqual([[2, 3, 4, 1, 5], [1, 3, 4, 2, 5], [1, 3, 4, 1, 5]]);
+  });
+
   it('no sample leaves a cell empty that the solver reads', () => {
     for (const s of SAMPLES) {
       const p = s.problem('fa');

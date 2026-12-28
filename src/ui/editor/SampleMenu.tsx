@@ -10,11 +10,12 @@ import { useSettings } from '../settings';
 import { Button } from '../components/ui';
 
 /** Worked examples first; the method comparison and the end-of-chapter exercise after them. */
-const PRACTICE = new Set(['cars-compare', 'house']);
+const PRACTICE = new Set(['cars-compare', 'house', 'company']);
 
-/** "Example 1-6 · p. 26", the line under a sample's name. */
+/** "Example 1-6 · p. 26", the line under a sample's name (a problem that is not from the book has no page). */
 export function sampleSource(s: Sample, t: TFunction, lang: 'fa' | 'en') {
-  return `${t(`${s.titleKey}.ref`)} · ${t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}`;
+  const ref = t(`${s.titleKey}.ref`);
+  return s.page === undefined ? ref : `${ref} · ${t('preview.page', { page: toLocaleDigits(String(s.page), lang) })}`;
 }
 
 function Item({ s }: { s: Sample }) {

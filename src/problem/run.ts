@@ -23,7 +23,7 @@ import { parseNumber, type MethodId, type Problem } from './model';
 
 export interface Section { titleKey: string; steps: Step[]; issues: Issue[]; failed?: boolean }
 export interface MethodResult { method: MethodId | 'linmap'; ranking: Ranking; scoreKey: string }
-export interface CellError { row: number; col: number; code: string }
+export interface CellError { row: number; col: number; code: string; params?: Issue['params'] }
 export interface RunResult {
   /** problems with the input itself (shown next to the editor) */
   inputIssues: Issue[];
@@ -102,12 +102,15 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
     for (let i = 0; i < m; i++) {
       const row: (number | string)[] = [];
       for (let j = 0; j < n; j++) {
-        if (unused(j)) { row.push(p.criteria[j]!.kind === 'qualitative' ? 'M' : 1); continue; }
+        const range = p.criteria[j]!.kind === 'qualitative' ? p.criteria[j]!.range : undefined;
+        if (unused(j)) { row.push(range ? range.min : p.criteria[j]!.kind === 'qualitative' ? 'M' : 1); continue; }
         const text = p.values[i]?.[j] ?? '';
         if (text.trim() === '') { cellErrors.push({ row: i, col: j, code: 'editor.cell.empty' }); row.push(0); continue; }
-        if (p.criteria[j]!.kind === 'qualitative') { row.push(text); continue; }
+        if (p.criteria[j]!.kind === 'qualitative' && !range) { row.push(text); continue; }
         const x = parseNumber(text);
-        if (x === null) { cellErrors.push({ row: i, col: j, code: 'editor.cell.notNumber' }); row.push(0); } else row.push(x);
+        if (x === null) { cellErrors.push({ row: i, col: j, code: 'editor.cell.notNumber' }); row.push(0); }
+        else if (range && (x < range.min || x > range.max)) { cellErrors.push({ row: i, col: j, code: 'editor.cell.outOfRange', params: { ...range } }); row.push(0); }
+        else row.push(x);
       }
       raw.push(row);
     }
@@ -115,7 +118,7 @@ export function runProblem(p: Problem, opts: EngineOptions): RunResult {
       inputIssues.push(e('editor.cellsInvalid', { count: cellErrors.length }));
       return done();
     }
-    const criteria: Criterion[] = p.criteria.map((c, j) => ({ id: `C${j + 1}`, name: c.name, kind: c.kind, direction: c.direction }));
+    const criteria: Criterion[] = p.criteria.map((c, j) => ({ id: `C${j + 1}`, name: c.name, kind: c.kind, direction: c.direction, ...(c.range ? { range: c.range } : {}) }));
     const q = quantify({ criteria, raw }, opts);
     if (p.criteria.some((c) => c.kind === 'qualitative') || !q.ok) sections.push(section('section.quantify', q));
     if (!q.ok) return done();

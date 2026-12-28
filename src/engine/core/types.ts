@@ -5,12 +5,17 @@ import type { TableauSnapshot, PrioritySnapshot, RegionPlot, BBNode } from '../m
 export type Direction = 'positive' | 'negative';
 export type CriterionKind = 'quantitative' | 'qualitative';
 
+/** Lowest and highest score of a qualitative criterion scored in numbers. */
+export interface ScoreRange { min: number; max: number }
+
 export interface Criterion {
   id: string;
   name: string;
   kind: CriterionKind;
   direction: Direction;
   unit?: string;
+  /** Qualitative only: scores are numbers on this range. Absent = the book's bipolar scale (words). */
+  range?: ScoreRange;
 }
 
 export type Matrix = number[][];

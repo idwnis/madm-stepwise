@@ -11,7 +11,8 @@ export interface Sample {
   id: string;
   /** i18n key of the title, e.g. "Example 1-6 · TOPSIS" */
   titleKey: string;
-  page: number;
+  /** page in the textbook; absent for a problem that is not from the book */
+  page?: number;
   problem: (lang: Lang) => Problem;
 }
 
@@ -98,6 +99,32 @@ const goodsNames: Names = {
   en: { alternatives: ['Goods A', 'Goods B'], criteria: ['Purchase cost', 'Transport cost'] },
 };
 
+// ── Choosing a company to invest in: a class exercise (not from the book) ───────────────────
+// Reputation is worded excellent / good / average / weak in the exercise: VH / H / M / L on the book's scale.
+const companyNames: Names = {
+  fa: { alternatives: ['شرکت آریا', 'شرکت پارس', 'شرکت سپهر', 'شرکت نوین', 'شرکت توسعه'], criteria: ['اعتبار و شهرت شرکت', 'ریسک مدیریتی', 'نرخ بازده سرمایه‌گذاری', 'سرمایه‌گذاری موردنیاز', 'رشد سالانه‌ی فروش', 'دوره‌ی بازگشت سرمایه'] },
+  en: { alternatives: ['Aria', 'Pars', 'Sepehr', 'Novin', 'Tose’e'], criteria: ['Reputation', 'Management risk', 'Return on investment', 'Investment needed', 'Annual sales growth', 'Payback period'] },
+};
+const companyUnits: Record<Lang, string[]> = {
+  fa: ['', '', 'درصد', 'میلیارد تومان', 'درصد', 'سال'],
+  en: ['', '', '%', 'billion toman', '%', 'years'],
+};
+const companyCrit = [
+  { kind: 'qualitative', direction: 'positive' },
+  { kind: 'qualitative', direction: 'negative' },
+  { kind: 'quantitative', direction: 'positive' },
+  { kind: 'quantitative', direction: 'negative' },
+  { kind: 'quantitative', direction: 'positive' },
+  { kind: 'quantitative', direction: 'negative' },
+] as const;
+const companyRaw = [
+  ['VH', 'L', 28, 120, 18, 3],
+  ['H', 'M', 24, 90, 15, 4],
+  ['M', 'H', 32, 150, 22, 2],
+  ['VH', 'L', 26, 100, 20, 3.5],
+  ['L', 'M', 35, 180, 25, 2.5],
+];
+
 export const SAMPLES: Sample[] = [
   {
     id: 'jobs', titleKey: 'sample.jobs', page: 6,
@@ -145,4 +172,11 @@ export const SAMPLES: Sample[] = [
       ex1_12.costs, { methods: ['ahp', 'anp'], weights: { kind: 'ahp', pairwise: [[1, 1], [1, 1]] } }),
   },
   cars('cars-compare', 'sample.carsCompare', 73, ['saw', 'topsis', 'electre']),
+  {
+    id: 'company', titleKey: 'sample.company',
+    problem: (lang) => {
+      const p = build(companyNames, lang, companyCrit, companyRaw, { methods: ['saw', 'topsis', 'electre'] });
+      return { ...p, criteria: p.criteria.map((c, j) => ({ ...c, unit: companyUnits[lang][j]! })) };
+    },
+  },
 ];

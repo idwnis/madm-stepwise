@@ -8,6 +8,7 @@ import { stability, type Stability } from '../../problem/sensitivity';
 import { irOf } from '../../engine/weights/repair';
 import { displayParams, formatNumber, toLocaleDigits, type Names } from '../../i18n';
 import { useSettings } from '../settings';
+import { useRangeText } from '../editor/ranges';
 import { Button } from '../components/ui';
 
 const winnersOf = (r: MethodResult) => r.ranking.order.filter((i) => r.ranking.ranks[i] === 1);
@@ -31,6 +32,7 @@ const td = 'border-b border-stone-100 px-2 py-1.5';
 export function Report({ problem, run, names, onBack }: { problem: Problem; run: RunResult; names: Names; onBack: () => void }) {
   const { t } = useTranslation();
   const { lang, opts, shown, rounded, decimals } = useSettings();
+  const range = useRangeText();
   const [robust, setRobust] = useState<{ mc: MonteCarlo; sens: (Stability & { margin: number })[] } | null>(null);
   const w = run.weights;
 
@@ -107,7 +109,7 @@ export function Report({ problem, run, names, onBack }: { problem: Problem; run:
                   {problem.criteria.map((c, j) => (
                     <th key={j} className={`${th} text-center`}>
                       <span className="block text-stone-800">{c.name}</span>
-                      <span className="font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}</span>
+                      <span className="font-normal">{t(`direction.${c.direction}`)}{c.unit ? ` · ${c.unit}` : ''}{c.range ? ` · ${range.text(c.range)}` : ''}</span>
                     </th>
                   ))}
                 </tr>
@@ -119,7 +121,7 @@ export function Report({ problem, run, names, onBack }: { problem: Problem; run:
                     {problem.criteria.map((c, j) => {
                       const v = problem.values[i]?.[j] ?? '';
                       const used = !(problem.altPairwise[j] || problem.altSub[j]) || problem.methods.some((m) => m !== 'ahp' && m !== 'anp');
-                      return <td key={j} className={`${td} text-center`}>{!used ? <span className="text-stone-400">{t('report.pairwiseCell')}</span> : c.kind === 'qualitative' && v ? t(`scale.${v}`) : toLocaleDigits(v, lang)}</td>;
+                      return <td key={j} className={`${td} text-center`}>{!used ? <span className="text-stone-400">{t('report.pairwiseCell')}</span> : c.kind === 'qualitative' && !c.range && v ? t(`scale.${v}`) : toLocaleDigits(v, lang)}</td>;
                     })}
                   </tr>
                 ))}

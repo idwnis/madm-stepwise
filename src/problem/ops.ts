@@ -102,14 +102,22 @@ export function moveCriterion(p: Problem, j: number, delta: -1 | 1): Problem {
   };
 }
 
-/** Changing a criterion's kind clears its column, because numbers and scale labels do not convert into each other. */
+/** Qualitative cells hold words on the book's scale and numbers on a range of their own. */
+const holdsWords = (c: ProblemCriterion) => c.kind === 'qualitative' && !c.range;
+
+/**
+ * Changing a criterion's kind clears its column, and so does going between the book's words and a number range,
+ * because numbers and scale labels do not convert into each other. One range to another keeps the scores.
+ */
 export function updateCriterion(p: Problem, j: number, patch: Partial<ProblemCriterion>): Problem {
   const old = p.criteria[j]!;
-  const kindChanged = patch.kind !== undefined && patch.kind !== old.kind;
+  const next: ProblemCriterion = { ...old, ...patch };
+  if (next.kind === 'quantitative') delete next.range;
+  const clear = next.kind !== old.kind || holdsWords(next) !== holdsWords(old);
   return {
     ...p,
-    criteria: p.criteria.map((c, k) => (k === j ? { ...c, ...patch } : c)),
-    values: kindChanged ? p.values.map((r) => r.map((v, k) => (k === j ? '' : v))) : p.values,
+    criteria: p.criteria.map((c, k) => (k === j ? next : c)),
+    values: clear ? p.values.map((r) => r.map((v, k) => (k === j ? '' : v))) : p.values,
   };
 }
 
@@ -168,7 +176,7 @@ export function pasteBlock(p: Problem, i: number, j: number, text: string, toLab
   while (q.criteria.length < needCols) q = addCriterion(q, names.crit(q.criteria.length));
   rows.forEach((r, di) => r.forEach((cell, dj) => {
     const c = q.criteria[j + dj]!;
-    const v = c.kind === 'qualitative' ? (toLabel(cell.trim()) ?? '') : cell.trim();
+    const v = holdsWords(c) ? (toLabel(cell.trim()) ?? '') : cell.trim();
     q = setCell(q, i + di, j + dj, v);
   }));
   return q;
